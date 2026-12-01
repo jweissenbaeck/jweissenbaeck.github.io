@@ -3,8 +3,7 @@ import { loading, task } from './kit.js';
 import { createSky } from './sky.js';
 import { createWorks } from './works.js';
 import { createCave } from './cave.js';
-import { createPortal } from './portal.js';
-import { createStained } from './stained.js';
+import { createGallery } from './gallery.js';
 import * as sound from './sound.js';
 
 const { gsap, ScrollTrigger, Lenis } = window;
@@ -22,8 +21,9 @@ const $$ = (s, c = document) => [...c.querySelectorAll(s)];
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const smoothstep = (a, b, t) => { const x = clamp((t - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
 // where the visitor is on the way down, for the sound: the flight (0..1), the
-// arrival at the tower and its turning (0..1 each), the earth (0..2), the end (0..1)
-const where = { hero: 0, sky: 0, a: 0, p: 0, e: 0, foot: 0 };
+// arrival at the tower and its turning (0..1 each), the earth (0..2), the end
+// (0..1), and how far inside a room behind a window (0..1)
+const where = { hero: 0, sky: 0, a: 0, p: 0, e: 0, foot: 0, inside: 0 };
 
 // the visitor's eye: where the pointer is, eased. Without a pointer it rests mid-screen.
 const pointer = { x: innerWidth / 2, y: innerHeight / 2, moved: false };
@@ -65,7 +65,7 @@ if (!reduced) {
 
 $$('a[href^="#"]').forEach((a) => a.addEventListener('click', (e) => {
   const id = a.getAttribute('href');
-  if (id.length < 2) return;
+  if (id.length < 2 || id[0] !== '#') return;
   const target = id === '#top' ? 0 : $(id);
   if (target === null) return;
   e.preventDefault();
@@ -192,17 +192,6 @@ function showGate(then) {
     gsap.fromTo(lines, { yPercent: 108 }, { yPercent: 0, duration: 1.5, ease: 'expo.out', stagger: 0.12, delay: 0.4 });
     gsap.fromTo(buttons, { autoAlpha: 0, y: 14 }, { autoAlpha: 1, y: 0, duration: 1.1, ease: 'power3.out', stagger: 0.07, delay: 0.95 });
   }
-  // its own depth: the layers of the gate follow the hand, the title most, the
-  // small line and the choices less, as if they stood at different distances
-  const layers = [[kicker, 6], ...$$('.gate-line', gate).map((l, k) => [l, 16 + k * 6]), [$('.gate-actions', gate), 9]];
-  const drift = () => {
-    const nx = eye.x / innerWidth * 2 - 1, ny = eye.y / innerHeight * 2 - 1;
-    for (const [el, d] of layers) {
-      el.style.setProperty('--px', `${(-nx * d).toFixed(2)}px`);
-      el.style.setProperty('--py', `${(-ny * d * 0.6).toFixed(2)}px`);
-    }
-  };
-  if (!reduced) gsap.ticker.add(drift);
   // under the question, the cave, low. The browser may hold any sound back
   // until the first click, tap or key; then it begins (but not on the way out
   // through "in silence")
@@ -214,15 +203,20 @@ function showGate(then) {
   addEventListener('pointerdown', wake);
   addEventListener('keydown', wake);
   setTimeout(() => $('.gate-on', gate).focus({ preventScroll: true }), reduced ? 0 : 900);
+  // resting the hand on "Enter with sound", the first room is heard, dull, as
+  // if through the wall (once the browser lets any sound be heard at all)
+  const on = $('.gate-on', gate);
+  on.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse' && gateOpen) sound.setPreview(true); });
+  on.addEventListener('pointerleave', () => { if (gateOpen) sound.setPreview(false); });
   const pass = (withSound) => {
     if (!gateOpen) return;
     gateOpen = false;
     removeEventListener('pointerdown', wake);
     removeEventListener('keydown', wake);
-    // with sound, the cave sinks away as the bells come up; in silence it all fades
+    // with sound, the cave sinks away as the chamber comes up; in silence it all fades
     sound.endPrelude(withSound);
     showSound(withSound);
-    const done = () => { gsap.ticker.remove(drift); gate.remove(); then(); };
+    const done = () => { gate.remove(); then(); };
     // the room behind begins to follow the hand again, slowly
     gsap.to(heroLook, { k: 1, duration: reduced ? 0 : 2.4, ease: 'power2.inOut', delay: reduced ? 0 : 0.6 });
     if (reduced) { done(); return; }
@@ -293,9 +287,6 @@ gsap.set(['.hero-name', '.hero-role', '.hero-foot > *'], { autoAlpha: 0 });
 // shows how much of that is done, and nothing else.
 const fontsDone = task(1);
 document.fonts.ready.then(fontsDone, fontsDone);
-// the bells, fetched now, so the sound does not have to wait for them later
-const bellsDone = task(1);
-fetch('audio/bells.oga').then((r) => r.arrayBuffer()).catch(() => {}).finally(bellsDone);
 function loadTick() {
   const target = loading.total ? loading.done / loading.total : 0;
   load.v += (target - load.v) * 0.14;
@@ -320,7 +311,9 @@ function enter() {
         ScrollTrigger.update();
       }
       // the page is there, blurred, until the sound is chosen; then it begins
-      showGate(() => { lenis?.start(); intro(); });
+      // (and, while the visitor looks round, the rooms behind the windows are
+      // made ready)
+      showGate(() => { lenis?.start(); intro(); idle(ensureGallery); });
     }, '-=0.55')
     .add(() => loader.remove());
 }
@@ -372,6 +365,7 @@ const projects = $$('.work-list .win').map((a) => ({
 }));
 const stageEl = $('.work-stage');
 let resumeWorks = () => {};   // set once the tower is there
+let roomCover = false;        // a room behind a window fills the screen
 const worksCanvas = $('.works-canvas');
 const selected = projects.filter((p) => p.a.hasAttribute('data-selected'));
 const works = createWorks(worksCanvas, selected.map((p) => p.img));
@@ -392,7 +386,7 @@ function show(i) {
   nowTitle.textContent = p.title;
   nowMeta[0].textContent = p.meta[0];
   nowMeta[1].textContent = p.meta[1];
-  hit.href = p.a.href;
+  hit.setAttribute('href', p.a.getAttribute('href'));
   hit.setAttribute('aria-label', `${p.title}, view project`);
   if (!reduced) scramble(nowTitle, 0.5);
 }
@@ -431,7 +425,8 @@ if (works) {
       where.a = a; where.p = p;
       works.setProgress(p);
       works.setDescent(descent);
-      sky?.setLower(a * 0.6 + p * 0.4);
+      // (down the tower the sky sinks only a little: the tower is what moves)
+      sky?.setLower(a * 0.6 + p * 0.28);
       // the tower is there from the start, behind the cloud; it clears as we sink
       worksCanvas.style.opacity = clamp((a - 0.12) / 0.5, 0, 1).toFixed(3);
       stageEl.style.setProperty('--fade', (1 - clamp(descent / 0.3, 0, 1)).toFixed(3));
@@ -470,8 +465,8 @@ if (works) {
     earthEl.style.setProperty('--dy', `${(e * vh * 0.35).toFixed(1)}px`);
   });
   let stageSeen = false;
-  // (not while the index lies over it)
-  function runWorks() { stageSeen && !under && !root.classList.contains('archive-open') ? works.start() : works.stop(); }
+  // (not while the index or a room lies over it)
+  function runWorks() { stageSeen && !under && !roomCover && !root.classList.contains('archive-open') ? works.start() : works.stop(); }
   resumeWorks = runWorks;
   new IntersectionObserver(([e]) => { stageSeen = e.isIntersecting; runWorks(); }).observe(stageEl);
   gsap.ticker.add(() => {
@@ -496,6 +491,237 @@ if (works) {
 } else {
   show(0);
 }
+
+// a room behind every window --------------------------------------------------
+// A window clicked, the eye flies into it; its picture becomes a painting in a
+// wooden room behind the wall, the other pictures of the work hung beside it,
+// walked past by scrolling (gallery.js)
+const idle = (fn) => (window.requestIdleCallback ? requestIdleCallback(fn, { timeout: 4000 }) : setTimeout(fn, 1500));
+const roomEl = $('.room');
+const roomUI = {
+  no: $('.room-no'), title: $('.room-in'), cat: $('.room-cat'), year: $('.room-year'),
+  now: $('.room-now'), all: $('.room-all'), pos: $('.room-pos'), link: $('.room-link'), close: $('.room-close'),
+  parts: [$('.room-kicker'), $('.room-meta'), $('.room-bar'), $('.room-foot')],
+};
+if (coarse) $('.room-hint').textContent = 'Swipe to walk';
+let gallery = null, galleryReady = null;
+function ensureGallery() {
+  if (!galleryReady) {
+    gallery = createGallery($('.room-canvas'));
+    galleryReady = gallery ? gallery.ready : Promise.reject(new Error('no room'));
+    galleryReady.catch(() => {});
+  }
+  return galleryReady;
+}
+// the pictures of a work: its cover first (the one in the window), then those
+// named in its data-pictures; until it has any, its cover hangs six times over
+const picturesOf = (p) => {
+  const cover = p.img.getAttribute('src');
+  const more = (p.a.dataset.pictures || '').split(/\s+/).filter(Boolean);
+  return [cover, ...(more.length ? more : Array(5).fill(cover))];
+};
+const towerWords = ['.work-head', '.work-now', '.now-hint'];
+const fly = { k: 0 }, back = { v: 1 }, step = { v: 0 };
+let roomOpen = false, roomBusy = false, roomAt = 0, roomFrom = null, roomShown = -1;
+async function openRoom(i) {
+  if (roomOpen || roomBusy || !works) return;
+  roomOpen = roomBusy = true;
+  roomAt = i;
+  roomFrom = document.activeElement;
+  const p = selected[i];
+  lenis?.stop();
+  root.classList.add('in-room');
+  gsap.to(towerWords, { autoAlpha: 0, duration: 0.5, ease: 'power2.out', overwrite: 'auto' });
+  roomUI.no.textContent = String(i + 1).padStart(2, '0');
+  roomUI.title.textContent = p.title;
+  roomUI.cat.textContent = p.meta[0];
+  roomUI.year.textContent = p.meta[1];
+  const href = p.a.getAttribute('href');
+  roomUI.link.hidden = !href || href === '#';
+  if (!roomUI.link.hidden) roomUI.link.href = href;
+  const ready = ensureGallery().then(() => gallery.open(picturesOf(p)));
+  // into the window: slow at first, then faster, as if drawn in
+  gsap.to(where, { inside: 1, duration: 3, ease: 'sine.inOut', delay: 0.5, overwrite: true });
+  gsap.to(fly, { k: 1, duration: reduced ? 0 : 1.9, ease: 'power2.in', overwrite: true, onUpdate: () => works.setZoom(i, fly.k) });
+  let ok = true;
+  await Promise.all([ready.catch(() => { ok = false; }), new Promise((res) => gsap.delayedCall(reduced ? 0 : 1.45, res))]);
+  if (!ok) { roomBusy = false; leaveRoom(); return; }
+  // through it the room comes, out of the picture: the eye close in front of
+  // the painting, stepping back from it into the room
+  roomEl.hidden = false;
+  roomShown = -1;
+  roomUI.all.textContent = gallery.count;
+  gallery.resize();
+  back.v = 0; step.v = 0;
+  resetLook();
+  gallery.setIntro(0); gallery.setPush(0);
+  gallery.start();
+  gsap.fromTo(roomEl, { opacity: 0 }, {
+    opacity: 1, duration: reduced ? 0 : 0.55, ease: 'power1.inOut',
+    onComplete: () => { roomCover = true; resumeWorks(); },
+  });
+  gsap.to(back, { v: 1, duration: reduced ? 0 : 3.6, ease: 'expo.out', onUpdate: () => gallery.setIntro(back.v) });
+  if (!reduced) {
+    gsap.fromTo(roomUI.title, { yPercent: 108 }, { yPercent: 0, duration: 1.5, ease: 'expo.out', delay: 1 });
+    gsap.fromTo(roomUI.parts, { autoAlpha: 0, y: 12 }, { autoAlpha: 1, y: 0, duration: 1.2, ease: 'power3.out', stagger: 0.08, delay: 1.2 });
+  } else gsap.set(roomUI.parts, { autoAlpha: 1, y: 0 });
+  gsap.delayedCall(reduced ? 0 : 1.7, () => { roomBusy = false; if (roomOpen) roomUI.close.focus({ preventScroll: true }); });
+}
+// back out: a step forward into the dark, and the tower is there again, the eye
+// drawing back out of the window
+function leaveRoom() {
+  if (!roomOpen || roomBusy) return;
+  roomBusy = true;
+  roomCover = false;
+  resumeWorks();
+  gsap.to(where, { inside: 0, duration: 1.4, ease: 'sine.inOut', overwrite: true });
+  if (!roomEl.hidden) {
+    gsap.to(roomUI.parts, { autoAlpha: 0, duration: 0.25, ease: 'power2.out' });
+    gsap.to(step, { v: 1, duration: reduced ? 0 : 0.6, ease: 'power2.in', onUpdate: () => gallery.setPush(step.v) });
+    gsap.to(roomEl, {
+      opacity: 0, duration: reduced ? 0 : 0.45, delay: reduced ? 0 : 0.15, ease: 'power1.inOut',
+      onComplete: () => { roomEl.hidden = true; gallery.stop(); },
+    });
+  }
+  // the page is the visitor's again as soon as the tower is there; the eye
+  // goes on drawing back out of the window while they scroll
+  gsap.delayedCall(reduced ? 0 : 0.75, () => {
+    roomOpen = false;
+    root.classList.remove('in-room');
+    lenis?.start();
+    gsap.to(towerWords, { autoAlpha: 1, duration: 0.7, ease: 'power2.out' });
+    if (roomFrom === hit) hit.classList.add('is-quiet');
+    roomFrom?.focus?.({ preventScroll: true });
+  });
+  gsap.to(fly, {
+    k: 0, duration: reduced ? 0 : 1.4, ease: 'expo.out', delay: reduced ? 0 : 0.2, overwrite: true,
+    onUpdate: () => works.setZoom(roomAt, fly.k),
+    onComplete: () => { roomBusy = false; },
+  });
+}
+// (the window shows its focus again once it has lost it and the keys bring it back)
+hit.addEventListener('blur', () => hit.classList.remove('is-quiet'));
+hit.addEventListener('pointerdown', () => hit.classList.add('is-quiet'));
+hit.addEventListener('click', (e) => {
+  e.preventDefault();
+  if (works) openRoom(works.active);
+});
+roomUI.close.addEventListener('click', leaveRoom);
+// looking closer: a painting clicked, the eye goes up to it until it fills
+// most of the screen; a click, a turn of the wheel or Escape steps back
+const roomCanvas = $('.room-canvas');
+const roomFrame = [$('.room-head'), $('.room-foot')];
+const zoom = { v: 0 };
+let focused = -1;
+function lookAt(i) {
+  if (!gallery || i < 0) return;
+  const from = focused;
+  focused = i;
+  gallery.setFocus(i);
+  if (from >= 0) return;   // already close: it glides on to the next one
+  gsap.to(zoom, { v: 1, duration: reduced ? 0 : 1.6, ease: 'expo.inOut', overwrite: true, onUpdate: () => gallery.setZoom(zoom.v) });
+  gsap.to(roomFrame, { autoAlpha: 0, duration: 0.5, ease: 'power2.out', overwrite: 'auto' });
+  hoverRoom();
+}
+function stepBack() {
+  if (focused < 0) return;
+  focused = -1;
+  gsap.to(zoom, {
+    v: 0, duration: reduced ? 0 : 1.25, ease: 'expo.inOut', overwrite: true,
+    onUpdate: () => gallery.setZoom(zoom.v),
+    onComplete: () => { if (focused < 0) gallery.setFocus(-1); },
+  });
+  gsap.to(roomFrame, { autoAlpha: 1, duration: 0.7, delay: reduced ? 0 : 0.55, ease: 'power2.out', overwrite: 'auto' });
+  hoverRoom();
+}
+// (each time the room is entered, it is entered standing back)
+function resetLook() {
+  focused = -1;
+  gsap.killTweensOf(zoom);
+  zoom.v = 0;
+  gallery?.setZoom(0);
+  gallery?.setFocus(-1);
+  gsap.set(roomFrame, { autoAlpha: 1 });
+}
+// what the cursor says over the room: View over a painting, Close when close
+let hoverAt = { x: 0, y: 0 };
+function hoverRoom() {
+  if (!fine || !gallery || !roomOpen) return;
+  const label = focused >= 0 ? 'Close' : gallery.pick(hoverAt.x, hoverAt.y) >= 0 ? 'View' : '';
+  if ((roomCanvas.dataset.cursor || '') !== label) {
+    if (label) roomCanvas.dataset.cursor = label; else roomCanvas.removeAttribute('data-cursor');
+    cursorFrom(document.elementFromPoint(hoverAt.x, hoverAt.y));
+  }
+}
+
+// walking: the wheel (either way), a drag of the room past the eye, the arrows
+roomEl.addEventListener('wheel', (e) => {
+  e.preventDefault();
+  if (!roomOpen || !gallery) return;
+  const k = e.deltaMode === 1 ? 33 : 1;
+  const d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+  if (focused >= 0) { if (Math.abs(d * k) > 4) stepBack(); return; }
+  gallery.walk(clamp(d * k, -240, 240) * 0.0045);
+}, { passive: false });
+const walkDrag = { on: false, x: 0, y: 0, v: 0, t: 0, far: 0, x0: 0, y0: 0 };
+const metresPerPx = () => 4.2 / Math.min(innerWidth, 1100);
+roomCanvas.addEventListener('pointerdown', (e) => {
+  if (!roomOpen || !gallery) return;
+  Object.assign(walkDrag, { on: true, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, far: 0, v: 0, t: performance.now() });
+  roomEl.classList.add('is-dragging');
+});
+addEventListener('pointermove', (e) => {
+  if (roomOpen && !walkDrag.on && e.pointerType === 'mouse') { hoverAt = { x: e.clientX, y: e.clientY }; hoverRoom(); }
+  if (!walkDrag.on) return;
+  const dx = e.clientX - walkDrag.x, dy = e.clientY - walkDrag.y;
+  walkDrag.far = Math.max(walkDrag.far, Math.hypot(e.clientX - walkDrag.x0, e.clientY - walkDrag.y0));
+  walkDrag.x = e.clientX; walkDrag.y = e.clientY;
+  // (close to a painting the hand does not walk)
+  if (focused >= 0) return;
+  const d = -(Math.abs(dx) >= Math.abs(dy) ? dx : dy);
+  gallery.walk(d * metresPerPx());
+  const now = performance.now();
+  walkDrag.v = d / Math.max(1, now - walkDrag.t);
+  walkDrag.t = now;
+});
+const endWalk = (e) => {
+  if (!walkDrag.on) return;
+  walkDrag.on = false;
+  roomEl.classList.remove('is-dragging');
+  // hardly moved: a click (or a tap), on a painting or to step back
+  if (e.type === 'pointerup' && walkDrag.far < 7) {
+    if (focused >= 0) stepBack(); else lookAt(gallery.pick(e.clientX, e.clientY));
+    return;
+  }
+  // let go while moving, it carries on a little
+  if (focused < 0 && performance.now() - walkDrag.t < 80) gallery.walk(walkDrag.v * 220 * metresPerPx());
+};
+addEventListener('pointerup', endWalk);
+addEventListener('pointercancel', endWalk);
+addEventListener('keydown', (e) => {
+  if (!roomOpen) return;
+  if (e.key === 'Escape') { if (focused >= 0) stepBack(); else leaveRoom(); return; }
+  const dir = ['ArrowRight', 'ArrowDown', 'PageDown'].includes(e.key) ? 1 : ['ArrowLeft', 'ArrowUp', 'PageUp'].includes(e.key) ? -1 : 0;
+  if (dir) {
+    e.preventDefault();
+    // close to one painting, the arrows go on to the next, still close
+    if (focused >= 0) lookAt(clamp(focused + dir, 0, gallery.count - 1)); else gallery?.step(dir);
+  }
+  if (e.key === 'Tab') {
+    // the focus stays in the room
+    const f = $$('button, a', roomEl).filter((el) => !el.hidden && el.offsetParent !== null);
+    const first = f[0], last = f[f.length - 1];
+    if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+  }
+});
+gsap.ticker.add(() => {
+  if (!roomOpen || !gallery || roomEl.hidden) return;
+  if (fine && !reduced) gallery.setPointer(...aim());
+  const k = gallery.index;
+  if (k !== roomShown) { roomShown = k; roomUI.now.textContent = k + 1; }
+  roomUI.pos.style.setProperty('--walked', gallery.progress.toFixed(3));
+});
 
 // all projects: the names stand round a drum that turns like the tower --------
 // The one on the middle line (or the one the hand rests on) is shown beside
@@ -811,20 +1037,20 @@ gsap.ticker.add((t, dt) => {
 // a live scene: built while the page loads, behind the loader (or at the latest
 // a screen before it is reached), drawn only while its section is on screen,
 // and moved by how far the section has come in
-function liveScene({ host, canvas, create, ahead, delay, end, value = (s) => s.progress, onScroll, onShown, onFail }) {
+function liveScene({ host, canvas, create, ahead, delay, end, onShown }) {
   let scene = null, seen = false;
   const built = task(3);
   const st = ScrollTrigger.create({
     trigger: host, start: 'top bottom', end,
-    onUpdate: (s) => { onScroll?.(s); scene?.setProgress(value(s)); },
+    onUpdate: (s) => scene?.setProgress(s.progress),
   });
   const sync = () => { if (scene) (seen && !document.hidden ? scene.start() : scene.stop()); };
   const make = () => {
     if (scene !== null) return;
     scene = create(canvas, { onReady: () => { onShown?.(); built(); } }) || false;
-    if (!scene) { built(); onFail?.(); return; }
+    if (!scene) { built(); return; }
     // built after a jump: start where the scroll already is
-    scene.setProgress(value(st));
+    scene.setProgress(st.progress);
     if (!reduced) gsap.ticker.add(() => scene.setPointer(...aim()));
     sync();
   };
@@ -842,22 +1068,24 @@ liveScene({
   onShown: () => caveBox.classList.add('is-ready'),
 });
 
-// sound follows the visitor, fading from room to room with the scroll: the bells
-// behind the window; out of it only wind, thinning the lower you sink; the chord
-// of the tower; the hollow of the cave; at the very end, a faint halo
+// sound follows the visitor, fading from room to room with the scroll: the
+// chamber behind the window; out of it only wind, thinning the lower you sink;
+// the chord of the tower; the hollow of the cave; at the very end, the deep
 const foot = $('.foot');
 let mixed = '';
 gsap.ticker.add(() => {
-  const { hero: h, sky: s, a, p, e, foot: f } = where;
-  // coming up to the window the wind outside can already be heard, and the bells
-  // behind us grow quieter; through it, the bells are gone and the wind is all
-  const near = smoothstep(0.45, 1, h), out = smoothstep(0, 0.45, s);
+  const { hero: h, sky: s, a, p, e, foot: f, inside } = where;
+  // coming up to the window the wind outside can already be heard, and the
+  // chamber behind us grows quieter; through it, the chamber is gone and the
+  // wind is all. Inside a room behind a window, only the room.
+  const near = smoothstep(0.45, 1, h), out = smoothstep(0, 0.45, s), outside = 1 - inside;
   const mix = {
-    nave: (1 - 0.55 * near) * (1 - out),
-    sky: (0.5 * near + 0.5 * out) * (1 - 0.35 * smoothstep(0.67, 1, s)) * (1 - 0.9 * smoothstep(0, 1, a * 0.3 + p * 0.7)) * (1 - smoothstep(0, 0.5, e)),
-    tower: smoothstep(0.1, 0.8, a) * (1 - smoothstep(0.15, 0.8, e)),
-    cave: smoothstep(0.45, 1.3, e) * (1 - 0.85 * smoothstep(0.15, 0.8, f)),
-    halo: smoothstep(0.3, 0.95, f),
+    chamber: (1 - 0.55 * near) * (1 - out) * outside,
+    sky: (0.5 * near + 0.5 * out) * (1 - 0.35 * smoothstep(0.67, 1, s)) * (1 - 0.9 * smoothstep(0, 1, a * 0.3 + p * 0.7)) * (1 - smoothstep(0, 0.5, e)) * outside,
+    tower: smoothstep(0.1, 0.8, a) * (1 - smoothstep(0.15, 0.8, e)) * outside,
+    cave: smoothstep(0.45, 1.3, e) * (1 - 0.85 * smoothstep(0.15, 0.8, f)) * outside,
+    deep: smoothstep(0.3, 0.95, f) * outside,
+    gallery: inside,
     // how far down the tower: its chord sinks with you, and rises again
     towerDepth: p,
   };
@@ -867,23 +1095,16 @@ gsap.ticker.add(() => {
 });
 
 // footer ----------------------------------------------------------------------
-// The wall at the end: built a screen ahead, drawn only while the footer shows,
-// brought up by how far the footer is uncovered. Two versions of it:
-//   'window' - a stained-glass window, its coloured light on the floor (stained.js)
-//   'door'   - a pointed door of plain light, the tower faint beyond it (portal.js)
-const FOOTER_SCENE = 'window';
-const footCanvas = $('.foot-canvas');
-liveScene({
-  host: foot, canvas: footCanvas, create: FOOTER_SCENE === 'door' ? createPortal : createStained,
-  ahead: '100%', delay: 140, end: 'bottom bottom',
-  value: (s) => (reduced ? 1 : s.progress),
-  onScroll: (s) => { where.foot = s.progress; },
-  onFail: () => { footCanvas.hidden = true; },
-});
+// The end of the way down, in the dark. How far it is uncovered sets the sound
+// of the deep; its parts come as it is uncovered from below: the address and
+// the ways out first, the words at the top last, rising line by line.
+ScrollTrigger.create({ trigger: foot, start: 'top bottom', end: 'bottom bottom', onUpdate: (s) => { where.foot = s.progress; } });
 if (!reduced) {
-  const reveal = { trigger: '.foot', start: 'top bottom', end: 'bottom bottom', scrub: true };
-  gsap.fromTo(['.foot-ask', '.foot-mail', '.foot-links li'], { y: 40, opacity: 0 }, { y: 0, opacity: 1, ease: 'none', stagger: 0.06, scrollTrigger: { ...reveal, start: 'top 50%' } });
-  gsap.fromTo('.foot-meta', { opacity: 0 }, { opacity: 1, ease: 'none', scrollTrigger: { ...reveal, start: 'top 30%' } });
+  const reveal = { trigger: foot, end: 'bottom bottom', scrub: true };
+  gsap.fromTo(['.foot-ask', '.foot-mail', '.foot-links li'], { y: 40, opacity: 0 }, { y: 0, opacity: 1, ease: 'none', stagger: 0.06, scrollTrigger: { ...reveal, start: 'top 85%', end: 'top 35%' } });
+  gsap.fromTo('.foot-meta', { opacity: 0 }, { opacity: 1, ease: 'none', scrollTrigger: { ...reveal, start: 'top 60%', end: 'top 20%' } });
+  gsap.fromTo('.foot-in', { yPercent: 105 }, { yPercent: 0, ease: 'none', stagger: 0.1, scrollTrigger: { ...reveal, start: 'top 40%' } });
+  gsap.fromTo('.foot-kicker', { opacity: 0 }, { opacity: 1, ease: 'none', scrollTrigger: { ...reveal, start: 'top 25%' } });
 }
 
 // layout ----------------------------------------------------------------------

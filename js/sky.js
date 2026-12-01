@@ -261,7 +261,8 @@ export function createSky(canvas, { onReady } = {}) {
     // the words come out of the haze as we leave the window, and go into the mist with us
     uniforms.uTextA.value = smooth(EXIT - 0.06, EXIT + 0.06, p) * (1 - smooth(0.76, 0.88, p));
     e.set(0.04 - 0.08 * smooth(EXIT - 0.1, DIVE, p) - 0.3 * smooth(DIVE, 0.95, p) * (1 - smooth(0.1, 0.55, l)) + 0.1 * smooth(0.3, 0.8, l) + state.sy * 0.05 * (1 - dive) * (1 - out),
-      Math.sin(p * 3.2 + 1.2) * 0.12 - state.sx * 0.08,
+      // (below the clouds, round the tower, the sky follows the hand less)
+      Math.sin(p * 3.2 + 1.2) * 0.12 - state.sx * 0.08 * (1 - 0.45 * out),
       Math.sin(p * 4.1) * 0.025);
     qt.setFromEuler(e);
     uniforms.uRight.value.set(1, 0, 0).applyQuaternion(qt);

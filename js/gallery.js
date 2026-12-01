@@ -1,0 +1,550 @@
+// Behind the windows of the tower: a room in the tower, all of wood: walls of
+// old weathered boards on a heavy sill, posts and beams. Flying in
+// through a window, its picture becomes a painting on the long wall, and the
+// other pictures of the same work hang beside it, each in a bay between two
+// posts; the visitor walks along them. All of it is real geometry; the
+// textures are scanned (Poly Haven, CC0).
+import { THREE, url, motes, dotSprite, warmUp } from './kit.js';
+import { mergeGeometries } from '../lib/BufferGeometryUtils.js';
+import { RoomEnvironment } from '../lib/RoomEnvironment.js';
+
+const V2 = THREE.Vector2, V3 = THREE.Vector3;
+const CEIL = 4.1;            // the height of the room
+const EYE = 1.62;            // the eye
+const VIEW = 4.7;            // how far from the wall the visitor walks (on a tall screen further back)
+const DEEP = 9;              // the depth of the room
+const LEFT = -8, RIGHT = 30; // the long wall, built once, longer than any hanging
+const PLINTH = 0.52;         // the sill beams at the foot of the walls
+const RAIL = 3.45;           // the beam the paintings hang from (its middle)
+const PLATE = CEIL - 0.32;   // the underside of the beam that carries the ceiling
+const POST = 0.22;           // the posts between the paintings
+const SLOTS = 7;             // paintings at most
+// the hanging: the height of each painting (the first is the one from the window),
+// how much higher than the line it hangs, the space to the next
+const SIZES = [1.5, 0.84, 1.2, 0.7, 1.32, 0.9, 1.12];
+const LIFT = [0, 0.12, 0.02, 0.14, -0.04, 0.1, 0];
+const GAP = 0.78;
+const LINE = 1.84;           // the middle of the line of paintings
+const LAMPS = 3;             // wooden candle wheels
+const RING_Y = 2.6;          // how low they hang
+const CANDLES = 8;           // on each
+
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const rect = (x0, y0, x1, y1) => [new V2(x0, y0), new V2(x1, y0), new V2(x1, y1), new V2(x0, y1)];
+
+// a texture laid on by the face it is on, in metres: every piece gets it at
+// its true scale, from a place of its own, its grain along its length
+function grain(g, tile, along = 'x') {
+  const p = g.attributes.position, n = g.attributes.normal;
+  const uv = new Float32Array(p.count * 2);
+  const ou = Math.random() * 9, ov = Math.random() * 9;
+  for (let i = 0; i < p.count; i++) {
+    const ax = Math.abs(n.getX(i)), ay = Math.abs(n.getY(i)), az = Math.abs(n.getZ(i));
+    const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+    let u, v;
+    if (az >= ax && az >= ay) { u = x; v = y; } else if (ax >= ay) { u = z; v = y; } else { u = x; v = z; }
+    if (along === 'y' && ay < 0.5) [u, v] = [v, u];
+    uv[i * 2] = u / tile + ou; uv[i * 2 + 1] = v / tile + ov;
+  }
+  g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  return g;
+}
+const merge = (list) => mergeGeometries(list.map((g) => (g.index ? g.toNonIndexed() : g)));
+const box = (w, h, d, x, y, z, tile, along) => { const b = new THREE.BoxGeometry(w, h, d); b.translate(x, y, z); return grain(b, tile, along); };
+
+// a frame for a painting w by h, rough and heavy, all of wood: hewn mouldings
+// stepping down to the picture, a dark slip at it, a block pegged over each corner
+function frameParts(w, h) {
+  const b = 0.09 + h * 0.04;
+  const wood = [], stain = [];
+  const ring = (hw, hh, band, depth, bev, list) => {
+    const s = new THREE.Shape(rect(-hw, -hh, hw, hh));
+    s.holes.push(new THREE.Path(rect(-hw + band, -hh + band, hw - band, hh - band)));
+    const e = new THREE.ExtrudeGeometry(s, { depth, bevelEnabled: true, bevelThickness: bev, bevelSize: bev, bevelSegments: 1, curveSegments: 1 });
+    e.translate(0, 0, bev);
+    list.push(grain(e, 0.5));
+  };
+  ring(w / 2 + b, h / 2 + b, b * 0.6, 0.06, 0.012, wood);
+  ring(w / 2 + b * 0.42, h / 2 + b * 0.42, b * 0.38, 0.032, 0.008, wood);
+  ring(w / 2 + 0.02, h / 2 + 0.02, 0.026, 0.012, 0.004, stain);
+  // a block over each corner, a peg through it
+  const front = 0.084, cb = b * 0.78;
+  for (const sx of [1, -1]) {
+    for (const sy of [1, -1]) {
+      const cx = sx * (w / 2 + b - cb / 2 + 0.004), cy = sy * (h / 2 + b - cb / 2 + 0.004);
+      const blk = new THREE.ExtrudeGeometry(new THREE.Shape(rect(-cb / 2, -cb / 2, cb / 2, cb / 2)), { depth: 0.014, bevelEnabled: true, bevelThickness: 0.006, bevelSize: 0.006, bevelSegments: 1, curveSegments: 1 });
+      blk.translate(cx, cy, front - 0.012);
+      stain.push(grain(blk, 0.5));
+      const peg = new THREE.CylinderGeometry(0.012, 0.012, 0.012, 10);
+      peg.rotateX(Math.PI / 2);
+      peg.translate(cx, cy, front + 0.016);
+      wood.push(grain(peg, 0.3));
+    }
+  }
+  return { wood: merge(wood), stain: merge(stain), border: b, top: h / 2 + b };
+}
+
+// a wheel of wood, hung from the ceiling on a turned post, candles round its rim
+function candleWheel(drop) {
+  const R = 0.46, wood = [], wax = [], wicks = [];
+  const rim = new THREE.TorusGeometry(R, 0.032, 10, 72);
+  rim.rotateX(Math.PI / 2);
+  wood.push(grain(rim, 0.5));
+  // four spokes through a hub
+  for (let k = 0; k < 2; k++) {
+    const sp = box(2 * R, 0.04, 0.045, 0, 0, 0, 0.5);
+    sp.rotateY((k * Math.PI) / 2 + Math.PI / 4);
+    wood.push(sp);
+  }
+  const hub = new THREE.CylinderGeometry(0.075, 0.075, 0.1, 16);
+  wood.push(grain(hub, 0.5));
+  // the post, turned, up to the beam
+  const turned = [[0.03, 0], [0.05, 0.05], [0.034, 0.12], [0.04, 0.2], [0.028, 0.3], [0.028, drop - 0.12], [0.05, drop - 0.06], [0.05, drop]];
+  const post = new THREE.LatheGeometry([[0, 0], ...turned, [0, drop]].map(([r, y]) => new V2(r, y)), 16);
+  wood.push(grain(post, 0.5, 'y'));
+  for (let k = 0; k < CANDLES; k++) {
+    const a = (k / CANDLES) * Math.PI * 2 + 0.2, x = Math.cos(a) * R, z = Math.sin(a) * R;
+    const cup = new THREE.CylinderGeometry(0.036, 0.03, 0.04, 12);
+    cup.translate(x, 0.05, z);
+    wood.push(grain(cup, 0.3));
+    const ch = 0.1 + ((k * 7) % 5) * 0.025, cr = 0.019 + (k % 3) * 0.002;
+    const c = new THREE.CylinderGeometry(cr, cr * 1.04, ch, 14);
+    c.translate(x, 0.07 + ch / 2, z);
+    wax.push(grain(c, 0.3));
+    wicks.push(new V3(x, 0.07 + ch + 0.01, z));
+  }
+  return { wood: merge(wood), wax: merge(wax), wicks };
+}
+
+// a candle flame, a soft drop of light
+function flameTexture() {
+  const c = document.createElement('canvas');
+  c.width = 64; c.height = 128;
+  const g = c.getContext('2d');
+  const grd = g.createRadialGradient(32, 96, 1, 32, 84, 58);
+  grd.addColorStop(0, 'rgba(255,252,240,1)');
+  grd.addColorStop(0.22, 'rgba(255,222,150,.95)');
+  grd.addColorStop(0.55, 'rgba(255,150,50,.45)');
+  grd.addColorStop(1, 'rgba(255,110,20,0)');
+  g.fillStyle = grd;
+  g.beginPath();
+  g.moveTo(32, 6);
+  g.bezierCurveTo(44, 46, 56, 86, 32, 122);
+  g.bezierCurveTo(8, 86, 20, 46, 32, 6);
+  g.fill();
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+// the light falling from each lamp, faintly seen in the air
+const beamMaterial = () => new THREE.ShaderMaterial({
+  uniforms: { uColor: { value: new THREE.Color(0xffd6a6) }, uStrength: { value: 0.028 } },
+  vertexShader: `
+    varying vec3 vN, vV; varying float vT;
+    void main() {
+      vT = 1.0 - uv.y;
+      vec4 mv = modelViewMatrix * vec4(position, 1.0);
+      vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz);
+      gl_Position = projectionMatrix * mv;
+    }`,
+  fragmentShader: `
+    uniform vec3 uColor; uniform float uStrength;
+    varying vec3 vN, vV; varying float vT;
+    void main() {
+      float f = pow(abs(dot(normalize(vN), normalize(vV))), 2.5);
+      float a = f * smoothstep(0.0, 0.25, vT) * (1.0 - vT * 0.75) * uStrength;
+      gl_FragColor = vec4(uColor * a, 1.0);
+    }`,
+  transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false,
+});
+
+export function createGallery(canvas) {
+  let renderer;
+  try {
+    renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+  } catch (e) {
+    return null;
+  }
+  const lite = Math.min(innerWidth, innerHeight) < 700 || matchMedia('(pointer: coarse)').matches;
+  renderer.setPixelRatio(Math.min(devicePixelRatio, lite ? 1.25 : 1.5));
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.15;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.autoUpdate = false;   // nothing that throws a shadow moves
+
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x0a0806);
+  scene.fog = new THREE.Fog(0x0a0806, 10, 26);
+  const pm = new THREE.PMREMGenerator(renderer);
+  scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture;
+  scene.environmentIntensity = 0.12;
+  pm.dispose();
+  const camera = new THREE.PerspectiveCamera(46, 1, 0.03, 60);
+
+  // materials ----------------------------------------------------------------
+  const loader = new THREE.TextureLoader();
+  const aniso = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+  const waits = [];
+  const tex = (file, srgb) => {
+    let t;
+    waits.push(new Promise((res) => { t = loader.load(url(`tex/${file}.jpg`), res, undefined, res); }));
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.anisotropy = aniso;
+    if (srgb) t.colorSpace = THREE.SRGBColorSpace;
+    return t;
+  };
+  const maps = (name) => { const arm = tex(`${name}_arm`); return { map: tex(`${name}_diff`, true), normalMap: tex(`${name}_nor`), aoMap: arm, roughnessMap: arm }; };
+  const beam = maps('beam');
+  const boardMat = new THREE.MeshStandardMaterial({ ...maps('timber_wall'), color: 0xa89382, roughness: 1, metalness: 0 });
+  const ceilMat = boardMat.clone();
+  ceilMat.color.setHex(0x6a5a4c);
+  const beamMat = new THREE.MeshStandardMaterial({ ...beam, color: 0x8a7462, roughness: 1, metalness: 0, normalScale: new V2(1.4, 1.4) });
+  const frameMat = new THREE.MeshStandardMaterial({ ...beam, color: 0x5e4c3e, roughness: 1, metalness: 0, normalScale: new V2(1.2, 1.2) });
+  // the darker wood of the corner blocks, the slips and the rims
+  const stainMat = new THREE.MeshStandardMaterial({ ...beam, color: 0x34281f, roughness: 1, metalness: 0, normalScale: new V2(1.2, 1.2) });
+  const floorMat = new THREE.MeshStandardMaterial({ ...maps('floorboards'), color: 0xa08c7c, roughness: 1, metalness: 0 });
+  const darkMat = new THREE.MeshStandardMaterial({ color: 0x0d0907, roughness: 0.9 });
+  const waxMat = new THREE.MeshStandardMaterial({ color: 0xeee2c8, roughness: 0.55, emissive: 0x4a2a0c, emissiveIntensity: 0.4 });
+
+  const room = new THREE.Group();
+  scene.add(room);
+  const mesh = (geo, mat, parent = room, cast = true) => {
+    const m = new THREE.Mesh(geo, mat);
+    m.castShadow = cast; m.receiveShadow = true;
+    parent.add(m);
+    return m;
+  };
+
+  // a wall of the room along local x, from 0 to len, facing +z: two sill
+  // beams at its foot, the boards over them, the beam under the ceiling
+  function wall(len, rail) {
+    const g = new THREE.Group();
+    const boards = new THREE.PlaneGeometry(len, PLATE - PLINTH + 0.1);
+    boards.translate(len / 2, (PLATE + PLINTH) / 2, 0);
+    mesh(grain(boards, 2), boardMat, g, false);
+    const beams = [
+      box(len, 0.3, 0.16, len / 2, 0.15, 0.08, 0.5),
+      box(len, PLINTH - 0.3, 0.12, len / 2, (0.3 + PLINTH) / 2, 0.06, 0.5),
+      box(len, CEIL - PLATE, 0.26, len / 2, (PLATE + CEIL) / 2, 0.13, 0.5),
+    ];
+    if (rail) beams.push(box(len, 0.18, 0.13, len / 2, RAIL, 0.065, 0.5));
+    mesh(merge(beams), beamMat, g);
+    return g;
+  }
+
+  // the room: floor, ceiling and its beams, the long wall ---------------------
+  const floor = new THREE.PlaneGeometry(RIGHT - LEFT, DEEP);
+  floor.rotateX(-Math.PI / 2);
+  floor.translate((LEFT + RIGHT) / 2, 0, DEEP / 2);
+  mesh(grain(floor, 2), floorMat, room, false);
+  const ceil = new THREE.PlaneGeometry(RIGHT - LEFT, DEEP);
+  ceil.rotateX(Math.PI / 2);
+  ceil.translate((LEFT + RIGHT) / 2, CEIL, DEEP / 2);
+  mesh(grain(ceil, 2), ceilMat, room, false);
+  const joists = [];
+  for (let x = LEFT + 0.6; x < RIGHT; x += 1.8) joists.push(box(0.2, 0.24, DEEP, x, CEIL - 0.12, DEEP / 2, 0.5));
+  mesh(merge(joists), beamMat, room, false);
+  const back = new THREE.PlaneGeometry(RIGHT - LEFT, CEIL);
+  back.translate((LEFT + RIGHT) / 2, CEIL / 2, -0.01);
+  mesh(back, darkMat, room, false);
+  const long = wall(RIGHT - LEFT, true);
+  long.position.x = LEFT;
+  room.add(long);
+
+  // the end walls, moved to the ends of each hanging, a post in each corner
+  const endL = wall(DEEP, false), endR = wall(DEEP, false);
+  endL.rotation.y = Math.PI / 2;
+  endR.rotation.y = -Math.PI / 2;
+  room.add(endL, endR);
+  const postGeo = box(POST, PLATE - PLINTH, 0.2, 0, (PLATE + PLINTH) / 2, 0.1, 0.5, 'y');
+  const posts = new THREE.InstancedMesh(postGeo, beamMat, SLOTS + 3);
+  posts.castShadow = posts.receiveShadow = true;
+  room.add(posts);
+
+  // the warmth of the room itself, and from behind the visitor a warm glow
+  // over the floor and the foot of the wall, never quite still
+  scene.add(new THREE.HemisphereLight(0x8a7462, 0x2a1f16, 0.55));
+  const fire = new THREE.PointLight(0xff8a3a, 0, 14, 2);
+  scene.add(fire);
+
+  // the paintings, their lamps and the light of their lamps ------------------
+  const beamCone = beamMaterial();
+  const slots = Array.from({ length: SLOTS }, () => {
+    const g = new THREE.Group();
+    room.add(g);
+    const lamp = new THREE.SpotLight(0xffdcb8, 0, 0, 0.3, 0.85, 2);
+    lamp.castShadow = !lite;
+    lamp.shadow.mapSize.set(1024, 1024);
+    lamp.shadow.bias = -0.0004;
+    lamp.shadow.normalBias = 0.015;
+    Object.assign(lamp.shadow.camera, { near: 0.5, far: 9 });
+    scene.add(lamp, lamp.target);
+    const cone = new THREE.Mesh(new THREE.ConeGeometry(1, 1, 40, 1, true), beamCone);
+    cone.visible = false;
+    scene.add(cone);
+    return { g, lamp, cone, used: false, x: 0, y: 0, w: 1, h: 1, fw: 1 };
+  });
+  const paintMat = (map) => new THREE.MeshStandardMaterial({ map, roughness: 0.62, metalness: 0, envMapIntensity: 0.4 });
+
+  // candles on wooden wheels, hung between the paintings ---------------------
+  const flameMap = flameTexture(), haloMap = dotSprite();
+  const flames = [];
+  const flame = (parent, p, s = 1) => {
+    const f = new THREE.Sprite(new THREE.SpriteMaterial({ map: flameMap, color: 0xffe2b0, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
+    f.center.set(0.5, 0.12);
+    f.position.copy(p);
+    const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: haloMap, color: 0xff9a40, opacity: 0.32, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
+    halo.position.set(p.x, p.y + 0.02 * s, p.z);
+    halo.scale.setScalar(0.26 * s);
+    parent.add(f, halo);
+    flames.push({ f, halo, s, seed: Math.random() * 100 });
+  };
+  const wheel = candleWheel(CEIL - 0.24 - RING_Y);
+  const lamps = Array.from({ length: LAMPS }, () => {
+    const g = new THREE.Group();
+    room.add(g);
+    mesh(wheel.wood, frameMat, g, false);
+    mesh(wheel.wax, waxMat, g, false);
+    for (const w of wheel.wicks) flame(g, w, 1.25);
+    const light = new THREE.PointLight(0xffaa5c, 0, 9, 2);
+    light.position.y = 0.2;
+    g.add(light);
+    return { g, light };
+  });
+
+  // the dust in the light
+  const dust = motes(lite ? 300 : 650, new THREE.Box3(new V3(LEFT + 4, 0.4, 0.3), new V3(RIGHT - 6, 3.6, 4.2)), { size: 3.2, opacity: 0.4, drift: 0.02 });
+  scene.add(dust);
+
+  // the hanging --------------------------------------------------------------
+  const textures = new Map();
+  const picture = (src) => {
+    if (!textures.has(src)) {
+      textures.set(src, new Promise((res) => {
+        const t = loader.load(src, () => res(t), undefined, () => res(null));
+        t.colorSpace = THREE.SRGBColorSpace;
+        t.anisotropy = aniso;
+      }));
+    }
+    return textures.get(src);
+  };
+  let hung = [];          // the slots in use, left to right
+  let span = [0, 0];      // where the visitor can walk
+  const m4 = new THREE.Matrix4();
+  function hang(maps) {
+    const n = Math.min(SLOTS, maps.length);
+    hung = [];
+    let x = 0;
+    for (let k = 0; k < SLOTS; k++) {
+      const s = slots[k];
+      for (const c of [...s.g.children]) { s.g.remove(c); c.geometry?.dispose(); if (c.userData.own) c.material.dispose(); }
+      s.used = k < n;
+      s.lamp.intensity = 0;
+      s.cone.visible = false;
+      if (!s.used) continue;
+      const map = maps[k];
+      const ia = map && map.image ? map.image.width / map.image.height : 0.8;
+      let h = SIZES[k], w = h * ia;
+      if (w > 2.1) { w = 2.1; h = w / ia; }
+      const f = frameParts(w, h);
+      const fw = w + 2 * f.border;
+      const cx = k === 0 ? 0 : x + fw / 2;
+      x = cx + fw / 2 + GAP;
+      // (and stays under the beam)
+      const cy = Math.min(LINE + LIFT[k], RAIL - 0.2 - f.top);
+      Object.assign(s, { x: cx, y: cy, w, h, fw, b: f.border });
+      s.g.position.set(cx, cy, 0.06);
+      mesh(f.wood, frameMat, s.g);
+      const pic = mesh(new THREE.PlaneGeometry(w, h), paintMat(map), s.g, false);
+      s.pic = pic;
+      pic.position.z = 0.02;
+      pic.userData.own = true;
+      mesh(f.stain, stainMat, s.g);
+      // its lamp, high up in front of it
+      const from = new V3(cx, CEIL - 0.35, 2.5), to = new V3(cx, cy + 0.12, 0);
+      s.lamp.position.copy(from);
+      s.lamp.target.position.copy(to);
+      const d = from.distanceTo(to);
+      s.lamp.angle = Math.atan((Math.max(fw, h + 2 * f.border + 0.2) / 2 * 1.3) / d);
+      s.lamp.intensity = 5.2 * d * d;
+      s.cone.visible = true;
+      s.cone.scale.set(Math.tan(s.lamp.angle) * d * 0.85, d, Math.tan(s.lamp.angle) * d * 0.85);
+      s.cone.position.copy(from).lerp(to, 0.5);
+      s.cone.quaternion.setFromUnitVectors(new V3(0, 1, 0), from.clone().sub(to).normalize());
+      hung.push(s);
+    }
+    const first = hung[0], last = hung[hung.length - 1];
+    span = [first.x, last.x];
+    // a post before each painting and after the last, the walls a little way off
+    const xs = [first.x - first.fw / 2 - GAP / 2];
+    for (const s of hung) xs.push(s.x + s.fw / 2 + GAP / 2);
+    // (as far from the first painting to the wall on the left as from the last to the right)
+    const xl = xs[0] - 1.5, xr = xs[xs.length - 1] + 1.5;
+    xs.push(xl + POST / 2, xr - POST / 2);
+    posts.count = xs.length;
+    xs.forEach((px, i) => posts.setMatrixAt(i, m4.makeTranslation(px, 0, 0)));
+    posts.instanceMatrix.needsUpdate = true;
+    posts.computeBoundingSphere();
+    endL.position.set(xl, 0, DEEP);
+    endR.position.set(xr, 0, 0);
+    // the candle rings along the middle of the room, between the paintings
+    const at = [];
+    for (let k = 0; k < hung.length - 1 && at.length < LAMPS; k += 2) at.push((hung[k].x + hung[k + 1].x) / 2);
+    lamps.forEach((l, k) => {
+      l.g.visible = k < at.length;
+      l.g.position.set(k < at.length ? at[k] : -100, RING_Y, 1.45);
+    });
+    renderer.shadowMap.needsUpdate = true;
+  }
+
+  // the eye ----------------------------------------------------------------
+  const st = { x: 0, sx: 0, v: 0, walked: 0, mx: 0, my: 0, smx: 0, smy: 0, intro: 1, push: 0, view: VIEW, focus: -1, zoom: 0, snap: true };
+  const look = new V3(), pos = new V3(), near = new V3(), nearLook = new V3(), dir = new V3();
+  // looking closer at one painting: where the eye goes, eased on its way there
+  // (so from one painting to the next it glides, never jumps)
+  const fTo = new V3(), fAt = new V3(), fPos = new V3(), fLook = new V3();
+  const ray = new THREE.Raycaster(), ndc = new V2();
+  function resize() {
+    const w = canvas.clientWidth, h = canvas.clientHeight;
+    if (!w || !h) return;
+    renderer.setSize(w, h, false);
+    camera.aspect = w / h;
+    camera.fov = w < h ? 60 : 46;
+    st.view = w < h ? 6.2 : VIEW;
+    camera.updateProjectionMatrix();
+    dust.material.uniforms.uScale.value = h * renderer.getPixelRatio() / 900;
+  }
+  addEventListener('resize', resize);
+  // how close to stand for the first painting to fill the whole view
+  function fillDistance() {
+    const s = slots[0];
+    const t = 2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+    return Math.min(s.h, s.w / camera.aspect) * 0.9 / t;
+  }
+
+  let last = performance.now(), time = 0;
+  function place() {
+    const now = performance.now(), dt = Math.min(0.05, (now - last) / 1000);
+    last = now; time += dt;
+    // a soft follow: the visitor has weight, and leans a little into the walk;
+    // always facing the wall, to the very end
+    const prev = st.sx;
+    st.sx += (st.x - st.sx) * (1 - Math.exp(-dt * 2.6));
+    const v = dt > 0 ? (st.sx - prev) / dt : 0;
+    st.v += (v - st.v) * (1 - Math.exp(-dt * 4));
+    st.walked += Math.abs(st.sx - prev);
+    st.smx += (st.mx - st.smx) * (1 - Math.exp(-dt * 2.2));
+    st.smy += (st.my - st.smy) * (1 - Math.exp(-dt * 2.2));
+    const pace = Math.min(1, Math.abs(st.v) / 0.9);
+    const bob = Math.sin(st.walked * Math.PI * 2 / 1.5) * 0.012 * pace;
+    pos.set(st.sx, EYE + bob + st.smy * 0.05, st.view);
+    look.set(st.sx + st.v * 0.12 + st.smx * 0.4, 1.68 + st.smy * 0.18, 0);
+    // looking closer: straight in front of the painting, so near that it and its
+    // frame fill most of the screen, whichever way round it is
+    if (st.zoom > 0 && hung[st.focus]) {
+      const s = hung[st.focus];
+      const t = 2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+      const d = Math.max((s.h + 2 * s.b) / (0.84 * t), s.fw / (0.86 * camera.aspect * t));
+      fTo.set(s.x + st.smx * 0.03, s.y + st.smy * 0.02, 0.06 + d);
+      fAt.set(s.x, s.y, 0);
+      if (st.snap) { fPos.copy(fTo); fLook.copy(fAt); st.snap = false; } else {
+        const k = 1 - Math.exp(-dt * 3.4);
+        fPos.lerp(fTo, k); fLook.lerp(fAt, k);
+      }
+      pos.lerp(fPos, st.zoom);
+      look.lerp(fLook, st.zoom);
+    }
+    // coming in: from close in front of the first painting, filling the view
+    const s0 = slots[0];
+    const e = st.intro;
+    if (e < 1) {
+      near.set(s0.x, s0.y, 0.08 + fillDistance());
+      nearLook.set(s0.x, s0.y, 0);
+      pos.lerpVectors(near, pos, e);
+      look.lerpVectors(nearLook, look, e);
+    }
+    // going out: a step forward, into the dark
+    if (st.push > 0) { dir.subVectors(look, pos).normalize(); pos.addScaledVector(dir, st.push * 1.4); }
+    camera.position.copy(pos);
+    camera.lookAt(look);
+    camera.rotateZ(-st.v * 0.004);
+    // the flames tremble, and their light with them
+    for (const f of flames) {
+      const q = Math.sin(time * 9.1 + f.seed) * 0.5 + Math.sin(time * 15.7 + f.seed * 2.1) * 0.3 + Math.sin(time * 23.3 + f.seed * 0.7) * 0.2;
+      f.f.scale.set(0.024 * f.s * (1 - q * 0.08), 0.062 * f.s * (1 + q * 0.12), 1);
+      f.halo.material.opacity = 0.3 + q * 0.05;
+    }
+    const blaze = 1 + Math.sin(time * 2.3) * 0.08 + Math.sin(time * 5.7 + 0.6) * 0.06 + Math.sin(time * 11.3 + 1.7) * 0.04;
+    fire.position.set(st.sx - 1.2, 0.55, st.view + 2.4);
+    fire.intensity = 34 * blaze;
+    lamps.forEach((l, k) => { l.light.intensity = l.g.visible ? 6.5 * (1 + Math.sin(time * 7.3 + k) * 0.05 + Math.sin(time * 12.9 + k * 2) * 0.03) : 0; });
+    dust.material.uniforms.uTime.value = time;
+  }
+
+  let running = false, raf = 0;
+  function frame() {
+    raf = requestAnimationFrame(frame);
+    place();
+    renderer.render(scene, camera);
+  }
+
+  // ready once every texture is in, the hanging tried once and every
+  // material compiled, off the main thread where the browser can (all of it
+  // before anyone comes in, so nothing stalls)
+  const ready = Promise.all([...waits, picture(url('img/placeholder.png'))]).then(async (all) => {
+    hang(Array(SLOTS).fill(all[all.length - 1]));
+    st.intro = 1;
+    place();
+    if (renderer.compileAsync) await renderer.compileAsync(scene, camera);
+    warmUp(renderer, scene, camera);
+  });
+
+  const nearest = () => {
+    let best = 0, d = Infinity;
+    hung.forEach((s, k) => { const dd = Math.abs(s.x - st.sx); if (dd < d) { d = dd; best = k; } });
+    return best;
+  };
+
+  return {
+    ready,
+    // hang the pictures of one work (the first is the one in the window)
+    async open(srcs) {
+      const list = await Promise.all(srcs.slice(0, SLOTS).map(picture));
+      hang(list);
+      st.x = st.sx = span[0];
+      st.v = 0; st.push = 0;
+      resize();
+    },
+    resize,
+    start() { if (running) return; running = true; last = performance.now(); raf = requestAnimationFrame(frame); },
+    stop() { running = false; cancelAnimationFrame(raf); },
+    // 0 close in front of the first painting, 1 standing back in the room
+    setIntro(v) { st.intro = v; },
+    setPush(v) { st.push = v; },
+    setPointer(x, y) { st.mx = x; st.my = y; },
+    // look closer at a painting (-1: at none), and how far in, 0..1; the
+    // visitor walks to it at the same time, to stand there afterwards
+    setFocus(i) {
+      if (i >= 0 && hung[i]) { if (st.zoom === 0 || st.focus < 0) st.snap = true; st.focus = i; st.x = hung[i].x; } else st.focus = -1;
+    },
+    setZoom(v) { st.zoom = v; },
+    // the painting (or its frame) under a point of the screen, or -1
+    pick(cx, cy) {
+      const r = canvas.getBoundingClientRect();
+      ndc.set(((cx - r.left) / r.width) * 2 - 1, -((cy - r.top) / r.height) * 2 + 1);
+      ray.setFromCamera(ndc, camera);
+      let best = -1, dist = Infinity;
+      hung.forEach((s, k) => { const h = ray.intersectObject(s.g, true)[0]; if (h && h.distance < dist) { dist = h.distance; best = k; } });
+      return best;
+    },
+    // walk by so many metres; or on to the next painting, or back
+    walk(d) { st.x = clamp(st.x + d, span[0], span[1]); },
+    step(dir) { st.x = hung[clamp(nearest() + dir, 0, hung.length - 1)].x; },
+    get index() { return nearest(); },
+    get count() { return hung.length; },
+    get progress() { return span[1] > span[0] ? (st.sx - span[0]) / (span[1] - span[0]) : 0; },
+  };
+}

@@ -257,6 +257,11 @@ export function createWorks(canvas, images, { onReady } = {}) {
 
   const state = { p: 0, sp: 0, mx: 0.5, my: 0.5, sx: 0.5, sy: 0.5, d: 0, sd: 0, a: 0, sa: 0 };
   const look = new THREE.Vector3();
+  // flying into a window: 0 where the scroll has us, 1 so close that its
+  // picture is all there is to see
+  const zoom = { i: 0, k: 0 };
+  const zc = new THREE.Vector3(), zn = new THREE.Vector3();
+  const PIC_Y = (ORDERS[2].sill + HS) / 2, PIC_Z = -ORDERS.reduce((s, o) => s + o.d, 0);
   const corners = [new THREE.Vector3(), new THREE.Vector3()];
   let last = performance.now();
   function place() {
@@ -280,6 +285,17 @@ export function createWorks(canvas, images, { onReady } = {}) {
     const ox = (state.sx - 0.5) * 0.6 * (1 - d), oy = (state.sy - 0.5) * -0.35 * (1 - d);
     camera.position.set(ox, 0.12 + oy + high, R + dist);
     look.set(ox * 0.2, -0.1 + high - (1 - a) * 1.2, 0);
+    if (zoom.k > 0) {
+      // straight at the middle of its picture, down the line it faces, until the
+      // straight part of the picture fills the screen
+      const g = windows[zoom.i];
+      g.updateWorldMatrix(true, false);
+      zc.set(0, PIC_Y, PIC_Z).applyMatrix4(g.matrixWorld);
+      zn.set(0, 0, 1).transformDirection(g.matrixWorld);
+      const fill = Math.min(W * 0.92 / camera.aspect, -ORDERS[2].sill * 0.9) / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)));
+      look.lerp(zc, zoom.k);
+      camera.position.lerp(zc.addScaledVector(zn, fill), zoom.k);
+    }
     camera.lookAt(look);
   }
 
@@ -322,6 +338,7 @@ export function createWorks(canvas, images, { onReady } = {}) {
     // 0 high above the tower, 1 at the first window
     setArrive(a) { state.a = a; },
     setPointer(x, y) { state.mx = x; state.my = y; },
+    setZoom(i, k) { zoom.i = i; zoom.k = k; },
     // which window is in front, and where it is on the screen (css pixels)
     get active() { return clamp(Math.round(tower.rotation.y / -STEP_A), 0, N - 1); },
     frontRect() {

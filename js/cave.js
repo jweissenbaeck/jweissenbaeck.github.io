@@ -110,9 +110,10 @@ export function createCave(canvas, { onReady } = {}) {
     };
   });
 
+  // (a rock face is a scan with no back: each one turns its face into the room)
   add('rockface', [
     { x: -4.6, y: FLOOR - 0.3, z: -1.6, s: 0.95, ry: 1.3 },
-    { x: 4.1, y: FLOOR - 0.3, z: -3.9, s: 0.9, ry: -2.2 },
+    { x: 4.1, y: FLOOR - 0.3, z: -3.9, s: 0.9, ry: -1.3 },
   ], 0x6a6864);
   // one boulder stands in the light, the rest keep to the walls
   add('boulder', [{ x: 0.35, y: FLOOR - 0.22, z: -2.15, s: 0.62, ry: 2.4 }], 0x8a8884, (list) => list.forEach(inFront));
