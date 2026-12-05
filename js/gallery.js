@@ -1,10 +1,10 @@
-// Behind the windows of the tower: a room in the tower, all of wood: walls of
-// old weathered boards on a heavy sill, posts and beams. Flying in
-// through a window, its picture becomes a painting on the long wall, and the
-// other pictures of the same work hang beside it, each in a bay between two
-// posts; the visitor walks along them. All of it is real geometry; the
-// textures are scanned (Poly Haven, CC0).
-import { THREE, url, motes, dotSprite, warmUp, clamp, rect } from './kit.js';
+// Behind the windows of the tower: a room inside its stone. Walls of coursed
+// stone on a base of dressed blocks, pilasters between the paintings, a cornice
+// under the wooden ceiling. Flying in through a window, the visitor comes up to
+// the long wall, where the pictures of that work hang in gilt frames, each in
+// a bay between two pilasters, and walks along them. All of it is real
+// geometry; the textures are scanned (Poly Haven, CC0).
+import { THREE, url, motes, dotSprite, warmUp, clamp, smooth, rect, fbm } from './kit.js';
 import { mergeGeometries } from '../lib/BufferGeometryUtils.js';
 import { RoomEnvironment } from '../lib/RoomEnvironment.js';
 
@@ -12,12 +12,11 @@ const V2 = THREE.Vector2, V3 = THREE.Vector3;
 const CEIL = 4.1;            // the height of the room
 const EYE = 1.62;            // the eye
 const VIEW = 4.7;            // how far from the wall the visitor walks (on a tall screen further back)
-const DEEP = 9;              // the depth of the room
+const DEEP = 12;             // the depth of the room
 const LEFT = -8, RIGHT = 30; // the long wall, built once, longer than any hanging
-const PLINTH = 0.52;         // the sill beams at the foot of the walls
-const RAIL = 3.45;           // the beam the paintings hang from (its middle)
-const PLATE = CEIL - 0.32;   // the underside of the beam that carries the ceiling
-const POST = 0.22;           // the posts between the paintings
+const PLINTH = 0.52;         // the base of dressed stone at the foot of the walls
+const PLATE = CEIL - 0.32;   // the underside of the cornice under the ceiling
+const POST = 0.34;           // the pilasters between the paintings
 const SLOTS = 7;             // paintings at most
 // the hanging: the height of each painting (the first is the one from the window),
 // how much higher than the line it hangs, the space to the next
@@ -25,7 +24,7 @@ const SIZES = [1.5, 0.84, 1.2, 0.7, 1.32, 0.9, 1.12];
 const LIFT = [0, 0.12, 0.02, 0.14, -0.04, 0.1, 0];
 const GAP = 0.78;
 const LINE = 1.84;           // the middle of the line of paintings
-const LAMPS = 3;             // wooden candle wheels
+const LAMPS = SLOTS + 1;     // wooden candle wheels: one between each two paintings, one at each end
 const RING_Y = 2.6;          // how low they hang
 const CANDLES = 8;           // on each
 
@@ -50,36 +49,65 @@ function grain(g, tile, along = 'x') {
 const merge = (list) => mergeGeometries(list.map((g) => (g.index ? g.toNonIndexed() : g)));
 const box = (w, h, d, x, y, z, tile, along) => { const b = new THREE.BoxGeometry(w, h, d); b.translate(x, y, z); return grain(b, tile, along); };
 
-// a frame for a painting w by h, rough and heavy, all of wood: hewn mouldings
-// stepping down to the picture, a dark slip at it, a block pegged over each corner
-function frameParts(w, h) {
-  const b = 0.09 + h * 0.04;
-  const wood = [], stain = [];
-  const ring = (hw, hh, band, depth, bev, list) => {
-    const s = new THREE.Shape(rect(-hw, -hh, hw, hh));
-    s.holes.push(new THREE.Path(rect(-hw + band, -hh + band, hw - band, hh - band)));
-    const e = new THREE.ExtrudeGeometry(s, { depth, bevelEnabled: true, bevelThickness: bev, bevelSize: bev, bevelSegments: 1, curveSegments: 1 });
-    e.translate(0, 0, bev);
-    list.push(grain(e, 0.5));
+// a picture frame: an old gilt moulding of a real profile, swept round the
+// picture and mitred at the corners, its hollows darker with the dirt of years;
+// inside it a slip of linen gone yellow. The profile, from the sight edge out (across, up, both
+// as parts of the moulding's width): a bead, a hollow, a rising cove, the
+// rounded crown, a step, a small bead, the outer edge down to the wall.
+const PROFILE = [[0, 0], [0, 0.18], [0.03, 0.3], [0.07, 0.33], [0.11, 0.27], [0.16, 0.22], [0.3, 0.27], [0.44, 0.4],
+  [0.55, 0.5], [0.64, 0.53], [0.73, 0.5], [0.8, 0.42], [0.85, 0.38], [0.89, 0.41], [0.94, 0.4], [0.98, 0.33], [1, 0.24], [1, 0]];
+function moulding(hw, hh, B, H) {
+  const pts = PROFILE.map(([d, z]) => [d * B, z * H]);
+  // each segment's normal in (across, up); a vertex shares it with the next
+  // segment only where the profile bends gently, so the edges stay crisp
+  const segN = [];
+  for (let i = 0; i < pts.length - 1; i++) {
+    const dd = pts[i + 1][0] - pts[i][0], dz = pts[i + 1][1] - pts[i][1], l = Math.hypot(dd, dz) || 1;
+    segN.push([-dz / l, dd / l]);
+  }
+  const normalAt = (seg, end) => {
+    const n = segN[seg], other = segN[seg + (end ? 1 : -1)];
+    if (!other || n[0] * other[0] + n[1] * other[1] < 0.7) return n;
+    const a = n[0] + other[0], b = n[1] + other[1], l = Math.hypot(a, b);
+    return [a / l, b / l];
   };
-  ring(w / 2 + b, h / 2 + b, b * 0.6, 0.06, 0.012, wood);
-  ring(w / 2 + b * 0.42, h / 2 + b * 0.42, b * 0.38, 0.032, 0.008, wood);
-  ring(w / 2 + 0.02, h / 2 + 0.02, 0.026, 0.012, 0.004, stain);
-  // a block over each corner, a peg through it
-  const front = 0.084, cb = b * 0.78;
-  for (const sx of [1, -1]) {
-    for (const sy of [1, -1]) {
-      const cx = sx * (w / 2 + b - cb / 2 + 0.004), cy = sy * (h / 2 + b - cb / 2 + 0.004);
-      const blk = new THREE.ExtrudeGeometry(new THREE.Shape(rect(-cb / 2, -cb / 2, cb / 2, cb / 2)), { depth: 0.014, bevelEnabled: true, bevelThickness: 0.006, bevelSize: 0.006, bevelSegments: 1, curveSegments: 1 });
-      blk.translate(cx, cy, front - 0.012);
-      stain.push(grain(blk, 0.5));
-      const peg = new THREE.CylinderGeometry(0.012, 0.012, 0.012, 10);
-      peg.rotateX(Math.PI / 2);
-      peg.translate(cx, cy, front + 0.016);
-      wood.push(grain(peg, 0.3));
+  const top = Math.max(...pts.map((q) => q[1]));
+  const pos = [], nor = [], col = [], uv = [];
+  // each side: which way is out, which way it runs, its half length, how far out it lies
+  const sides = [[[0, 1], [1, 0], hw, hh], [[0, -1], [-1, 0], hw, hh], [[1, 0], [0, -1], hh, hw], [[-1, 0], [0, 1], hh, hw]];
+  for (const [o, a, half, at] of sides) {
+    for (let i = 0; i < pts.length - 1; i++) {
+      const v = [];
+      for (const [k, end] of [[i, 0], [i + 1, 1]]) {
+        const [d, z] = pts[k], e = half + d, n = normalAt(i, end);
+        const cx = o[0] * (at + d), cy = o[1] * (at + d);
+        // (worn darker in the hollows and at the foot, brightest on the crown)
+        const c = 0.55 + 0.45 * Math.pow(z / top, 0.8);
+        for (const sgn of [-1, 1]) v.push({ p: [cx + sgn * a[0] * e, cy + sgn * a[1] * e, z], n: [o[0] * n[0], o[1] * n[0], n[1]], c, u: sgn * e, d });
+      }
+      // v: start and end of the side at this point of the profile, then at the next
+      for (const q of [v[0], v[1], v[3], v[0], v[3], v[2]]) {
+        pos.push(...q.p); nor.push(...q.n); col.push(q.c, q.c, q.c); uv.push(q.u / 0.5, q.d / 0.5);
+      }
     }
   }
-  return { wood: merge(wood), stain: merge(stain), border: b, top: h / 2 + b };
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  return g;
+}
+function frameParts(w, h) {
+  const slip = 0.04 + h * 0.02, B = 0.085 + h * 0.05;
+  const gold = moulding(w / 2 + slip, h / 2 + slip, B, B * 0.55);
+  // the slip: a flat band of linen, a little bevelled towards the picture
+  const s = new THREE.Shape(rect(-w / 2 - slip - 0.01, -h / 2 - slip - 0.01, w / 2 + slip + 0.01, h / 2 + slip + 0.01));
+  s.holes.push(new THREE.Path(rect(-w / 2, -h / 2, w / 2, h / 2)));
+  const linen = new THREE.ExtrudeGeometry(s, { depth: 0.006, bevelEnabled: true, bevelThickness: 0.004, bevelSize: 0.004, bevelSegments: 1, curveSegments: 1 });
+  linen.translate(0, 0, 0.008);
+  grain(linen, 0.3);
+  return { gold, linen, border: slip + B, top: h / 2 + slip + B };
 }
 
 // a wheel of wood, hung from the ceiling on a turned post, candles round its rim
@@ -135,27 +163,45 @@ function flameTexture() {
   return t;
 }
 
-// the light falling from each lamp, faintly seen in the air
-const beamMaterial = () => new THREE.ShaderMaterial({
-  uniforms: { uColor: { value: new THREE.Color(0xffd6a6) }, uStrength: { value: 0.028 } },
-  vertexShader: `
-    varying vec3 vN, vV; varying float vT;
-    void main() {
-      vT = 1.0 - uv.y;
-      vec4 mv = modelViewMatrix * vec4(position, 1.0);
-      vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz);
-      gl_Position = projectionMatrix * mv;
-    }`,
-  fragmentShader: `
-    uniform vec3 uColor; uniform float uStrength;
-    varying vec3 vN, vV; varying float vT;
-    void main() {
-      float f = pow(abs(dot(normalize(vN), normalize(vV))), 2.5);
-      float a = f * smoothstep(0.0, 0.25, vT) * (1.0 - vT * 0.75) * uStrength;
-      gl_FragColor = vec4(uColor * a, 1.0);
-    }`,
-  transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false,
-});
+// old gilding: the gold rubbed through in patches to the red clay under it,
+// dulled and darkened with grime, finely scratched. One picture for its colour,
+// one for how rough and how metallic each spot is (green and blue, as three.js
+// reads them); mirrored where it repeats, so no seam shows
+function agedGilt(size = 256) {
+  const col = new Uint8Array(size * size * 4), arm = new Uint8Array(size * size * 4);
+  const linen = new Uint8Array(size * size * 4);
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const u = x / size, v = y / size, i = (y * size + x) * 4;
+      const big = fbm(u * 5, v * 5, 1.3), fine = fbm(u * 22, v * 22, 7.1), streak = fbm(u * 2.5, v * 34, 3.7);
+      const worn = smooth(0.12, 0.3, big + fine * 0.4);
+      const grime = smooth(0.05, 0.35, fbm(u * 9, v * 9, 9.2) + streak * 0.3);
+      const k = 0.78 + fine * 0.5;
+      // gold, the clay where it is worn through, the dirt over both
+      let r = 152 * k, g = 126 * k, b = 82 * k;
+      r += (92 - r) * worn; g += (64 - g) * worn; b += (46 - b) * worn;
+      r += (46 - r) * grime * 0.7; g += (38 - g) * grime * 0.7; b += (28 - b) * grime * 0.7;
+      col.set([r, g, b, 255], i);
+      const metal = (1 - worn) * (1 - grime * 0.75);
+      arm.set([255, 255 * (0.42 + fine * 0.3 + (1 - metal) * 0.45), 255 * metal, 255], i);
+      // linen: yellowed, with stains
+      const st = smooth(0.1, 0.4, fbm(u * 4, v * 4, 4.4) + fine * 0.3);
+      const l = 0.9 + fine * 0.25 - st * 0.22;
+      linen.set([176 * l, 160 * l, 128 * l, 255], i);
+    }
+  }
+  const tex = (data, srgb) => {
+    const t = new THREE.DataTexture(data, size, size);
+    t.wrapS = t.wrapT = THREE.MirroredRepeatWrapping;
+    t.magFilter = THREE.LinearFilter;
+    t.minFilter = THREE.LinearMipmapLinearFilter;
+    t.generateMipmaps = true;
+    if (srgb) t.colorSpace = THREE.SRGBColorSpace;
+    t.needsUpdate = true;
+    return t;
+  };
+  return { map: tex(col, true), arm: tex(arm, false), linen: tex(linen, true) };
+}
 
 export function createGallery(canvas) {
   let renderer;
@@ -196,13 +242,21 @@ export function createGallery(canvas) {
   };
   const maps = (name) => { const arm = tex(`${name}_arm`); return { map: tex(`${name}_diff`, true), normalMap: tex(`${name}_nor`), aoMap: arm, roughnessMap: arm }; };
   const beam = maps('beam');
-  const boardMat = new THREE.MeshStandardMaterial({ ...maps('timber_wall'), color: 0xa89382, roughness: 1, metalness: 0 });
-  const ceilMat = boardMat.clone();
-  ceilMat.color.setHex(0x6a5a4c);
+  // the stone of the tower: coursed walling, and dressed blocks for the base,
+  // the pilasters and the cornice
+  const stoneMat = new THREE.MeshStandardMaterial({ ...maps('masonry'), color: 0x9c968e, roughness: 1, metalness: 0 });
+  const ashlarMat = new THREE.MeshStandardMaterial({ ...maps('ashlar'), color: 0x9a948c, roughness: 1, metalness: 0 });
+  // the wooden ceiling, its beams, the candle wheels
+  const ceilMat = new THREE.MeshStandardMaterial({ ...maps('timber_wall'), color: 0x6a5a4c, roughness: 1, metalness: 0 });
   const beamMat = new THREE.MeshStandardMaterial({ ...beam, color: 0x8a7462, roughness: 1, metalness: 0, normalScale: new V2(1.4, 1.4) });
-  const frameMat = new THREE.MeshStandardMaterial({ ...beam, color: 0x5e4c3e, roughness: 1, metalness: 0, normalScale: new V2(1.2, 1.2) });
-  // the darker wood of the corner blocks, the slips and the rims
-  const stainMat = new THREE.MeshStandardMaterial({ ...beam, color: 0x34281f, roughness: 1, metalness: 0, normalScale: new V2(1.2, 1.2) });
+  const woodMat = new THREE.MeshStandardMaterial({ ...beam, color: 0x5e4c3e, roughness: 1, metalness: 0, normalScale: new V2(1.2, 1.2) });
+  // old gold, worn and dirty; and the linen of the slips, gone yellow
+  const aged = agedGilt();
+  const goldMat = new THREE.MeshStandardMaterial({
+    map: aged.map, roughnessMap: aged.arm, metalnessMap: aged.arm, roughness: 1, metalness: 1,
+    normalMap: beam.normalMap, normalScale: new V2(0.5, 0.5), vertexColors: true, envMapIntensity: 1.8,
+  });
+  const linenMat = new THREE.MeshStandardMaterial({ map: aged.linen, roughness: 1, metalness: 0, normalMap: beam.normalMap, normalScale: new V2(0.3, 0.3) });
   const floorMat = new THREE.MeshStandardMaterial({ ...maps('floorboards'), color: 0xa08c7c, roughness: 1, metalness: 0 });
   const darkMat = new THREE.MeshStandardMaterial({ color: 0x0d0907, roughness: 0.9 });
   const waxMat = new THREE.MeshStandardMaterial({ color: 0xeee2c8, roughness: 0.55, emissive: 0x4a2a0c, emissiveIntensity: 0.4 });
@@ -216,20 +270,23 @@ export function createGallery(canvas) {
     return m;
   };
 
-  // a wall of the room along local x, from 0 to len, facing +z: two sill
-  // beams at its foot, the boards over them, the beam under the ceiling
-  function wall(len, rail) {
+  // a wall of the room along local x, from 0 to len, facing +z: a base of
+  // dressed stone with a sloped cap, the coursed stone over it, a cornice in
+  // two steps under the ceiling
+  function wall(len) {
     const g = new THREE.Group();
-    const boards = new THREE.PlaneGeometry(len, PLATE - PLINTH + 0.1);
-    boards.translate(len / 2, (PLATE + PLINTH) / 2, 0);
-    mesh(grain(boards, 2), boardMat, g, false);
-    const beams = [
-      box(len, 0.3, 0.16, len / 2, 0.15, 0.08, 0.5),
-      box(len, PLINTH - 0.3, 0.12, len / 2, (0.3 + PLINTH) / 2, 0.06, 0.5),
-      box(len, CEIL - PLATE, 0.26, len / 2, (PLATE + CEIL) / 2, 0.13, 0.5),
+    const stone = new THREE.PlaneGeometry(len, PLATE - PLINTH + 0.1);
+    stone.translate(len / 2, (PLATE + PLINTH) / 2, 0);
+    mesh(grain(stone, 2.5), stoneMat, g, false);
+    const cap = new THREE.BoxGeometry(len, 0.07, 0.2);
+    cap.translate(len / 2, PLINTH + 0.035, 0.1);
+    const dressed = [
+      box(len, PLINTH, 0.16, len / 2, PLINTH / 2, 0.08, 3),
+      grain(cap, 3),
+      box(len, CEIL - PLATE, 0.2, len / 2, (PLATE + CEIL) / 2, 0.1, 3),
+      box(len, 0.09, 0.27, len / 2, PLATE + 0.045, 0.135, 3),
     ];
-    if (rail) beams.push(box(len, 0.18, 0.13, len / 2, RAIL, 0.065, 0.5));
-    mesh(merge(beams), beamMat, g);
+    mesh(merge(dressed), ashlarMat, g);
     return g;
   }
 
@@ -248,17 +305,17 @@ export function createGallery(canvas) {
   const back = new THREE.PlaneGeometry(RIGHT - LEFT, CEIL);
   back.translate((LEFT + RIGHT) / 2, CEIL / 2, -0.01);
   mesh(back, darkMat, room, false);
-  const long = wall(RIGHT - LEFT, true);
+  const long = wall(RIGHT - LEFT);
   long.position.x = LEFT;
   room.add(long);
 
-  // the end walls, moved to the ends of each hanging, a post in each corner
-  const endL = wall(DEEP, false), endR = wall(DEEP, false);
+  // the end walls, moved to the ends of each hanging, a pilaster in each corner
+  const endL = wall(DEEP), endR = wall(DEEP);
   endL.rotation.y = Math.PI / 2;
   endR.rotation.y = -Math.PI / 2;
   room.add(endL, endR);
-  const postGeo = box(POST, PLATE - PLINTH, 0.2, 0, (PLATE + PLINTH) / 2, 0.1, 0.5, 'y');
-  const posts = new THREE.InstancedMesh(postGeo, beamMat, SLOTS + 3);
+  const postGeo = box(POST, PLATE - PLINTH, 0.13, 0, (PLATE + PLINTH) / 2, 0.065, 3, 'y');
+  const posts = new THREE.InstancedMesh(postGeo, ashlarMat, SLOTS + 3);
   posts.castShadow = posts.receiveShadow = true;
   room.add(posts);
 
@@ -268,22 +325,11 @@ export function createGallery(canvas) {
   const fire = new THREE.PointLight(0xff8a3a, 0, 14, 2);
   scene.add(fire);
 
-  // the paintings, their lamps and the light of their lamps ------------------
-  const beamCone = beamMaterial();
+  // the paintings: no lamp of their own, only what the candles give them -------
   const slots = Array.from({ length: SLOTS }, () => {
     const g = new THREE.Group();
     room.add(g);
-    const lamp = new THREE.SpotLight(0xffdcb8, 0, 0, 0.3, 0.85, 2);
-    lamp.castShadow = !lite;
-    lamp.shadow.mapSize.set(1024, 1024);
-    lamp.shadow.bias = -0.0004;
-    lamp.shadow.normalBias = 0.015;
-    Object.assign(lamp.shadow.camera, { near: 0.5, far: 9 });
-    scene.add(lamp, lamp.target);
-    const cone = new THREE.Mesh(new THREE.ConeGeometry(1, 1, 40, 1, true), beamCone);
-    cone.visible = false;
-    scene.add(cone);
-    return { g, lamp, cone, used: false, x: 0, y: 0, w: 1, h: 1, fw: 1 };
+    return { g, used: false, x: 0, y: 0, w: 1, h: 1, fw: 1 };
   });
   const paintMat = (map) => new THREE.MeshStandardMaterial({ map, roughness: 0.62, metalness: 0, envMapIntensity: 0.4 });
 
@@ -304,10 +350,10 @@ export function createGallery(canvas) {
   const lamps = Array.from({ length: LAMPS }, () => {
     const g = new THREE.Group();
     room.add(g);
-    mesh(wheel.wood, frameMat, g, false);
+    mesh(wheel.wood, woodMat, g, false);
     mesh(wheel.wax, waxMat, g, false);
     for (const w of wheel.wicks) flame(g, w, 1.25);
-    const light = new THREE.PointLight(0xffaa5c, 0, 9, 2);
+    const light = new THREE.PointLight(0xffaa5c, 0, 8, 2);
     light.position.y = 0.2;
     g.add(light);
     return { g, light };
@@ -340,8 +386,6 @@ export function createGallery(canvas) {
       const s = slots[k];
       for (const c of [...s.g.children]) { s.g.remove(c); c.geometry?.dispose(); if (c.userData.own) c.material.dispose(); }
       s.used = k < n;
-      s.lamp.intensity = 0;
-      s.cone.visible = false;
       if (!s.used) continue;
       const map = maps[k];
       const ia = map && map.image ? map.image.width / map.image.height : 0.8;
@@ -351,32 +395,21 @@ export function createGallery(canvas) {
       const fw = w + 2 * f.border;
       const cx = k === 0 ? 0 : x + fw / 2;
       x = cx + fw / 2 + GAP;
-      // (and stays under the beam)
-      const cy = Math.min(LINE + LIFT[k], RAIL - 0.2 - f.top);
+      // (and stays under the cornice)
+      const cy = Math.min(LINE + LIFT[k], PLATE - 0.35 - f.top);
       Object.assign(s, { x: cx, y: cy, w, h, fw, b: f.border });
       s.g.position.set(cx, cy, 0.06);
-      mesh(f.wood, frameMat, s.g);
+      mesh(f.gold, goldMat, s.g);
+      mesh(f.linen, linenMat, s.g);
       const pic = mesh(new THREE.PlaneGeometry(w, h), paintMat(map), s.g, false);
       s.pic = pic;
-      pic.position.z = 0.02;
+      pic.position.z = 0.016;
       pic.userData.own = true;
-      mesh(f.stain, stainMat, s.g);
-      // its lamp, high up in front of it
-      const from = new V3(cx, CEIL - 0.35, 2.5), to = new V3(cx, cy + 0.12, 0);
-      s.lamp.position.copy(from);
-      s.lamp.target.position.copy(to);
-      const d = from.distanceTo(to);
-      s.lamp.angle = Math.atan((Math.max(fw, h + 2 * f.border + 0.2) / 2 * 1.3) / d);
-      s.lamp.intensity = 5.2 * d * d;
-      s.cone.visible = true;
-      s.cone.scale.set(Math.tan(s.lamp.angle) * d * 0.85, d, Math.tan(s.lamp.angle) * d * 0.85);
-      s.cone.position.copy(from).lerp(to, 0.5);
-      s.cone.quaternion.setFromUnitVectors(new V3(0, 1, 0), from.clone().sub(to).normalize());
       hung.push(s);
     }
     const first = hung[0], last = hung[hung.length - 1];
     span = [first.x, last.x];
-    // a post before each painting and after the last, the walls a little way off
+    // a pilaster before each painting and after the last, the walls a little way off
     const xs = [first.x - first.fw / 2 - GAP / 2];
     for (const s of hung) xs.push(s.x + s.fw / 2 + GAP / 2);
     // (as far from the first painting to the wall on the left as from the last to the right)
@@ -388,9 +421,9 @@ export function createGallery(canvas) {
     posts.computeBoundingSphere();
     endL.position.set(xl, 0, DEEP);
     endR.position.set(xr, 0, 0);
-    // the candle rings along the middle of the room, between the paintings
-    const at = [];
-    for (let k = 0; k < hung.length - 1 && at.length < LAMPS; k += 2) at.push((hung[k].x + hung[k + 1].x) / 2);
+    // a candle wheel in front of each pilaster: between each two paintings and
+    // at either end, so each painting is lit from both sides
+    const at = xs.slice(0, hung.length + 1);
     lamps.forEach((l, k) => {
       l.g.visible = k < at.length;
       l.g.position.set(k < at.length ? at[k] : -100, RING_Y, 1.45);
@@ -416,12 +449,6 @@ export function createGallery(canvas) {
     dust.material.uniforms.uScale.value = h * renderer.getPixelRatio() / 900;
   }
   addEventListener('resize', resize);
-  // how close to stand for the first painting to fill the whole view
-  function fillDistance() {
-    const s = slots[0];
-    const t = 2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
-    return Math.min(s.h, s.w / camera.aspect) * 0.9 / t;
-  }
 
   let last = performance.now(), time = 0;
   function place() {
@@ -455,12 +482,13 @@ export function createGallery(canvas) {
       pos.lerp(fPos, st.zoom);
       look.lerp(fLook, st.zoom);
     }
-    // coming in: from close in front of the first painting, filling the view
+    // coming in: through the window and on, up to the wall, from far back in
+    // the room and a little higher, the first painting ahead
     const s0 = slots[0];
     const e = st.intro;
     if (e < 1) {
-      near.set(s0.x, s0.y, 0.08 + fillDistance());
-      nearLook.set(s0.x, s0.y, 0);
+      near.set(s0.x, EYE + 0.3, st.view + 3.4);
+      nearLook.set(s0.x, s0.y + 0.15, 0);
       pos.lerpVectors(near, pos, e);
       look.lerpVectors(nearLook, look, e);
     }
@@ -478,7 +506,7 @@ export function createGallery(canvas) {
     const blaze = 1 + Math.sin(time * 2.3) * 0.08 + Math.sin(time * 5.7 + 0.6) * 0.06 + Math.sin(time * 11.3 + 1.7) * 0.04;
     fire.position.set(st.sx - 1.2, 0.55, st.view + 2.4);
     fire.intensity = 34 * blaze;
-    lamps.forEach((l, k) => { l.light.intensity = l.g.visible ? 6.5 * (1 + Math.sin(time * 7.3 + k) * 0.05 + Math.sin(time * 12.9 + k * 2) * 0.03) : 0; });
+    lamps.forEach((l, k) => { l.light.intensity = l.g.visible ? 9 * (1 + Math.sin(time * 7.3 + k) * 0.05 + Math.sin(time * 12.9 + k * 2) * 0.03) : 0; });
     dust.material.uniforms.uTime.value = time;
   }
 

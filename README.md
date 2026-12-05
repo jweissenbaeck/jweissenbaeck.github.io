@@ -7,7 +7,7 @@ The portfolio of Jacob Weissenbäck, UI/UX designer from Salzburg. It is one con
 - **Hero:** It starts behind a lancet window high in a concrete tower.
 - **Sky:** It flies out over the clouds and dives into them.
 - **Selected Work:** It sinks along a round tower whose windows hold the selected projects.
-- **Project rooms:** Clicking a window flies through it into a wooden room, where the pictures of that project hang along the wall.
+- **Project rooms:** Clicking a window flies through it into a stone room inside the tower, where the pictures of that project hang in gilt frames along the wall.
 - **About:** Further down it passes through the earth into a cave that holds the "What I do" section.
 - **Contact:** The way down ends in the dark, at the contact details.
 
@@ -30,7 +30,7 @@ js/kit.js         shared pieces: renderer, loaders, helpers, dust
 js/hero.js        the window at the top of the tower
 js/sky.js         clouds and the words in them
 js/works.js       the tower and its windows
-js/gallery.js     the wooden room behind a window
+js/gallery.js     the stone room behind a window
 js/cave.js        the cave
 js/sound.js       the synthesised sound, room by room
 lib/              three.js, GSAP, Lenis (vendored)
@@ -67,7 +67,7 @@ Each project is one entry in the `.work-list` in `index.html`:
 
 | What | Source | License |
 |---|---|---|
-| Textures and 3D models (concrete, rock, wood, boulders, rock face) | [Poly Haven](https://polyhaven.com/) | CC0 |
+| Textures and 3D models (concrete, stone, rock, wood, boulders, rock face) | [Poly Haven](https://polyhaven.com/) | CC0 |
 | IBM Plex Mono | IBM | SIL Open Font License 1.1 (`fonts/OFL.txt`) |
 | three.js, Lenis | | MIT |
 | GSAP, ScrollTrigger | GreenSock / Webflow | [Standard "No Charge" license](https://gsap.com/standard-license) |

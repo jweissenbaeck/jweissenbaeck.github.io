@@ -5,6 +5,7 @@
 import { THREE, url, task, warmUp, clamp, smooth, rect } from './kit.js';
 import { lancet } from './hero.js';
 import { RoomEnvironment } from '../lib/RoomEnvironment.js';
+import { mergeGeometries } from '../lib/BufferGeometryUtils.js';
 
 const V2 = THREE.Vector2;
 const TAU = Math.PI * 2;
@@ -140,16 +141,18 @@ export function createWorks(canvas, images, { onReady } = {}) {
   const cap = concrete(0xd0cec9, [9, 0.18]);
   const cornice = new THREE.Mesh(new THREE.CylinderGeometry(R + 0.08, R + 0.08, 0.15, 128), cap);
   cornice.position.y = top + 0.075;
-  const parapet = new THREE.Mesh(new THREE.CylinderGeometry(R + 0.03, R + 0.03, 0.26, 128, 1, true), concrete(0xc2c0bb, [6, 0.2]));
-  parapet.position.y = top + 0.15 + 0.13;
-  parapet.material.side = THREE.DoubleSide;
-  const roof = new THREE.Mesh(new THREE.CircleGeometry(R + 0.03, 96), concrete(0x8e8c88, [3, 3]));
+  // the parapet: a solid ring of wall as thick as the battlements on it, so they
+  // stand on stone all the way through, seen from outside or from the roof
+  const ringParts = [];
+  for (let k = 0; k < 24; k++) ringParts.push(segment(R - 0.17, R + 0.03, (k / 24) * TAU, ((k + 1) / 24) * TAU + 0.002, 0.27, 0.004));
+  const parapet = new THREE.Mesh(mergeGeometries(ringParts), concrete(0xc2c0bb, [0.5, 0.5], [0.13, 0.41]));
+  parapet.position.y = top + 0.145;
+  // under the paving, the dark of its joints
+  const roof = new THREE.Mesh(new THREE.CircleGeometry(R + 0.03, 96), new THREE.MeshStandardMaterial({ color: 0x3c3b38, roughness: 1 }));
   roof.rotation.x = -Math.PI / 2;
   roof.position.y = top + 0.2;
-  for (const m of [cornice, parapet, roof]) { m.castShadow = m.receiveShadow = true; tower.add(m); }
-  // seen from above while flying in: the roof takes no shadow, so no acne on it
-  roof.receiveShadow = false;
-  roof.castShadow = false;
+  for (const m of [cornice, parapet]) { m.castShadow = m.receiveShadow = true; tower.add(m); }
+  tower.add(roof);
   // battlements and corbels: segments of the ring, with chamfered edges and
   // the formwork at its true scale
   const stone = concrete(0xcfcdc8, [0.5, 0.5], [0.21, 0.63]);
@@ -157,7 +160,9 @@ export function createWorks(canvas, images, { onReady } = {}) {
     const sh = new THREE.Shape();
     const n = 10;
     // drawn as (x, -z): after laying the shape flat it lands at (x, z) on the ring
-    for (let k = 0; k <= n; k++) { const a = a0 + (a1 - a0) * k / n; sh.lineTo(Math.sin(a) * r1, -Math.cos(a) * r1); }
+    // (begun with a move: a shape that begins with a line starts from its origin,
+    // the middle of the tower, and every block would reach in to it)
+    for (let k = 0; k <= n; k++) { const a = a0 + (a1 - a0) * k / n; sh[k ? 'lineTo' : 'moveTo'](Math.sin(a) * r1, -Math.cos(a) * r1); }
     for (let k = n; k >= 0; k--) { const a = a0 + (a1 - a0) * k / n; sh.lineTo(Math.sin(a) * r0, -Math.cos(a) * r0); }
     const g = new THREE.ExtrudeGeometry(sh, { depth: h - 2 * bevel, bevelEnabled: true, bevelThickness: bevel, bevelSize: bevel, bevelSegments: 2, curveSegments: 4 });
     g.rotateX(-Math.PI / 2);
@@ -179,7 +184,45 @@ export function createWorks(canvas, images, { onReady } = {}) {
     m.position.y = top - 0.12;
     crown.add(m);
   }
-  crown.traverse((m) => { if (m.isMesh) m.castShadow = m.receiveShadow = true; });
+  // the roof, seen from above as we come down: slabs of stone laid in rings
+  // round an opening in the middle, each slab a little different in height;
+  // round the opening a curb of blocks, and far down in it the warm light of
+  // the rooms inside the tower
+  const EYE_R = 0.46, CURB = 0.64;
+  const slabs = [];
+  let seed = 11;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  const rings = [CURB, 0.98, 1.34, 1.7, 2.06, R + 0.03];
+  for (let r = 0; r < rings.length - 1; r++) {
+    const r0 = rings[r] + 0.012, r1 = rings[r + 1] - 0.012, n = Math.round((TAU * (r0 + r1) / 2) / 0.52);
+    const turn = rnd() * TAU;
+    for (let k = 0; k < n; k++) {
+      const a0 = turn + (k / n) * TAU + 0.012 / r0, a1 = turn + ((k + 1) / n) * TAU - 0.012 / r0;
+      const g = segment(r0, r1, a0, a1, 0.03 + rnd() * 0.012, 0.006);
+      g.translate(0, top + 0.2, 0);
+      slabs.push(g);
+    }
+  }
+  const paving = new THREE.Mesh(mergeGeometries(slabs), concrete(0xb3b1ac, [0.45, 0.45], [0.37, 0.11]));
+  const curb = [];
+  for (let k = 0; k < 12; k++) {
+    const g = segment(EYE_R, CURB, (k / 12) * TAU + 0.006, ((k + 1) / 12) * TAU - 0.006, 0.12, 0.01);
+    g.translate(0, top + 0.2, 0);
+    curb.push(g);
+  }
+  const ring = new THREE.Mesh(mergeGeometries(curb), stone);
+  for (const m of [paving, ring]) { m.castShadow = m.receiveShadow = true; crown.add(m); }
+  const SHAFT = 1.8;
+  const shaft = new THREE.Mesh(new THREE.CylinderGeometry(EYE_R, EYE_R, SHAFT, 48, 1, true), concrete(0x55534f, [2, 0.8]));
+  shaft.material.side = THREE.BackSide;
+  shaft.position.y = top + 0.2 - SHAFT / 2;
+  const deep = new THREE.Mesh(new THREE.CircleGeometry(EYE_R, 48), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.85, 0.52, 0.26), fog: false }));
+  deep.rotation.x = -Math.PI / 2;
+  deep.position.y = top + 0.2 - SHAFT + 0.01;
+  const ember = new THREE.PointLight(0xffa04a, 1.6, 2.4, 2);
+  ember.position.y = top + 0.2 - SHAFT + 0.4;
+  crown.add(shaft, deep, ember);
+  crown.traverse((m) => { if (m.isMesh && m !== deep && m !== shaft) m.castShadow = m.receiveShadow = true; });
   tower.add(crown);
 
   // the windows, set into the wall along the spiral
