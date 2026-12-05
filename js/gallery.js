@@ -4,7 +4,7 @@
 // other pictures of the same work hang beside it, each in a bay between two
 // posts; the visitor walks along them. All of it is real geometry; the
 // textures are scanned (Poly Haven, CC0).
-import { THREE, url, motes, dotSprite, warmUp } from './kit.js';
+import { THREE, url, motes, dotSprite, warmUp, clamp, rect } from './kit.js';
 import { mergeGeometries } from '../lib/BufferGeometryUtils.js';
 import { RoomEnvironment } from '../lib/RoomEnvironment.js';
 
@@ -29,8 +29,6 @@ const LAMPS = 3;             // wooden candle wheels
 const RING_Y = 2.6;          // how low they hang
 const CANDLES = 8;           // on each
 
-const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
-const rect = (x0, y0, x1, y1) => [new V2(x0, y0), new V2(x1, y0), new V2(x1, y1), new V2(x0, y1)];
 
 // a texture laid on by the face it is on, in metres: every piece gets it at
 // its true scale, from a place of its own, its grain along its length

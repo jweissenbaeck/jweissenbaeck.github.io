@@ -6,6 +6,13 @@ import { GLTFLoader } from '../lib/GLTFLoader.js';
 export { THREE };
 
 const base = new URL('../', import.meta.url).href;
+
+// small helpers every scene uses
+export const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+// 0 before a, 1 after b, an eased step between
+export const smooth = (a, b, t) => { const x = clamp((t - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
+// the corners of a rectangle, for shapes
+export const rect = (x0, y0, x1, y1) => [new THREE.Vector2(x0, y0), new THREE.Vector2(x1, y0), new THREE.Vector2(x1, y1), new THREE.Vector2(x0, y1)];
 export const url = (p) => base + p;
 
 export function makeRenderer(canvas, { exposure = 1 } = {}) {

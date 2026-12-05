@@ -1,6 +1,6 @@
 // A small chamber in the rock. Daylight falls through a crack in the ceiling,
 // everything else is darkness and stone.
-import { THREE, makeRenderer, tracker, pbr, parts, scatter, motes, loop, fbm, dotSprite } from './kit.js';
+import { THREE, makeRenderer, tracker, pbr, parts, scatter, motes, loop, fbm, dotSprite, smooth } from './kit.js';
 
 // the rock is wrapped onto the shell from three sides, so it has no seams
 function triplanar(mat, scale) {
@@ -39,7 +39,6 @@ function triplanar(mat, scale) {
   mat.customProgramCacheKey = () => 'triplanar' + scale;
 }
 
-const smooth = (a, b, t) => { const x = Math.min(1, Math.max(0, (t - a) / (b - a))); return x * x * (3 - 2 * x); };
 
 export function createCave(canvas, { onReady } = {}) {
   const renderer = makeRenderer(canvas, { exposure: 1.05 });

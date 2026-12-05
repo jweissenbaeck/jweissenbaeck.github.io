@@ -1,6 +1,6 @@
 // Hero scene: a lancet window cut into a board-formed concrete wall.
 // Sunlight falls through the tracery, the camera walks towards the glass on scroll.
-import { THREE, url } from './kit.js';
+import { THREE, url, dotSprite, rect, smooth } from './kit.js';
 
 const V2 = THREE.Vector2;
 
@@ -112,16 +112,6 @@ function glassTexture() {
   return t;
 }
 
-function dotSprite() {
-  const c = document.createElement('canvas');
-  c.width = c.height = 64;
-  const g = c.getContext('2d');
-  const r = g.createRadialGradient(32, 32, 0, 32, 32, 32);
-  r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(0.35, 'rgba(255,255,255,0.35)'); r.addColorStop(1, 'rgba(255,255,255,0)');
-  g.fillStyle = r; g.fillRect(0, 0, 64, 64);
-  return new THREE.CanvasTexture(c);
-}
-
 function extrude(outline, holes, depth, zFront, mat) {
   const shape = new THREE.Shape(outline);
   for (const h of holes) shape.holes.push(new THREE.Path(h));
@@ -132,7 +122,6 @@ function extrude(outline, holes, depth, zFront, mat) {
   return m;
 }
 
-const rect = (x0, y0, x1, y1) => [new V2(x0, y0), new V2(x1, y0), new V2(x1, y1), new V2(x0, y1)];
 
 export function createHero(canvas, { onReady } = {}) {
   let renderer;
@@ -368,7 +357,6 @@ export function createHero(canvas, { onReady } = {}) {
     dustMat.uniforms.uScale.value = vh * renderer.getPixelRatio() / 900;
   }
 
-  const smooth = (a, b, t) => { const x = Math.min(1, Math.max(0, (t - a) / (b - a))); return x * x * (3 - 2 * x); };
   const mix = THREE.MathUtils.lerp;
   function place() {
     state.sx += (state.mx - state.sx) * 0.05;

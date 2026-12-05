@@ -2,7 +2,7 @@
 // its wall along a spiral; scrolling turns the tower about its axis and lifts
 // it, so one window after the other comes round to the middle. Everything is
 // real geometry: the curve of the wall gives the perspective of every window.
-import { THREE, url, task, warmUp } from './kit.js';
+import { THREE, url, task, warmUp, clamp, smooth, rect } from './kit.js';
 import { lancet } from './hero.js';
 import { RoomEnvironment } from '../lib/RoomEnvironment.js';
 
@@ -17,9 +17,6 @@ const HAZE = [150, 150, 148];  // the air below the clouds, around the tower (sR
 // window: three stepped orders around a lancet, a lintel and a sill -----------
 const W = 0.46, HS = 0.02;
 const ORDERS = [{ s: 0.13, sill: -0.56, d: 0.12 }, { s: 0.065, sill: -0.54, d: 0.07 }, { s: 0, sill: -0.52, d: 0.07 }];
-const rect = (x0, y0, x1, y1) => [new V2(x0, y0), new V2(x1, y0), new V2(x1, y1), new V2(x0, y1)];
-const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
-const smooth = (a, b, t) => { const x = clamp((t - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
 
 function windowGeometry() {
   const orders = [];
@@ -189,6 +186,7 @@ export function createWorks(canvas, images, { onReady } = {}) {
   const geo = windowGeometry();
   const tones = [0xcac8c3, 0xaeaca7, 0x9a9893];
   const glassMat = new THREE.MeshPhysicalMaterial({ color: 0xffffff, transparent: true, opacity: 0.16, roughness: 0.08, envMapIntensity: 1.6, depthWrite: false });
+  const glow = [];
   const windows = images.map((img, i) => {
     const g = new THREE.Group();
     const s = spots[i];
@@ -220,7 +218,11 @@ export function createWorks(canvas, images, { onReady } = {}) {
     const pic = new THREE.Mesh(geo.pic, new THREE.MeshBasicMaterial({ map: picTex, color: 0xb0b0b0 }));
     pic.receiveShadow = true;
     g.add(pic);
-    const glass = new THREE.Mesh(geo.pic, glassMat);
+    // (each its own glass: the one the hand is on lights up, as if a lamp came on behind it)
+    const glass = new THREE.Mesh(geo.pic, glassMat.clone());
+    glass.material.emissive.setHex(0xfff2e2);
+    glass.material.emissiveIntensity = 0;
+    glow.push({ mat: glass.material, k: 0 });
     glass.position.z = 0.012;
     g.add(glass);
     tower.add(g);
@@ -255,7 +257,7 @@ export function createWorks(canvas, images, { onReady } = {}) {
   addEventListener('resize', resize);
   resize();
 
-  const state = { p: 0, sp: 0, mx: 0.5, my: 0.5, sx: 0.5, sy: 0.5, d: 0, sd: 0, a: 0, sa: 0 };
+  const state = { p: 0, sp: 0, mx: 0.5, my: 0.5, sx: 0.5, sy: 0.5, d: 0, sd: 0, a: 0, sa: 0, hover: false };
   const look = new THREE.Vector3();
   // flying into a window: 0 where the scroll has us, 1 so close that its
   // picture is all there is to see
@@ -297,6 +299,15 @@ export function createWorks(canvas, images, { onReady } = {}) {
       camera.position.lerp(zc.addScaledVector(zn, fill), zoom.k);
     }
     camera.lookAt(look);
+    // the window the hand rests on glows a little behind its glass
+    const front = clamp(Math.round(tower.rotation.y / -STEP_A), 0, N - 1), kg = 1 - Math.exp(-dt * 6);
+    glow.forEach((g, i) => {
+      const to = state.hover && i === front ? 1 : 0;
+      if (Math.abs(to - g.k) < 0.001) return;
+      g.k += (to - g.k) * kg;
+      g.mat.opacity = 0.16 + 0.2 * g.k;
+      g.mat.emissiveIntensity = 0.85 * g.k;
+    });
   }
 
   let running = false, raf = 0;
@@ -338,6 +349,7 @@ export function createWorks(canvas, images, { onReady } = {}) {
     // 0 high above the tower, 1 at the first window
     setArrive(a) { state.a = a; },
     setPointer(x, y) { state.mx = x; state.my = y; },
+    setHover(on) { state.hover = on; },
     setZoom(i, k) { zoom.i = i; zoom.k = k; },
     // which window is in front, and where it is on the screen (css pixels)
     get active() { return clamp(Math.round(tower.rotation.y / -STEP_A), 0, N - 1); },

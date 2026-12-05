@@ -2,7 +2,7 @@
 // resolution. The camera flies out over the clouds and dives into one, until
 // nothing is left but the mist. The mist is one exact colour, MIST, which the
 // page then takes over as its background, so the hand-over can't be seen.
-import { THREE, url, task } from './kit.js';
+import { THREE, url, task, smooth } from './kit.js';
 
 const vertexShader = `
   varying vec2 vUv;
@@ -234,7 +234,6 @@ export function createSky(canvas, { onReady } = {}) {
 
   const state = { p: 0, sp: 0, l: 0, sl: 0, mx: 0, my: 0, sx: 0, sy: 0 };
   const e = new THREE.Euler(0, 0, 0, 'YXZ'), qt = new THREE.Quaternion();
-  const smooth = (a, b, t) => { const x = Math.min(1, Math.max(0, (t - a) / (b - a))); return x * x * (3 - 2 * x); };
 
   function place() {
     // glide with the scroll, but jump along when the page jumps (a link, a reload)

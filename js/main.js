@@ -1,5 +1,5 @@
 import { createHero } from './hero.js';
-import { loading, task } from './kit.js';
+import { loading, task, clamp, smooth as smoothstep } from './kit.js';
 import { createSky } from './sky.js';
 import { createWorks } from './works.js';
 import { createCave } from './cave.js';
@@ -18,8 +18,6 @@ const coarse = matchMedia('(pointer: coarse)').matches;
 const root = document.documentElement;
 const $ = (s, c = document) => c.querySelector(s);
 const $$ = (s, c = document) => [...c.querySelectorAll(s)];
-const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
-const smoothstep = (a, b, t) => { const x = clamp((t - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
 // where the visitor is on the way down, for the sound: the flight (0..1), the
 // arrival at the tower and its turning (0..1 each), the earth (0..2), the end
 // (0..1), and how far inside a room behind a window (0..1)
@@ -296,6 +294,8 @@ function loadTick() {
 gsap.ticker.add(loadTick);
 
 let entered = false;
+// what is made once the visitor is in: the scenes further down, in the background
+const onEntered = [];
 function enter() {
   if (entered) return;
   entered = true;
@@ -313,7 +313,7 @@ function enter() {
       // the page is there, blurred, until the sound is chosen; then it begins
       // (and, while the visitor looks round, the rooms behind the windows are
       // made ready)
-      showGate(() => { lenis?.start(); intro(); idle(ensureGallery); });
+      showGate(() => { lenis?.start(); intro(); onEntered.forEach((f) => f()); });
     }, '-=0.55')
     .add(() => loader.remove());
 }
@@ -375,6 +375,7 @@ const nowTitle = $('.now-title');
 const nowMeta = $$('.now-meta span');
 const nowHint = $('.now-hint');
 const hit = $('.work-hit');
+const enterBtn = $('.now-enter');
 let hitIn = false;
 let earthTop = Infinity;   // where the earth's surface is on the screen, as it rises
 let shown = -1;
@@ -487,6 +488,10 @@ if (works) {
     // the cursor may be resting on it as the earth passes: let it see what is there now
     const inside = !off && pointer.x > f.x && pointer.x < f.x + f.w && pointer.y > f.y && pointer.y < f.y + h;
     if (inside !== hitIn) { hitIn = inside; cursorFrom(document.elementFromPoint(pointer.x, pointer.y)); }
+    // the window and the words under its name answer each other
+    const near = !off && (hitIn || enterBtn.matches(':hover'));
+    works.setHover(near);
+    enterBtn.classList.toggle('is-near', !off && hitIn);
   });
 } else {
   show(0);
@@ -504,6 +509,8 @@ const roomUI = {
   parts: [$('.room-kicker'), $('.room-meta'), $('.room-bar'), $('.room-foot')],
 };
 if (coarse) $('.room-hint').textContent = 'Swipe to walk';
+// (made in the background a little after the visitor is in, after the cave)
+onEntered.push(() => setTimeout(() => idle(ensureGallery), 5000));
 let gallery = null, galleryReady = null;
 function ensureGallery() {
   if (!galleryReady) {
@@ -607,6 +614,7 @@ hit.addEventListener('click', (e) => {
   if (works) openRoom(works.active);
 });
 roomUI.close.addEventListener('click', leaveRoom);
+enterBtn.addEventListener('click', () => { if (works) openRoom(works.active); });
 // looking closer: a painting clicked, the eye goes up to it until it fills
 // most of the screen; a click, a turn of the wheel or Escape steps back
 const roomCanvas = $('.room-canvas');
@@ -1034,12 +1042,13 @@ gsap.ticker.add((t, dt) => {
   track.style.transform = `translate3d(${bx.toFixed(1)}px, 0, 0) skewX(${lean.toFixed(2)}deg)`;
 });
 
-// a live scene: built while the page loads, behind the loader (or at the latest
-// a screen before it is reached), drawn only while its section is on screen,
-// and moved by how far the section has come in
-function liveScene({ host, canvas, create, ahead, delay, end, onShown }) {
+// a live scene: built a screen or so before it is reached, drawn only while its
+// section is on screen, and moved by how far the section has come in. One that
+// is already near when the page loads (a reload far down) holds the loader until
+// it is ready; one further down is built in the background once the visitor is
+// in, so the loader does not wait for what lies at the bottom of the page.
+function liveScene({ host, canvas, create, ahead, end, onShown }) {
   let scene = null, seen = false;
-  const built = task(3);
   const st = ScrollTrigger.create({
     trigger: host, start: 'top bottom', end,
     onUpdate: (s) => scene?.setProgress(s.progress),
@@ -1047,6 +1056,7 @@ function liveScene({ host, canvas, create, ahead, delay, end, onShown }) {
   const sync = () => { if (scene) (seen && !document.hidden ? scene.start() : scene.stop()); };
   const make = () => {
     if (scene !== null) return;
+    const built = task(3);
     scene = create(canvas, { onReady: () => { onShown?.(); built(); } }) || false;
     if (!scene) { built(); return; }
     // built after a jump: start where the scroll already is
@@ -1057,14 +1067,14 @@ function liveScene({ host, canvas, create, ahead, delay, end, onShown }) {
   new IntersectionObserver(([e]) => { seen = e.isIntersecting; if (seen) make(); sync(); }).observe(host);
   new IntersectionObserver(([e]) => { if (e.isIntersecting) make(); }, { rootMargin: `${ahead} 0px` }).observe(host);
   document.addEventListener('visibilitychange', sync);
-  setTimeout(make, delay);
+  onEntered.push(() => idle(make));
 }
 
 // about: the cave; its words stand in it, drawn in 3D (cave.js) ---------------
 const caveBox = $('.scene--cave');
 liveScene({
   host: about, canvas: $('canvas', caveBox), create: createCave,
-  ahead: '120%', delay: 60, end: 'bottom top',
+  ahead: '120%', end: 'bottom top',
   onShown: () => caveBox.classList.add('is-ready'),
 });
 
