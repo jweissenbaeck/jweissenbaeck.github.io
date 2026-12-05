@@ -528,7 +528,7 @@ const picturesOf = (p) => {
   return [cover, ...(more.length ? more : Array(5).fill(cover))];
 };
 const towerWords = ['.work-head', '.work-now', '.now-hint'];
-const fly = { k: 0 }, back = { v: 1 }, step = { v: 0 };
+const fly = { k: 0 }, back = { v: 1 };
 let roomOpen = false, roomBusy = false, roomAt = 0, roomFrom = null, roomShown = -1;
 async function openRoom(i) {
   if (roomOpen || roomBusy || !works) return;
@@ -559,9 +559,9 @@ async function openRoom(i) {
   roomShown = -1;
   roomUI.all.textContent = gallery.count;
   gallery.resize();
-  back.v = 0; step.v = 0;
+  back.v = 0;
   resetLook();
-  gallery.setIntro(0); gallery.setPush(0);
+  gallery.setIntro(0);
   gallery.start();
   gsap.fromTo(roomEl, { opacity: 0 }, {
     opacity: 1, duration: reduced ? 0 : 0.55, ease: 'power1.inOut',
@@ -574,25 +574,26 @@ async function openRoom(i) {
   } else gsap.set(roomUI.parts, { autoAlpha: 1, y: 0 });
   gsap.delayedCall(reduced ? 0 : 1.7, () => { roomBusy = false; if (roomOpen) roomUI.close.focus({ preventScroll: true }); });
 }
-// back out: a step forward into the dark, and the tower is there again, the eye
-// drawing back out of the window
+// back out: the way in, backwards. The eye draws back from the wall across
+// the room, faster and faster, and on out through the window, the tower there
+// again as it goes
 function leaveRoom() {
   if (!roomOpen || roomBusy) return;
   roomBusy = true;
   roomCover = false;
   resumeWorks();
-  gsap.to(where, { inside: 0, duration: 1.4, ease: 'sine.inOut', overwrite: true });
+  gsap.to(where, { inside: 0, duration: 1.6, ease: 'sine.inOut', overwrite: true });
   if (!roomEl.hidden) {
     gsap.to(roomUI.parts, { autoAlpha: 0, duration: 0.25, ease: 'power2.out' });
-    gsap.to(step, { v: 1, duration: reduced ? 0 : 0.6, ease: 'power2.in', onUpdate: () => gallery.setPush(step.v) });
+    gsap.to(back, { v: 0, duration: reduced ? 0 : 1.05, ease: 'power2.in', overwrite: true, onUpdate: () => gallery.setIntro(back.v) });
     gsap.to(roomEl, {
-      opacity: 0, duration: reduced ? 0 : 0.45, delay: reduced ? 0 : 0.15, ease: 'power1.inOut',
+      opacity: 0, duration: reduced ? 0 : 0.45, delay: reduced ? 0 : 0.6, ease: 'power1.inOut',
       onComplete: () => { roomEl.hidden = true; gallery.stop(); },
     });
   }
   // the page is the visitor's again as soon as the tower is there; the eye
   // goes on drawing back out of the window while they scroll
-  gsap.delayedCall(reduced ? 0 : 0.75, () => {
+  gsap.delayedCall(reduced ? 0 : 1.1, () => {
     roomOpen = false;
     root.classList.remove('in-room');
     lenis?.start();
@@ -601,7 +602,7 @@ function leaveRoom() {
     roomFrom?.focus?.({ preventScroll: true });
   });
   gsap.to(fly, {
-    k: 0, duration: reduced ? 0 : 1.4, ease: 'expo.out', delay: reduced ? 0 : 0.2, overwrite: true,
+    k: 0, duration: reduced ? 0 : 1.7, ease: 'power3.out', delay: reduced ? 0 : 0.7, overwrite: true,
     onUpdate: () => works.setZoom(roomAt, fly.k),
     onComplete: () => { roomBusy = false; },
   });
@@ -729,6 +730,16 @@ gsap.ticker.add(() => {
   const k = gallery.index;
   if (k !== roomShown) { roomShown = k; roomUI.now.textContent = k + 1; }
   roomUI.pos.style.setProperty('--walked', gallery.progress.toFixed(3));
+});
+
+// the header: light words, but dark ones inside the white of the cloud, from
+// the dive until the tower comes up out of it (style.css gives every word a
+// soft edge of the other tone as well, for the grounds that are both)
+const topBar = $('.top');
+let topLight = false;
+gsap.ticker.add(() => {
+  const light = !menuOpen && where.sky > 0.8 && where.a < 0.38;
+  if (light !== topLight) { topLight = light; topBar.classList.toggle('is-light', light); }
 });
 
 // all projects: the names stand round a drum that turns like the tower --------

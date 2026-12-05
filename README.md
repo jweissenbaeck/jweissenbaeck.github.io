@@ -24,6 +24,8 @@ The portfolio of Jacob Weissenbäck, UI/UX designer from Salzburg. It is one con
 
 ```
 index.html        the page; the project list lives in .work-list
+legal.html        imprint and privacy notice
+404.html          shown by GitHub Pages for any address that does not exist
 style.css         all styles
 js/main.js        scroll, loader, sound gate, menu, project index, project rooms
 js/kit.js         shared pieces: renderer, loaders, helpers, dust

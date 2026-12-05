@@ -24,7 +24,7 @@ const SIZES = [1.5, 0.84, 1.2, 0.7, 1.32, 0.9, 1.12];
 const LIFT = [0, 0.12, 0.02, 0.14, -0.04, 0.1, 0];
 const GAP = 0.78;
 const LINE = 1.84;           // the middle of the line of paintings
-const LAMPS = SLOTS + 1;     // wooden candle wheels: one between each two paintings, one at each end
+const LAMPS = Math.ceil(SLOTS / 2);   // wooden candle wheels, over every other space between the paintings
 const RING_Y = 2.6;          // how low they hang
 const CANDLES = 8;           // on each
 
@@ -353,7 +353,7 @@ export function createGallery(canvas) {
     mesh(wheel.wood, woodMat, g, false);
     mesh(wheel.wax, waxMat, g, false);
     for (const w of wheel.wicks) flame(g, w, 1.25);
-    const light = new THREE.PointLight(0xffaa5c, 0, 8, 2);
+    const light = new THREE.PointLight(0xffaa5c, 0, 10, 2);
     light.position.y = 0.2;
     g.add(light);
     return { g, light };
@@ -421,9 +421,9 @@ export function createGallery(canvas) {
     posts.computeBoundingSphere();
     endL.position.set(xl, 0, DEEP);
     endR.position.set(xr, 0, 0);
-    // a candle wheel in front of each pilaster: between each two paintings and
-    // at either end, so each painting is lit from both sides
-    const at = xs.slice(0, hung.length + 1);
+    // a candle wheel over every other space between the paintings: each
+    // painting has one beside it
+    const at = xs.slice(0, hung.length + 1).filter((_, i) => i % 2 === 1);
     lamps.forEach((l, k) => {
       l.g.visible = k < at.length;
       l.g.position.set(k < at.length ? at[k] : -100, RING_Y, 1.45);
@@ -432,8 +432,8 @@ export function createGallery(canvas) {
   }
 
   // the eye ----------------------------------------------------------------
-  const st = { x: 0, sx: 0, v: 0, walked: 0, mx: 0, my: 0, smx: 0, smy: 0, intro: 1, push: 0, view: VIEW, focus: -1, zoom: 0, snap: true };
-  const look = new V3(), pos = new V3(), near = new V3(), nearLook = new V3(), dir = new V3();
+  const st = { x: 0, sx: 0, v: 0, walked: 0, mx: 0, my: 0, smx: 0, smy: 0, intro: 1, view: VIEW, focus: -1, zoom: 0, snap: true };
+  const look = new V3(), pos = new V3(), near = new V3(), nearLook = new V3();
   // looking closer at one painting: where the eye goes, eased on its way there
   // (so from one painting to the next it glides, never jumps)
   const fTo = new V3(), fAt = new V3(), fPos = new V3(), fLook = new V3();
@@ -483,17 +483,15 @@ export function createGallery(canvas) {
       look.lerp(fLook, st.zoom);
     }
     // coming in: through the window and on, up to the wall, from far back in
-    // the room and a little higher, the first painting ahead
-    const s0 = slots[0];
+    // the room and a little higher; going out the same way back, from wherever
+    // the visitor stands, and out through the window again
     const e = st.intro;
     if (e < 1) {
-      near.set(s0.x, EYE + 0.3, st.view + 3.4);
-      nearLook.set(s0.x, s0.y + 0.15, 0);
+      near.set(st.sx, EYE + 0.3, st.view + 3.4);
+      nearLook.set(st.sx, LINE + 0.15, 0);
       pos.lerpVectors(near, pos, e);
       look.lerpVectors(nearLook, look, e);
     }
-    // going out: a step forward, into the dark
-    if (st.push > 0) { dir.subVectors(look, pos).normalize(); pos.addScaledVector(dir, st.push * 1.4); }
     camera.position.copy(pos);
     camera.lookAt(look);
     camera.rotateZ(-st.v * 0.004);
@@ -506,7 +504,7 @@ export function createGallery(canvas) {
     const blaze = 1 + Math.sin(time * 2.3) * 0.08 + Math.sin(time * 5.7 + 0.6) * 0.06 + Math.sin(time * 11.3 + 1.7) * 0.04;
     fire.position.set(st.sx - 1.2, 0.55, st.view + 2.4);
     fire.intensity = 34 * blaze;
-    lamps.forEach((l, k) => { l.light.intensity = l.g.visible ? 9 * (1 + Math.sin(time * 7.3 + k) * 0.05 + Math.sin(time * 12.9 + k * 2) * 0.03) : 0; });
+    lamps.forEach((l, k) => { l.light.intensity = l.g.visible ? 15 * (1 + Math.sin(time * 7.3 + k) * 0.05 + Math.sin(time * 12.9 + k * 2) * 0.03) : 0; });
     dust.material.uniforms.uTime.value = time;
   }
 
@@ -541,15 +539,14 @@ export function createGallery(canvas) {
       const list = await Promise.all(srcs.slice(0, SLOTS).map(picture));
       hang(list);
       st.x = st.sx = span[0];
-      st.v = 0; st.push = 0;
+      st.v = 0;
       resize();
     },
     resize,
     start() { if (running) return; running = true; last = performance.now(); raf = requestAnimationFrame(frame); },
     stop() { running = false; cancelAnimationFrame(raf); },
-    // 0 close in front of the first painting, 1 standing back in the room
+    // 0 far back in the room (just through the window), 1 standing at the wall
     setIntro(v) { st.intro = v; },
-    setPush(v) { st.push = v; },
     setPointer(x, y) { st.mx = x; st.my = y; },
     // look closer at a painting (-1: at none), and how far in, 0..1; the
     // visitor walks to it at the same time, to stand there afterwards
