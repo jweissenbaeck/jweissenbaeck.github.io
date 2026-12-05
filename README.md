@@ -1,0 +1,75 @@
+# Jacob Weissenbäck — Portfolio
+
+**Live:** https://jweissenbaeck.github.io/
+
+The portfolio of Jacob Weissenbäck, UI/UX designer from Salzburg. It is one continuous journey downwards:
+
+- **Hero:** It starts behind a lancet window high in a concrete tower.
+- **Sky:** It flies out over the clouds and dives into them.
+- **Selected Work:** It sinks along a round tower whose windows hold the selected projects.
+- **Project rooms:** Clicking a window flies through it into a wooden room, where the pictures of that project hang along the wall.
+- **About:** Further down it passes through the earth into a cave that holds the "What I do" section.
+- **Contact:** The way down ends in the dark, at the contact details.
+
+## Built with
+
+- Plain HTML, CSS and JavaScript (ES modules). There is no framework and no build step.
+- [three.js](https://threejs.org/) r170 for every 3D scene: hero, sky, tower, cave and project rooms.
+- The sky is a ray-marched volumetric cloud shader.
+- [GSAP](https://gsap.com/) with ScrollTrigger for scroll-driven animation, and [Lenis](https://lenis.darkroom.engineering/) for smooth scrolling.
+- Web Audio API: all sound is synthesised in the browser. There are no audio files.
+- `prefers-reduced-motion`, keyboard navigation and touch input are supported throughout.
+
+## Structure
+
+```
+index.html        the page; the project list lives in .work-list
+style.css         all styles
+js/main.js        scroll, loader, sound gate, menu, project index, project rooms
+js/kit.js         shared pieces: renderer, loaders, helpers, dust
+js/hero.js        the window at the top of the tower
+js/sky.js         clouds and the words in them
+js/works.js       the tower and its windows
+js/gallery.js     the wooden room behind a window
+js/cave.js        the cave
+js/sound.js       the synthesised sound, room by room
+lib/              three.js, GSAP, Lenis (vendored)
+models/, tex/     3D models and PBR textures
+```
+
+## Run locally
+
+The page uses ES modules, so serve it over HTTP instead of opening the file directly:
+
+```
+npx serve .
+# or
+python -m http.server
+```
+
+To lint: `npm install`, then `npm run lint`.
+
+## Adding a project
+
+Each project is one entry in the `.work-list` in `index.html`:
+
+- `data-selected` puts the project on the tower.
+- The `img` is its cover. It is the picture in the window and the first painting in its room.
+- More pictures for the room go into `data-pictures`, separated by spaces, up to six:
+
+```html
+<li><a class="win" href="https://…" data-selected data-pictures="img/lumina-2.jpg img/lumina-3.jpg">
+  <img src="img/lumina.jpg" alt="Lumina, project cover"><h3>Lumina</h3><p><span>UI / UX Design</span><span>2026</span></p>
+</a></li>
+```
+
+## Credits and licenses
+
+| What | Source | License |
+|---|---|---|
+| Textures and 3D models (concrete, rock, wood, boulders, rock face) | [Poly Haven](https://polyhaven.com/) | CC0 |
+| IBM Plex Mono | IBM | SIL Open Font License 1.1 (`fonts/OFL.txt`) |
+| three.js, Lenis | | MIT |
+| GSAP, ScrollTrigger | GreenSock / Webflow | [Standard "No Charge" license](https://gsap.com/standard-license) |
+
+Design, code and content © Jacob Weissenbäck. All rights reserved.

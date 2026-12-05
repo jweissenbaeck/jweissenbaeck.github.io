@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://jweissenbaeck.github.io/sitemap.xml
