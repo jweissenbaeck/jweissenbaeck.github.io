@@ -3,6 +3,7 @@
 // nothing is left but the mist. The mist is one exact colour, MIST, which the
 // page then takes over as its background, so the hand-over can't be seen.
 import { THREE, url, task, smooth } from './kit.js';
+import { t, getLang, onLang } from './i18n.js';
 
 const vertexShader = `
   varying vec2 vUv;
@@ -125,25 +126,23 @@ const fragmentShader = `
 // Out here, at the surface of the world, two lines stand in the clouds. We fly
 // towards them and over them, and they go down into the mist with us.
 const TEXT_Z = -118, TEXT_W = 30;   // passed over a little after the dive begins
-const LINES = [
-  { text: 'Everything has a surface.', weight: 500, size: 1 },
-  { text: 'I design it.', weight: 600, size: 2.1 },
-];
-// on a tall screen the same words in four lines, so they fit its narrow view
-const LINES_TALL = [
-  { text: 'Everything', weight: 500, size: 1 },
-  { text: 'has a surface.', weight: 500, size: 1 },
-  { text: 'I design', weight: 600, size: 1.75 },
-  { text: 'it.', weight: 600, size: 1.75 },
-];
-const TALL_SCALE = 0.72;
+// (in the chosen language: i18n.js has the words)
+const LINES = () => {
+  const [a, b] = t('words');
+  return [{ text: a, weight: 500, size: 1 }, { text: b, weight: 600, size: 2.1 }];
+};
+// on a tall screen the same words in four lines, so they fit its narrow view;
+// the last two larger, but never wider than the first two
+const LINES_TALL = () => {
+  const [a, b, c, d] = t('wordsTall');
+  const big = Math.min(1.75, Math.max(a.length, b.length) / Math.max(c.length, d.length));
+  return [{ text: a, weight: 500, size: 1 }, { text: b, weight: 500, size: 1 }, { text: c, weight: 600, size: big }, { text: d, weight: 600, size: big }];
+};
+// how wide they stand on a tall screen, as a share of the wide line: the whole
+// of every line is seen as we fly over, in either language
+const TALL_FIT = 0.34;
 const PX = 150;
 const fontOf = (l) => `${l.weight} ${Math.round(PX * l.size)}px "Plex Mono", ui-monospace, monospace`;
-// the width of the texture for these lines (the fonts already loaded)
-function measure(lines) {
-  const g = document.createElement('canvas').getContext('2d');
-  return Math.ceil(Math.max(...lines.map((l) => { g.font = fontOf(l); return g.measureText(l.text.toUpperCase()).width; })) + PX * 0.4);
-}
 function words(lines) {
   const load = document.fonts ? Promise.all(lines.map((l) => document.fonts.load(fontOf(l)))).catch(() => {}) : Promise.resolve();
   return load.then(() => {
@@ -205,22 +204,23 @@ export function createSky(canvas, { onReady } = {}) {
   const wordsDone = task(), cloudsDone = task(2), warmDone = task(2);
   // the words for the shape of the screen: on a tall one in four lines and a
   // little smaller, so the whole of them is seen as we fly over
-  let tallNow = null;
+  let tallNow = null, langNow = null;
   const setWords = () => {
-    const tall = innerWidth < innerHeight;
-    if (tall === tallNow) return Promise.resolve();
-    tallNow = tall;
-    return words(tall ? LINES_TALL : LINES).then((tex) => {
+    const tall = innerWidth < innerHeight, lang = getLang();
+    if (tall === tallNow && lang === langNow) return Promise.resolve();
+    tallNow = tall; langNow = lang;
+    return words(tall ? LINES_TALL() : LINES()).then((tex) => {
       const old = uniforms.uText.value;
       uniforms.uText.value = tex;
       old.dispose();
       // centred on the line of flight, its foot sunk in the cloud
-      const w = tall ? TEXT_W * (tex.image.width / measure(LINES)) * TALL_SCALE : TEXT_W;
+      const w = tall ? TEXT_W * TALL_FIT : TEXT_W;
       const h = w * tex.image.height / tex.image.width;
       uniforms.uTextRect.value.set(5.6 - w / 2, -3.0, w, h);
     });
   };
   const wordsReady = setWords().finally(wordsDone);
+  onLang(() => setWords());
   const mat = new THREE.ShaderMaterial({
     uniforms, vertexShader, fragmentShader,
     defines: { STEPS: small ? 44 : 72 },

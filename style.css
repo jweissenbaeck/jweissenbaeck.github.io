@@ -144,16 +144,15 @@ body::after {
   position: fixed; inset: 0 0 auto; z-index: 40;
   display: flex; align-items: center; justify-content: space-between;
   padding: calc(var(--gut) * .7) var(--gut);
-  /* light words, dark only inside the white of the cloud (main.js says when);
-     the light ones with a soft shade round them, so they hold where the ground
-     behind them is light and dark at once (the sky, the tower in the mist) */
+  /* light words on the dark, dark ones on the light (main.js says where): the
+     mark at the left goes dark over the bright sky and the mist beside the
+     tower, the words at the right only inside the white of the cloud */
   color: var(--paper);
-  text-shadow: 0 0 3px rgba(7,7,7,.55), 0 0 10px rgba(7,7,7,.45), 0 0 22px rgba(7,7,7,.25);
-  transition: color .45s, text-shadow .45s;
+  transition: color .45s;
   pointer-events: none;
 }
-/* (the white of the cloud is even: dark words need no edge on it) */
-.top.is-light { color: var(--ink); text-shadow: none; }
+.top-mark { transition: color .45s; }
+.top.mark-light .top-mark, .top.is-light { color: var(--ink); }
 .top > * { pointer-events: auto; }
 .top-mark { font-size: 15px; font-weight: 600; letter-spacing: -.02em; text-decoration: none; }
 .top-nav { display: flex; align-items: center; gap: clamp(16px, 2.6vw, 40px); }
@@ -174,6 +173,13 @@ body::after {
 .sound[aria-pressed="true"] .sound-bars i:nth-child(2), .gate-on .sound-bars i:nth-child(2) { animation-delay: -.4s; }
 .sound[aria-pressed="true"] .sound-bars i:nth-child(3), .gate-on .sound-bars i:nth-child(3) { animation-delay: -.7s; }
 @keyframes bar { from { height: 2px; } to { height: 10px; } }
+/* the language: EN / DE, the chosen one full, the other quieter */
+.lang { display: inline-flex; align-items: center; gap: 7px; }
+.lang button { position: relative; padding: 6px 0; text-transform: uppercase; letter-spacing: .1em; opacity: .62; transition: opacity .3s; }
+.lang button[aria-pressed="true"], .lang button:hover { opacity: 1; }
+.lang i { font-style: normal; opacity: .45; }
+/* (the page will be German: its words wait for i18n.js rather than show in English first) */
+html.i18n-wait [data-i18n], html.i18n-wait [data-i18n-html] { visibility: hidden; }
 /* on a phone the sections are behind one word, "Menu" */
 .menu-btn { display: none; text-transform: uppercase; letter-spacing: .1em; padding: 6px 0; }
 .menu-label { display: inline-block; min-width: 5ch; text-align: right; }
@@ -856,6 +862,10 @@ body::after {
   padding: calc(var(--gut) * .7) var(--gut) var(--gut);
 }
 .page-top { display: flex; justify-content: space-between; align-items: center; }
+.page-nav {
+  display: flex; align-items: center; gap: clamp(18px, 3vw, 40px);
+  font-size: var(--fs-meta); font-weight: 500; letter-spacing: .1em; text-transform: uppercase;
+}
 .page-back, .page-kicker, .page-foot, .legal h2 span {
   font-size: var(--fs-meta); font-weight: 500; letter-spacing: .1em; text-transform: uppercase;
 }
@@ -885,6 +895,9 @@ body::after {
 }
 .page-foot a { text-decoration: none; }
 .page-foot a:hover, .page-back:hover { text-decoration: underline; text-underline-offset: 4px; }
+.legal.page-main { width: min(100%, 1100px); margin-top: clamp(28px, 6vh, 64px); }
+.legal .page-title { font-size: clamp(36px, 6vw, 96px); }
+.legal > div > section, .legal p { max-width: 62ch; }
 .page--lost .page-main { width: min(100%, 1200px); margin-bottom: auto; }
 /* the legal notes: plain, readable text */
 .legal section { margin-top: clamp(48px, 8vh, 80px); scroll-margin-top: 32px; }
@@ -949,7 +962,8 @@ body::after {
   .gate-actions { flex-direction: column; align-self: stretch; width: min(100%, 320px); margin-inline: auto; }
   .gate-actions button { justify-content: center; padding: 16px 20px; }
 
-  .foot-claim { font-size: 11.6vw; }
+  /* (the longest line, German or English, still fits the narrowest phone) */
+  .foot-claim { font-size: 10.8vw; }
   .foot-mail { font-size: clamp(22px, 6.4vw, 34px); }
 }
 
@@ -965,9 +979,9 @@ body::after {
 /* touch: nothing to aim with but a finger. Everything that can be tapped is at
    least 44 px each way, its picture as it was (a larger target round it) */
 @media (pointer: coarse) {
-  .top-mark, .sound, .menu-btn, .work-index, .now-enter, .foot-mail, .foot-links a, .foot-top, .foot-legal a,
+  .top-mark, .sound, .menu-btn, .lang button, .work-index, .now-enter, .foot-mail, .foot-links a, .foot-top, .foot-legal a,
   .year-btn, .archive-filter button, .archive-close, .room-close, .room-link { position: relative; }
-  .top-mark::before, .sound::before, .menu-btn::before, .work-index::before, .now-enter::before, .foot-mail::before, .foot-links a::before, .foot-top::before, .foot-legal a::before,
+  .top-mark::before, .sound::before, .menu-btn::before, .lang button::before, .work-index::before, .now-enter::before, .foot-mail::before, .foot-links a::before, .foot-top::before, .foot-legal a::before,
   .year-btn::before, .archive-filter button::before, .archive-close::before, .room-close::before, .room-link::before {
     content: ''; position: absolute; left: 50%; top: 50%;
     width: max(calc(100% + 12px), 44px); height: max(100%, 44px);

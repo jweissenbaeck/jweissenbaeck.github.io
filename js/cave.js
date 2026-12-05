@@ -1,6 +1,7 @@
 // A small chamber in the rock. Daylight falls through a crack in the ceiling,
 // everything else is darkness and stone.
 import { THREE, makeRenderer, tracker, pbr, parts, scatter, motes, loop, fbm, dotSprite, smooth } from './kit.js';
+import { t, onLang } from './i18n.js';
 
 // the rock is wrapped onto the shell from three sides, so it has no seams
 function triplanar(mat, scale) {
@@ -182,8 +183,8 @@ export function createCave(canvas, { onReady } = {}) {
   // are not a table: the left one leans in towards the figure, the right one
   // starts half a line lower, and every line sits a little off the one before.
   const COLUMNS = [
-    { items: ['UI / UX Design', 'Product Design', 'Graphic Design', 'Web Design'], indent: [0, 1.6, 0.5, 2.3] },
-    { items: ['Videography', 'Video Editing', 'Photography', 'Motion Design'], indent: [0.9, 0, 1.9, 0.4] },
+    { items: ['skill.0', 'skill.1', 'skill.2', 'skill.3'], indent: [0, 1.6, 0.5, 2.3] },
+    { items: ['skill.4', 'skill.5', 'skill.6', 'skill.7'], indent: [0.9, 0, 1.9, 0.4] },
   ];
   const skillsMat = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthTest: false, depthWrite: false, fog: false, toneMapped: false });
   const skills = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), skillsMat);
@@ -194,13 +195,14 @@ export function createCave(canvas, { onReady } = {}) {
   const skillsDone = track.add();
   const px = 130;
   const font = `500 ${px}px "Plex Mono", ui-monospace, monospace`;
-  (document.fonts ? document.fonts.load(font) : Promise.resolve()).catch(() => {}).then(() => {
+  // (drawn again in the other language when it changes)
+  const drawSkills = () => {
     const c = document.createElement('canvas');
     const ctx = c.getContext('2d');
     ctx.font = font;
     const tracking = -0.03 * px, lead = 1.34 * px, gap = 0.8 * px;   // narrow: the figure sits across it
     const lineW = (l) => [...l].reduce((a, ch) => a + ctx.measureText(ch).width, 0) + tracking * (l.length - 1);
-    const colW = COLUMNS.map((col) => Math.max(...col.items.map((it, k) => lineW(it.toUpperCase()) + col.indent[k] * px)));
+    const colW = COLUMNS.map((col) => Math.max(...col.items.map((it, k) => lineW(t(it).toUpperCase()) + col.indent[k] * px)));
     const asc = ctx.measureText('H').actualBoundingBoxAscent;
     const pad = Math.round(px * 0.2);
     const rows = Math.max(...COLUMNS.map((col) => col.items.length));
@@ -209,27 +211,32 @@ export function createCave(canvas, { onReady } = {}) {
     ctx.font = font;   // (sizing the canvas resets it)
     const mid = pad + colW[0];
     const at = (col, k) => {
-      const t = COLUMNS[col].items[k].toUpperCase();
-      const x = col ? mid + gap + COLUMNS[1].indent[k] * px : mid - lineW(t) - COLUMNS[0].indent[k] * px;
-      return { t, x, y: pad + asc + lead * (k + col * 0.5) };
+      const word = t(COLUMNS[col].items[k]).toUpperCase();
+      const x = col ? mid + gap + COLUMNS[1].indent[k] * px : mid - lineW(word) - COLUMNS[0].indent[k] * px;
+      return { word, x, y: pad + asc + lead * (k + col * 0.5) };
     };
-    const write = (t, x, y) => { for (const ch of t) { ctx.fillText(ch, x, y); x += ctx.measureText(ch).width + tracking; } };
+    const write = (word, x, y) => { for (const ch of word) { ctx.fillText(ch, x, y); x += ctx.measureText(ch).width + tracking; } };
     COLUMNS.forEach((col, ci) => col.items.forEach((_, k) => {
-      const { t, x, y } = at(ci, k);
+      const { word, x, y } = at(ci, k);
       // lit from above: full at the top, sinking into the dark towards the floor
       const lit = 1 - 0.68 * ((y - pad) / (c.height - pad * 2));
       ctx.fillStyle = `rgba(238,237,233,${lit.toFixed(3)})`;
-      write(t, x, y);
+      write(word, x, y);
     }));
     const tex = new THREE.CanvasTexture(c);
     tex.colorSpace = THREE.SRGBColorSpace;
     tex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+    skillsMat.map?.dispose();
     skillsMat.map = tex;
     skillsMat.needsUpdate = true;
     skillsAspect = c.height / c.width;
     skills.visible = true;
     placeSkills();
+  };
+  (document.fonts ? document.fonts.load(font) : Promise.resolve()).catch(() => {}).then(() => {
+    drawSkills();
     skillsDone();
+    onLang(drawSkills);
   });
 
   // someone sits on the boulder in the light, their back to us ----------------

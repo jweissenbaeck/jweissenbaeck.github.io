@@ -14,43 +14,102 @@
 <body class="page">
 
 <header class="page-top">
-  <a class="top-mark" href="./" aria-label="Jacob Weissenbäck, back to the portfolio">JW</a>
-  <a class="page-back" href="./">Back to the tower</a>
+  <a class="top-mark" href="./" aria-label="Jacob Weissenbäck">JW</a>
+  <nav class="page-nav">
+    <span class="lang" role="group" aria-label="Language / Sprache"><button type="button" data-lang="en" lang="en" aria-pressed="true">EN</button><i aria-hidden="true">/</i><button type="button" data-lang="de" lang="de" aria-pressed="false">DE</button></span>
+    <a class="page-back" href="./"><span data-in="en">Back to the tower</span><span data-in="de" lang="de" hidden>Zurück zum Turm</span></a>
+  </nav>
 </header>
 
 <main class="page-main legal">
-  <p class="page-kicker">Legal</p>
-  <h1 class="page-title">Imprint &amp;<br>Privacy</h1>
 
-  <section id="imprint" aria-labelledby="imprint-title">
-    <h2 id="imprint-title">Imprint <span>Offenlegung gemäß § 25 Mediengesetz</span></h2>
-    <p>Media owner and responsible for the content<br>
-      Jacob Weissenbäck<br>
-      Salzburg, Austria</p>
-    <p>Contact<br><a href="mailto:j.weissenbaeck@gmx.at">j.weissenbaeck@gmx.at</a></p>
-    <p>Purpose of this website: the presentation of the work of Jacob Weissenbäck, designer.</p>
-  </section>
+  <div data-in="en">
+    <p class="page-kicker">Legal</p>
+    <h1 class="page-title">Imprint &amp;<br>Privacy</h1>
 
-  <section id="privacy" aria-labelledby="privacy-title">
-    <h2 id="privacy-title">Privacy <span>Datenschutz</span></h2>
-    <p>This website does not use cookies, analytics or tracking of any kind, and loads nothing from other servers: its fonts, scripts, images and sounds all come from this site itself.</p>
-    <h3>Hosting</h3>
-    <p>The site is hosted by GitHub Pages (GitHub, Inc., USA). When you open it, your browser sends GitHub technical data such as your IP address, which GitHub processes to deliver the site and keep it secure (Art. 6 (1) (f) GDPR). I have no access to this data. See the <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement" target="_blank" rel="noopener">GitHub Privacy Statement</a>.</p>
-    <h3>In your browser</h3>
-    <p>To return you to the same place when you reload, the site remembers how far you have scrolled, in your browser's session storage. It never leaves your device and is gone when you close the tab.</p>
-    <h3>Contact by email</h3>
-    <p>If you write to me, I use your address and message only to answer you, and keep them no longer than that needs.</p>
-    <h3>Links</h3>
-    <p>Links to Behance, LinkedIn and Instagram lead to other services, whose own privacy policies apply once you follow them.</p>
-    <h3>Your rights</h3>
-    <p>You have the right to access, rectify and erase your data, to restrict or object to its processing and to data portability. To use them, write to the address above. You may also complain to the Austrian Data Protection Authority, <a href="https://www.dsb.gv.at" target="_blank" rel="noopener">dsb.gv.at</a>.</p>
-  </section>
+    <section id="imprint" aria-labelledby="imprint-en">
+      <h2 id="imprint-en">Imprint <span>Disclosure under § 25 Media Act</span></h2>
+      <p>Media owner and responsible for the content<br>
+        Jacob Weissenbäck<br>
+        Salzburg, Austria</p>
+      <p>Contact<br><a href="mailto:j.weissenbaeck@gmx.at">j.weissenbaeck@gmx.at</a></p>
+      <p>Purpose of this website: the presentation of the work of Jacob Weissenbäck, designer.</p>
+    </section>
+
+    <section id="privacy" aria-labelledby="privacy-en">
+      <h2 id="privacy-en">Privacy</h2>
+      <p>This website does not use cookies, analytics or tracking of any kind, and loads nothing from other servers: its fonts, scripts, images and sounds all come from this site itself.</p>
+      <h3>Hosting</h3>
+      <p>The site is hosted by GitHub Pages (GitHub, Inc., USA). When you open it, your browser sends GitHub technical data such as your IP address, which GitHub processes to deliver the site and keep it secure (Art. 6 (1) (f) GDPR). I have no access to this data. See the <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement" target="_blank" rel="noopener">GitHub Privacy Statement</a>.</p>
+      <h3>In your browser</h3>
+      <p>The site remembers the language you chose, in your browser's local storage, until you change it. To return you to the same place when you reload, it also remembers how far you have scrolled, in the session storage, which is gone when you close the tab. Neither ever leaves your device.</p>
+      <h3>Contact by email</h3>
+      <p>If you write to me, I use your address and message only to answer you, and keep them no longer than that needs.</p>
+      <h3>Links</h3>
+      <p>Links to Behance, LinkedIn and Instagram lead to other services, whose own privacy policies apply once you follow them.</p>
+      <h3>Your rights</h3>
+      <p>You have the right to access, rectify and erase your data, to restrict or object to its processing and to data portability. To use them, write to the address above. You may also complain to the Austrian Data Protection Authority, <a href="https://www.dsb.gv.at" target="_blank" rel="noopener">dsb.gv.at</a>.</p>
+    </section>
+  </div>
+
+  <div data-in="de" lang="de" hidden>
+    <p class="page-kicker">Rechtliches</p>
+    <h1 class="page-title">Impressum &amp;<br>Datenschutz</h1>
+
+    <section id="impressum" aria-labelledby="imprint-de">
+      <h2 id="imprint-de">Impressum <span>Offenlegung gemäß § 25 Mediengesetz</span></h2>
+      <p>Medieninhaber und für den Inhalt verantwortlich<br>
+        Jacob Weissenbäck<br>
+        Salzburg, Österreich</p>
+      <p>Kontakt<br><a href="mailto:j.weissenbaeck@gmx.at">j.weissenbaeck@gmx.at</a></p>
+      <p>Zweck dieser Website: die Darstellung der Arbeiten von Jacob Weissenbäck, Designer.</p>
+    </section>
+
+    <section id="datenschutz" aria-labelledby="privacy-de">
+      <h2 id="privacy-de">Datenschutz</h2>
+      <p>Diese Website verwendet keine Cookies, keine Analyse- oder Tracking-Werkzeuge und lädt nichts von fremden Servern: Schriften, Skripte, Bilder und Klänge kommen ausschließlich von dieser Website selbst.</p>
+      <h3>Hosting</h3>
+      <p>Die Website wird über GitHub Pages (GitHub, Inc., USA) bereitgestellt. Beim Aufruf übermittelt dein Browser technische Daten wie deine IP-Adresse an GitHub, das sie verarbeitet, um die Website auszuliefern und abzusichern (Art. 6 Abs. 1 lit. f DSGVO). Ich habe auf diese Daten keinen Zugriff. Siehe die <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement" target="_blank" rel="noopener">Datenschutzerklärung von GitHub</a>.</p>
+      <h3>In deinem Browser</h3>
+      <p>Die Website merkt sich die gewählte Sprache im lokalen Speicher deines Browsers, bis du sie änderst. Damit du nach dem Neuladen an derselben Stelle bist, merkt sie sich außerdem, wie weit du gescrollt hast, im Sitzungsspeicher, der beim Schließen des Tabs gelöscht wird. Beides verlässt nie dein Gerät.</p>
+      <h3>Kontakt per E-Mail</h3>
+      <p>Wenn du mir schreibst, verwende ich deine Adresse und Nachricht nur, um dir zu antworten, und bewahre sie nicht länger auf als dafür nötig.</p>
+      <h3>Links</h3>
+      <p>Die Links zu Behance, LinkedIn und Instagram führen zu anderen Diensten, für die ab dem Aufruf deren eigene Datenschutzbestimmungen gelten.</p>
+      <h3>Deine Rechte</h3>
+      <p>Du hast das Recht auf Auskunft, Berichtigung und Löschung deiner Daten, auf Einschränkung der Verarbeitung, auf Widerspruch und auf Datenübertragbarkeit. Schreib dafür an die Adresse oben. Du kannst dich außerdem bei der österreichischen Datenschutzbehörde beschweren, <a href="https://www.dsb.gv.at" target="_blank" rel="noopener">dsb.gv.at</a>.</p>
+    </section>
+  </div>
 </main>
 
 <footer class="page-foot">
   <p>© 2026 Jacob Weissenbäck</p>
-  <p>As of December 2026</p>
+  <p><span data-in="en">As of December 2026</span><span data-in="de" lang="de" hidden>Stand: Dezember 2026</span></p>
 </footer>
 
+<!-- the language chosen on the portfolio (or the browser's), and the switch -->
+<script>
+(function () {
+  var lang;
+  try { lang = localStorage.getItem('jw-lang'); } catch (e) {}
+  if (lang !== 'en' && lang !== 'de') lang = /^de\b/i.test(navigator.language || '') ? 'de' : 'en';
+  var titles = { en: 'Imprint & Privacy — Jacob Weissenbäck', de: 'Impressum & Datenschutz — Jacob Weissenbäck' };
+  function set(next) {
+    lang = next;
+    document.documentElement.lang = next;
+    document.title = titles[next];
+    document.querySelectorAll('[data-in]').forEach(function (el) { el.hidden = el.dataset.in !== next; });
+    document.querySelectorAll('.lang button').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.lang === next); });
+  }
+  document.querySelectorAll('.lang button').forEach(function (b) {
+    b.addEventListener('click', function () { try { localStorage.setItem('jw-lang', b.dataset.lang); } catch (e) {} set(b.dataset.lang); });
+  });
+  set(lang);
+  // (a link to #impressum or #datenschutz finds its section in either language)
+  var map = { imprint: 'impressum', privacy: 'datenschutz', impressum: 'imprint', datenschutz: 'privacy' };
+  var id = location.hash.slice(1), el = document.getElementById(id);
+  if (id && el && el.offsetParent === null && map[id]) document.getElementById(map[id]).scrollIntoView();
+})();
+</script>
 </body>
 </html>

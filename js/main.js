@@ -5,6 +5,10 @@ import { createWorks } from './works.js';
 import { createCave } from './cave.js';
 import { createGallery } from './gallery.js';
 import * as sound from './sound.js';
+import { t, cat, apply as applyLang, setLang, onLang } from './i18n.js';
+
+// the page in the language chosen before (or the browser's), before anything else
+applyLang();
 
 const { gsap, ScrollTrigger, Lenis } = window;
 gsap.registerPlugin(ScrollTrigger);
@@ -81,7 +85,7 @@ function setMenu(open) {
   if (open === menuOpen) return;
   menuOpen = open;
   menuBtn.setAttribute('aria-expanded', open);
-  $('.menu-label', menuBtn).textContent = open ? 'Close' : 'Menu';
+  $('.menu-label', menuBtn).textContent = t(open ? 'close' : 'menu');
   gsap.killTweensOf(menu);
   if (open) {
     menu.hidden = false;
@@ -163,7 +167,7 @@ if (fine) {
 const soundBtns = $$('.sound');
 const showSound = (on) => soundBtns.forEach((x) => {
   x.setAttribute('aria-pressed', on);
-  $('.sound-label', x).textContent = on ? 'Sound on' : 'Sound off';
+  $('.sound-label', x).textContent = t(on ? 'sound.on' : 'sound.off');
 });
 soundBtns.forEach((b) => b.addEventListener('click', () => {
   const on = !sound.isEnabled();
@@ -385,10 +389,10 @@ function show(i) {
   const p = selected[i];
   nowTitle.dataset.plain = p.title;
   nowTitle.textContent = p.title;
-  nowMeta[0].textContent = p.meta[0];
+  nowMeta[0].textContent = cat(p.meta[0]);
   nowMeta[1].textContent = p.meta[1];
   hit.setAttribute('href', p.a.getAttribute('href'));
-  hit.setAttribute('aria-label', `${p.title}, view project`);
+  hit.setAttribute('aria-label', `${p.title}, ${t('view.project')}`);
   if (!reduced) scramble(nowTitle, 0.5);
 }
 
@@ -508,7 +512,7 @@ const roomUI = {
   now: $('.room-now'), all: $('.room-all'), pos: $('.room-pos'), link: $('.room-link'), close: $('.room-close'),
   parts: [$('.room-kicker'), $('.room-meta'), $('.room-bar'), $('.room-foot')],
 };
-if (coarse) $('.room-hint').textContent = 'Swipe to walk';
+if (coarse) { const h = $('.room-hint'); h.dataset.i18n = 'walk.swipe'; h.textContent = t('walk.swipe'); }
 // (made in the background a little after the visitor is in, after the cave)
 onEntered.push(() => setTimeout(() => idle(ensureGallery), 5000));
 let gallery = null, galleryReady = null;
@@ -541,7 +545,7 @@ async function openRoom(i) {
   gsap.to(towerWords, { autoAlpha: 0, duration: 0.5, ease: 'power2.out', overwrite: 'auto' });
   roomUI.no.textContent = String(i + 1).padStart(2, '0');
   roomUI.title.textContent = p.title;
-  roomUI.cat.textContent = p.meta[0];
+  roomUI.cat.textContent = cat(p.meta[0]);
   roomUI.year.textContent = p.meta[1];
   const href = p.a.getAttribute('href');
   roomUI.link.hidden = !href || href === '#';
@@ -656,7 +660,7 @@ function resetLook() {
 let hoverAt = { x: 0, y: 0 };
 function hoverRoom() {
   if (!fine || !gallery || !roomOpen) return;
-  const label = focused >= 0 ? 'Close' : gallery.pick(hoverAt.x, hoverAt.y) >= 0 ? 'View' : '';
+  const label = focused >= 0 ? t('cursor.close') : gallery.pick(hoverAt.x, hoverAt.y) >= 0 ? t('cursor.view') : '';
   if ((roomCanvas.dataset.cursor || '') !== label) {
     if (label) roomCanvas.dataset.cursor = label; else roomCanvas.removeAttribute('data-cursor');
     cursorFrom(document.elementFromPoint(hoverAt.x, hoverAt.y));
@@ -732,14 +736,20 @@ gsap.ticker.add(() => {
   roomUI.pos.style.setProperty('--walked', gallery.progress.toFixed(3));
 });
 
-// the header: light words, but dark ones inside the white of the cloud, from
-// the dive until the tower comes up out of it (style.css gives every word a
-// soft edge of the other tone as well, for the grounds that are both)
+// the header: light words on the dark, dark ones on the light. Measured along
+// the whole page: the mark at the left stands on bright sky and mist from the
+// window to the earth, the words at the right on darker ground (the clouds'
+// undersides, the tower) except inside the white of the cloud
 const topBar = $('.top');
-let topLight = false;
+let topLight = false, markLight = false;
 gsap.ticker.add(() => {
+  // all of it dark inside the white of the cloud
   const light = !menuOpen && where.sky > 0.8 && where.a < 0.38;
   if (light !== topLight) { topLight = light; topBar.classList.toggle('is-light', light); }
+  // the mark also from the window opening onto the sky, all down the tower,
+  // until the earth comes up over it: on its side the ground is bright
+  const mark = !menuOpen && heroP > 0.74 && earthTop > 90 && about.getBoundingClientRect().top > 80;
+  if (mark !== markLight) { markLight = mark; topBar.classList.toggle('mark-light', mark); }
 });
 
 // all projects: the names stand round a drum that turns like the tower --------
@@ -754,12 +764,12 @@ const picEl = $('.archive-pic');
 const panes = $$('img', picEl);
 const countEl = $('.archive-count');
 const info = { title: $('.ai-title'), cat: $('.ai-cat'), year: $('.ai-year') };
-archiveList.innerHTML = projects.map((p) => `<li data-cat="${p.meta[0]}"><a href="${p.a.getAttribute('href')}" data-cursor="View">${p.title}<span class="sr">, ${p.meta[0]}, ${p.meta[1]}</span></a></li>`).join('');
+archiveList.innerHTML = projects.map((p) => `<li data-cat="${p.meta[0]}"><a href="${p.a.getAttribute('href')}" data-cursor="${t('cursor.view')}" data-i18n-cursor="cursor.view">${p.title}<span class="sr">, ${cat(p.meta[0])}, ${p.meta[1]}</span></a></li>`).join('');
 countEl.textContent = projects.length;
 $('.work-index b').textContent = projects.length;
 $('.menu-index b').textContent = projects.length;
 // on a touch screen the drum is turned by a swipe
-if (coarse) $('.archive-foot span').textContent = 'Swipe to turn';
+if (coarse) { const h = $('.af-turn'); h.dataset.i18n = 'turn.swipe'; h.textContent = t('turn.swipe'); }
 const rows = $$('li', archiveList);
 const links = rows.map((r) => $('a', r));
 const STEP = (15 * Math.PI) / 180;           // the angle from one name to the next
@@ -797,7 +807,7 @@ function countTo(k) {
 function showProject(ri) {
   drum.shown = ri;
   const p = projects[ri];
-  info.cat.textContent = p.meta[0];
+  info.cat.textContent = cat(p.meta[0]);
   info.year.textContent = p.meta[1];
   info.title.dataset.plain = p.title;
   info.title.textContent = p.title;
@@ -936,7 +946,7 @@ const filter = { cat: '', year: '' };         // it opens on every year
 const catButtons = $$('.archive-filter button');
 const yearBtn = $('.year-btn');
 const yearMenu = $('.year-menu');
-yearMenu.innerHTML = ['', ...years].map((y) => `<button type="button" role="menuitemradio" aria-checked="false" data-year="${y}">${y || 'All years'}</button>`).join('');
+yearMenu.innerHTML = ['', ...years].map((y) => `<button type="button" role="menuitemradio" aria-checked="false" data-year="${y}">${y || t('years.all')}</button>`).join('');
 const yearItems = $$('button', yearMenu);
 const fits = (i, f = filter) => (!f.cat || projects[i].meta[0] === f.cat) && (!f.year || projects[i].meta[1] === f.year);
 const matching = () => rows.map((_, i) => i).filter((i) => fits(i));
@@ -947,7 +957,7 @@ function syncFilters() {
     b.disabled = !rows.some((_, i) => fits(i, { cat: b.dataset.cat, year: filter.year }));
   });
   yearItems.forEach((b) => b.setAttribute('aria-checked', b.dataset.year === filter.year));
-  $('.year-now').textContent = filter.year || 'All years';
+  $('.year-now').textContent = filter.year || t('years.all');
 }
 function setDrum(next) {
   rows.forEach((r, i) => { r.hidden = !next.includes(i); });
@@ -1139,3 +1149,28 @@ addEventListener('resize', () => {
   rt = setTimeout(() => ScrollTrigger.refresh(), 200);
 });
 document.fonts.ready.then(() => ScrollTrigger.refresh());
+
+// language ------------------------------------------------------------------
+// EN or DE, in the header. The words of the page change in place (i18n.js);
+// what the page writes itself is written again here; the words drawn into the
+// clouds and the cave are drawn again by their scenes.
+const langButtons = $$('.lang button');
+langButtons.forEach((b) => b.addEventListener('click', () => setLang(b.dataset.lang)));
+const coverAlts = () => projects.forEach((p) => { p.img.alt = `${p.title}, ${t('cover')}`; });
+coverAlts();
+onLang(() => {
+  coverAlts();
+  showSound(sound.isEnabled());
+  $('.menu-label', menuBtn).textContent = t(menuOpen ? 'close' : 'menu');
+  // the project in the window, its words in the room, in the index
+  const front = shown < 0 ? 0 : shown;
+  shown = -1;
+  show(front);
+  if (roomOpen) roomUI.cat.textContent = cat(selected[roomAt].meta[0]);
+  rows.forEach((r, i) => { $('.sr', r).textContent = `, ${cat(projects[i].meta[0])}, ${projects[i].meta[1]}`; });
+  if (drum.shown >= 0) info.cat.textContent = cat(projects[drum.shown].meta[0]);
+  yearItems[0].textContent = t('years.all');
+  syncFilters();
+  // (the cursor may be resting on something whose label just changed)
+  cursorFrom(document.elementFromPoint(pointer.x, pointer.y));
+});

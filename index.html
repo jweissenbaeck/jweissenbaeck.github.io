@@ -57,7 +57,11 @@
 <script type="importmap">{ "imports": { "three": "./lib/three.module.min.js" } }</script>
 <link rel="modulepreload" href="lib/three.module.min.js">
 <link rel="stylesheet" href="style.css">
-<script>document.documentElement.classList.add('js', 'is-loading');</script>
+<script>
+document.documentElement.classList.add('js', 'is-loading');
+// (the page will be German: its words wait for i18n.js, instead of showing in English first)
+try { var l = localStorage.getItem('jw-lang'); if (l === 'de' || (!l && /^de\b/i.test(navigator.language || ''))) document.documentElement.classList.add('i18n-wait'); } catch (e) {}
+</script>
 <script src="lib/gsap.min.js" defer></script>
 <script src="lib/ScrollTrigger.min.js" defer></script>
 <script src="lib/lenis.min.js" defer></script>
@@ -65,13 +69,13 @@
 </head>
 <body>
 
-<a class="skip" href="#work">Skip to work</a>
+<a class="skip" href="#work" data-i18n="skip">Skip to work</a>
 
 <div class="loader" aria-hidden="true">
   <div class="loader-inner">
     <p class="loader-count">000</p>
     <div class="loader-bar"><i></i></div>
-    <p class="loader-label"><span>Pouring concrete</span><span>Jacob Weissenbäck</span></p>
+    <p class="loader-label"><span data-i18n="loader">Pouring concrete</span><span>Jacob Weissenbäck</span></p>
   </div>
 </div>
 
@@ -80,11 +84,12 @@
 <div class="sky" aria-hidden="true"><canvas></canvas></div>
 
 <header class="top">
-  <a class="top-mark" href="#top" aria-label="Jacob Weissenbäck, back to the top">JW</a>
+  <a class="top-mark" href="#top" aria-label="Jacob Weissenbäck, back to the top" data-i18n-aria="nav.top">JW</a>
   <nav class="top-nav" aria-label="Sections">
-    <a href="#work" data-scramble>Work</a>
-    <a href="#about" data-scramble>About</a>
-    <a href="#contact" data-scramble>Contact</a>
+    <a href="#work" data-scramble data-i18n="nav.work">Work</a>
+    <a href="#about" data-scramble data-i18n="nav.about">About</a>
+    <a href="#contact" data-scramble data-i18n="nav.contact">Contact</a>
+    <span class="lang" role="group" aria-label="Language / Sprache"><button type="button" data-lang="en" lang="en" aria-pressed="true">EN</button><i aria-hidden="true">/</i><button type="button" data-lang="de" lang="de" aria-pressed="false">DE</button></span>
     <button class="sound" type="button" aria-pressed="false">
       <span class="sound-bars" aria-hidden="true"><i></i><i></i><i></i></span>
       <span class="sound-label">Sound off</span>
@@ -96,11 +101,11 @@
 <!-- on a phone: the sections, all projects and the ways out, over the page -->
 <nav class="menu" id="menu" aria-label="Menu" hidden>
   <ol class="menu-list">
-    <li><a href="#work"><span class="menu-in">Work</span></a></li>
-    <li><a href="#about"><span class="menu-in">About</span></a></li>
-    <li><a href="#contact"><span class="menu-in">Contact</span></a></li>
+    <li><a href="#work"><span class="menu-in" data-i18n="nav.work">Work</span></a></li>
+    <li><a href="#about"><span class="menu-in" data-i18n="nav.about">About</span></a></li>
+    <li><a href="#contact"><span class="menu-in" data-i18n="nav.contact">Contact</span></a></li>
   </ol>
-  <button class="menu-index" type="button">All projects <b>20</b></button>
+  <button class="menu-index" type="button"><span data-i18n="projects.all">All projects</span> <b>20</b></button>
   <div class="menu-foot">
     <a class="menu-mail" href="mailto:j.weissenbaeck@gmx.at">j.weissenbaeck@gmx.at</a>
     <ul class="menu-links">
@@ -115,11 +120,11 @@
      visitor to choose the sound; then it comes clear and begins -->
 <div class="gate" role="dialog" aria-modal="true" aria-labelledby="gate-title" hidden>
   <div class="gate-inner">
-    <p class="gate-kicker">Before you enter</p>
-    <h2 class="gate-title" id="gate-title"><span class="gate-line"><span class="gate-in">This place</span></span><span class="gate-line"><span class="gate-in">has a sound</span></span></h2>
+    <p class="gate-kicker" data-i18n="gate.kicker">Before you enter</p>
+    <h2 class="gate-title" id="gate-title"><span class="gate-line"><span class="gate-in" data-i18n="gate.1">This place</span></span><span class="gate-line"><span class="gate-in" data-i18n="gate.2">has a sound</span></span></h2>
     <div class="gate-actions">
-      <button class="gate-on" type="button"><span class="sound-bars" aria-hidden="true"><i></i><i></i><i></i></span><span>Enter with sound</span></button>
-      <button class="gate-off" type="button">Enter in silence</button>
+      <button class="gate-on" type="button"><span class="sound-bars" aria-hidden="true"><i></i><i></i><i></i></span><span data-i18n="gate.on">Enter with sound</span></button>
+      <button class="gate-off" type="button" data-i18n="gate.off">Enter in silence</button>
     </div>
   </div>
 </div>
@@ -134,11 +139,11 @@
       <div class="hero-shade" aria-hidden="true"></div>
       <div class="hero-title">
         <h1 class="hero-name">Jacob Weissenbäck</h1>
-        <p class="hero-role">UI / UX Designer<br>Salzburg, Austria</p>
+        <p class="hero-role" data-i18n-html="hero.role">UI / UX Designer<br>Salzburg, Austria</p>
       </div>
       <div class="hero-foot">
         <p>Portfolio 2026</p>
-        <p class="hero-scroll" aria-hidden="true"><i></i><span>Scroll<span class="hero-scroll-more"> to descend</span></span></p>
+        <p class="hero-scroll" aria-hidden="true"><i></i><span><span data-i18n="scroll">Scroll</span><span class="hero-scroll-more" data-i18n="scroll.more"> to descend</span></span></p>
         <p class="hero-foot-r">47.80° N<br>13.04° E</p>
       </div>
     </div>
@@ -150,14 +155,14 @@
     <div class="work-stage">
       <canvas class="works-canvas" aria-hidden="true"></canvas>
       <div class="work-head" id="work">
-        <h2 class="title" id="work-title" data-scramble>Selected Work</h2>
-        <button class="work-index" type="button" aria-haspopup="dialog" data-cursor="Open"><span data-scramble>All projects</span><b>20</b><i aria-hidden="true">↗</i></button>
+        <h2 class="title" id="work-title" data-scramble data-i18n="work.title">Selected Work</h2>
+        <button class="work-index" type="button" aria-haspopup="dialog" data-cursor="Open" data-i18n-cursor="cursor.open"><span data-scramble data-i18n="projects.all">All projects</span><b>20</b><i aria-hidden="true">↗</i></button>
       </div>
-      <a class="work-hit" href="#" data-cursor="View" aria-label="View project"></a>
+      <a class="work-hit" href="#" data-cursor="View" data-i18n-cursor="cursor.view" aria-label="View project"></a>
       <div class="work-now" aria-live="polite">
         <h3 class="now-title">Lumina</h3>
         <p class="now-meta"><span>UI / UX Design</span><span>2026</span></p>
-        <button class="now-enter" type="button"><span>Step inside</span><i aria-hidden="true">↗</i></button>
+        <button class="now-enter" type="button"><span data-i18n="enter">Step inside</span><i aria-hidden="true">↗</i></button>
       </div>
       <p class="now-hint" aria-hidden="true"><i></i></p>
       <ol class="work-list">
@@ -193,7 +198,7 @@
     <div class="stratum stratum--1"></div>
     <div class="stratum stratum--2"></div>
     <div class="stratum stratum--3"></div>
-    <p class="earth-depth"><span class="earth-m">And what lies beneath.</span></p>
+    <p class="earth-depth"><span class="earth-m" data-i18n="earth">And what lies beneath.</span></p>
   </div>
 
   <section class="about" id="about" aria-labelledby="about-title">
@@ -201,12 +206,12 @@
       <div class="scene scene--cave" aria-hidden="true"><canvas></canvas></div>
       <div class="band" aria-hidden="true">
         <div class="band-track">
-          <div class="band-set"><span>What I do</span><i aria-hidden="true"></i><span>What I do</span><i aria-hidden="true"></i><span>What I do</span><i aria-hidden="true"></i><span>What I do</span><i aria-hidden="true"></i></div>
-          <div class="band-set"><span>What I do</span><i aria-hidden="true"></i><span>What I do</span><i aria-hidden="true"></i><span>What I do</span><i aria-hidden="true"></i><span>What I do</span><i aria-hidden="true"></i></div>
+          <div class="band-set"><span data-i18n="whatido">What I do</span><i aria-hidden="true"></i><span data-i18n="whatido">What I do</span><i aria-hidden="true"></i><span data-i18n="whatido">What I do</span><i aria-hidden="true"></i><span data-i18n="whatido">What I do</span><i aria-hidden="true"></i></div>
+          <div class="band-set"><span data-i18n="whatido">What I do</span><i aria-hidden="true"></i><span data-i18n="whatido">What I do</span><i aria-hidden="true"></i><span data-i18n="whatido">What I do</span><i aria-hidden="true"></i><span data-i18n="whatido">What I do</span><i aria-hidden="true"></i></div>
         </div>
       </div>
-      <h2 class="sr" id="about-title">What I do</h2>
-      <ul class="sr"><li>UI / UX Design</li><li>Product Design</li><li>Graphic Design</li><li>Web Design</li><li>Videography</li><li>Video Editing</li><li>Photography</li><li>Motion Design</li></ul>
+      <h2 class="sr" id="about-title" data-i18n="whatido">What I do</h2>
+      <ul class="sr"><li data-i18n="skill.0">UI / UX Design</li><li data-i18n="skill.1">Product Design</li><li data-i18n="skill.2">Graphic Design</li><li data-i18n="skill.3">Web Design</li><li data-i18n="skill.4">Videography</li><li data-i18n="skill.5">Video Editing</li><li data-i18n="skill.6">Photography</li><li data-i18n="skill.7">Motion Design</li></ul>
     </div>
   </section>
 
@@ -215,23 +220,23 @@
 <!-- all projects, round a turning drum -->
 <div class="archive" role="dialog" aria-modal="true" aria-labelledby="archive-title" hidden data-lenis-prevent>
   <div class="archive-head">
-    <h2 class="archive-title" id="archive-title"><span data-scramble>All projects</span></h2>
+    <h2 class="archive-title" id="archive-title"><span data-scramble data-i18n="projects.all">All projects</span></h2>
     <span class="archive-count"></span>
     <div class="archive-year">
-      <button class="year-btn" type="button" aria-haspopup="true" aria-expanded="false"><span class="sr">Year: </span><span class="year-now"></span><i aria-hidden="true"></i></button>
+      <button class="year-btn" type="button" aria-haspopup="true" aria-expanded="false"><span class="sr" data-i18n="year">Year: </span><span class="year-now"></span><i aria-hidden="true"></i></button>
       <div class="year-menu" role="menu" aria-label="Filter by year" hidden></div>
     </div>
     <div class="archive-filter" role="group" aria-label="Filter by discipline">
-      <button type="button" aria-pressed="true" data-cat="">All</button>
-      <button type="button" aria-pressed="false" data-cat="UI / UX Design">UI / UX</button>
-      <button type="button" aria-pressed="false" data-cat="Video Editing">Film</button>
-      <button type="button" aria-pressed="false" data-cat="Photography">Photography</button>
+      <button type="button" aria-pressed="true" data-cat="" data-i18n="filter.all">All</button>
+      <button type="button" aria-pressed="false" data-cat="UI / UX Design" data-i18n="filter.ux">UI / UX</button>
+      <button type="button" aria-pressed="false" data-cat="Video Editing" data-i18n="filter.film">Film</button>
+      <button type="button" aria-pressed="false" data-cat="Photography" data-i18n="filter.photo">Photography</button>
     </div>
     <button class="sound archive-sound" type="button" aria-pressed="false">
       <span class="sound-bars" aria-hidden="true"><i></i><i></i><i></i></span>
       <span class="sound-label">Sound off</span>
     </button>
-    <button class="archive-close" type="button"><span data-scramble>Close</span><i aria-hidden="true"></i></button>
+    <button class="archive-close" type="button"><span data-scramble data-i18n="close">Close</span><i aria-hidden="true"></i></button>
   </div>
   <!-- the names stand round a drum that turns like the tower; the one on the
        line in the middle is shown beside it -->
@@ -242,7 +247,7 @@
       <p class="archive-info"><span class="ai-title"></span><span class="ai-cat"></span><span class="ai-year"></span></p>
     </div>
   </div>
-  <p class="archive-foot" aria-hidden="true"><span>Scroll to turn</span><span class="af-pos"><b class="af-now">1</b> / <span class="af-all">20</span></span><span class="af-esc">Esc to close</span></p>
+  <p class="archive-foot" aria-hidden="true"><span class="af-turn" data-i18n="turn.scroll">Scroll to turn</span><span class="af-pos"><b class="af-now">1</b> / <span class="af-all">20</span></span><span class="af-esc" data-i18n="esc.close">Esc to close</span></p>
 </div>
 
 <!-- behind a window of the tower: a wooden room, the pictures of one work
@@ -251,7 +256,7 @@
   <canvas class="room-canvas" aria-hidden="true"></canvas>
   <div class="room-shade" aria-hidden="true"></div>
   <div class="room-head">
-    <p class="room-kicker"><span>Selected Work</span><span class="room-no">01</span></p>
+    <p class="room-kicker"><span data-i18n="room.kicker">Selected Work</span><span class="room-no">01</span></p>
     <h2 class="room-title" id="room-title"><span class="room-line"><span class="room-in"></span></span></h2>
     <p class="room-meta"><span class="room-cat"></span><span class="room-year"></span></p>
   </div>
@@ -260,14 +265,14 @@
       <span class="sound-bars" aria-hidden="true"><i></i><i></i><i></i></span>
       <span class="sound-label">Sound off</span>
     </button>
-    <button class="room-close" type="button"><span data-scramble>Back to the tower</span><i aria-hidden="true"></i></button>
+    <button class="room-close" type="button"><span data-scramble data-i18n="room.back">Back to the tower</span><i aria-hidden="true"></i></button>
   </div>
   <div class="room-foot">
-    <span class="room-hint" aria-hidden="true">Scroll to walk</span>
+    <span class="room-hint" aria-hidden="true" data-i18n="walk.scroll">Scroll to walk</span>
     <span class="room-pos" aria-hidden="true"><b class="room-now">1</b> / <span class="room-all">6</span><i><b></b></i></span>
     <span class="room-out">
-      <a class="room-link" href="#" target="_blank" rel="noopener" hidden><span data-scramble>View project</span><i aria-hidden="true">↗</i></a>
-      <span class="room-esc" aria-hidden="true">Esc to leave</span>
+      <a class="room-link" href="#" target="_blank" rel="noopener" hidden><span data-scramble data-i18n="room.view">View project</span><i aria-hidden="true">↗</i></a>
+      <span class="room-esc" aria-hidden="true" data-i18n="esc.leave">Esc to leave</span>
     </span>
   </div>
 </div>
@@ -276,16 +281,16 @@
      the words, the address and the ways out -->
 <footer class="foot" id="contact">
   <div class="foot-inner">
-    <h2 class="foot-kicker">Contact</h2>
+    <h2 class="foot-kicker" data-i18n="foot.contact">Contact</h2>
     <p class="foot-claim">
-      <span class="foot-line"><span class="foot-in">Let’s bring</span></span>
-      <span class="foot-line"><span class="foot-in">color into</span></span>
-      <span class="foot-line"><span class="foot-in">your projects.</span></span>
+      <span class="foot-line"><span class="foot-in" data-i18n="claim.1">Let’s bring</span></span>
+      <span class="foot-line"><span class="foot-in" data-i18n="claim.2">color into</span></span>
+      <span class="foot-line"><span class="foot-in" data-i18n="claim.3">your projects.</span></span>
     </p>
     <div class="foot-body">
       <div class="foot-write">
-        <p class="foot-ask">Write to me</p>
-        <a class="foot-mail" href="mailto:j.weissenbaeck@gmx.at" data-cursor="Write"><span>j.weissenbaeck@gmx.at</span><i aria-hidden="true">↗</i></a>
+        <p class="foot-ask" data-i18n="foot.write">Write to me</p>
+        <a class="foot-mail" href="mailto:j.weissenbaeck@gmx.at" data-cursor="Write" data-i18n-cursor="cursor.write"><span>j.weissenbaeck@gmx.at</span><i aria-hidden="true">↗</i></a>
       </div>
       <ul class="foot-links">
         <li><a href="https://www.behance.net/jweissenbaeck" target="_blank" rel="noopener"><span data-scramble>Behance</span><i aria-hidden="true">↗</i></a></li>
@@ -295,8 +300,8 @@
     </div>
     <div class="foot-meta">
       <p>© 2026 Jacob Weissenbäck</p>
-      <p class="foot-legal"><a href="legal.html#imprint">Imprint</a><a href="legal.html#privacy">Privacy</a></p>
-      <a class="foot-top" href="#top">Back to top</a>
+      <p class="foot-legal"><a href="legal.html#imprint" data-i18n="imprint">Imprint</a><a href="legal.html#privacy" data-i18n="privacy">Privacy</a></p>
+      <a class="foot-top" href="#top" data-i18n="top">Back to top</a>
     </div>
   </div>
 </footer>

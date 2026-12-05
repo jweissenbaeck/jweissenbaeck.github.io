@@ -24,9 +24,8 @@ const SIZES = [1.5, 0.84, 1.2, 0.7, 1.32, 0.9, 1.12];
 const LIFT = [0, 0.12, 0.02, 0.14, -0.04, 0.1, 0];
 const GAP = 0.78;
 const LINE = 1.84;           // the middle of the line of paintings
-const LAMPS = Math.ceil(SLOTS / 2);   // wooden candle wheels, over every other space between the paintings
-const RING_Y = 2.6;          // how low they hang
-const CANDLES = 8;           // on each
+const LAMPS = Math.ceil(SLOTS / 2);   // iron chandeliers, over every other space between the paintings
+const RING_Y = 2.62;         // how low they hang (the arms)
 
 
 // a texture laid on by the face it is on, in metres: every piece gets it at
@@ -110,36 +109,73 @@ function frameParts(w, h) {
   return { gold, linen, border: slip + B, top: h / 2 + slip + B };
 }
 
-// a wheel of wood, hung from the ceiling on a turned post, candles round its rim
-function candleWheel(drop) {
-  const R = 0.46, wood = [], wax = [], wicks = [];
-  const rim = new THREE.TorusGeometry(R, 0.032, 10, 72);
-  rim.rotateX(Math.PI / 2);
-  wood.push(grain(rim, 0.5));
-  // four spokes through a hub
-  for (let k = 0; k < 2; k++) {
-    const sp = box(2 * R, 0.04, 0.045, 0, 0, 0, 0.5);
-    sp.rotateY((k * Math.PI) / 2 + Math.PI / 4);
-    wood.push(sp);
+// a chain of forged links, from its start straight up the given length
+function chain(length, link = 0.04) {
+  const out = [];
+  const n = Math.max(1, Math.round(length / link));
+  for (let i = 0; i < n; i++) {
+    const t = new THREE.TorusGeometry(0.012, 0.003, 4, 10);
+    t.scale(1, 1.55, 1);
+    if (i % 2) t.rotateY(Math.PI / 2);
+    t.translate(0, (i + 0.5) * (length / n), 0);
+    out.push(grain(t, 0.5));
   }
-  const hub = new THREE.CylinderGeometry(0.075, 0.075, 0.1, 16);
-  wood.push(grain(hub, 0.5));
-  // the post, turned, up to the beam
-  const turned = [[0.03, 0], [0.05, 0.05], [0.034, 0.12], [0.04, 0.2], [0.028, 0.3], [0.028, drop - 0.12], [0.05, drop - 0.06], [0.05, drop]];
-  const post = new THREE.LatheGeometry([[0, 0], ...turned, [0, drop]].map(([r, y]) => new V2(r, y)), 16);
-  wood.push(grain(post, 0.5, 'y'));
-  for (let k = 0; k < CANDLES; k++) {
-    const a = (k / CANDLES) * Math.PI * 2 + 0.2, x = Math.cos(a) * R, z = Math.sin(a) * R;
-    const cup = new THREE.CylinderGeometry(0.036, 0.03, 0.04, 12);
-    cup.translate(x, 0.05, z);
-    wood.push(grain(cup, 0.3));
-    const ch = 0.1 + ((k * 7) % 5) * 0.025, cr = 0.019 + (k % 3) * 0.002;
-    const c = new THREE.CylinderGeometry(cr, cr * 1.04, ch, 14);
-    c.translate(x, 0.07 + ch / 2, z);
+  return out;
+}
+
+// a chandelier of forged iron, gothic: a turned shaft ending below in a point,
+// six arms curling out from it and up to their candles, each with a scroll
+// under it, a crown of small points round the shaft above; hung on a chain
+function chandelier(drop) {
+  const iron = [], wax = [], wicks = [];
+  const ARMS = 6, R = 0.42, TOP = 0.12;
+  const V = (x, y) => new V3(x, y, 0);
+  const shaft = new THREE.LatheGeometry([[0, -0.38], [0.01, -0.32], [0.026, -0.24], [0.04, -0.17], [0.028, -0.13], [0.05, -0.07],
+    [0.072, -0.025], [0.072, 0.012], [0.042, 0.035], [0.022, 0.08], [0.017, 0.27], [0.034, 0.3], [0.034, 0.32], [0.017, 0.35], [0.015, 0.52], [0, 0.52]]
+    .map(([r, y]) => new V2(r, y)), 18);
+  iron.push(grain(shaft, 0.4));
+  const tube = (pts, r, seg = 28) => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), seg, r, 6);
+  for (let k = 0; k < ARMS; k++) {
+    const a = (k / ARMS) * Math.PI * 2 + 0.3;
+    const parts = [
+      // the arm: out and a little down from the shaft, then up to the candle
+      tube([V(0.05, 0), V(0.16, -0.07), V(0.3, -0.05), V(0.39, 0.03), V(R, TOP)], 0.009),
+      // the scroll under it
+      tube([V(0.13, -0.055), V(0.17, -0.12), V(0.13, -0.17), V(0.095, -0.135), V(0.115, -0.105), V(0.135, -0.12)], 0.0055, 22),
+      // a small curl where it rises
+      tube([V(0.36, 0.0), V(0.33, -0.05), V(0.29, -0.04), V(0.3, -0.015)], 0.005, 14),
+    ];
+    const pan = new THREE.CylinderGeometry(0.046, 0.03, 0.01, 16);
+    pan.translate(R, TOP + 0.005, 0);
+    const socket = new THREE.CylinderGeometry(0.019, 0.024, 0.05, 12);
+    socket.translate(R, TOP + 0.035, 0);
+    parts.push(pan, socket);
+    for (const g of parts) { g.rotateY(a); iron.push(grain(g, 0.4)); }
+    const ch = 0.13 + ((k * 5) % 4) * 0.022, cr = 0.017 + (k % 2) * 0.002;
+    const c = new THREE.CylinderGeometry(cr, cr * 1.05, ch, 14);
+    c.translate(R, TOP + 0.06 + ch / 2, 0);
+    c.rotateY(a);
     wax.push(grain(c, 0.3));
-    wicks.push(new V3(x, 0.07 + ch + 0.01, z));
+    wicks.push(new V3(R, TOP + 0.06 + ch + 0.008, 0).applyAxisAngle(new V3(0, 1, 0), a));
   }
-  return { wood: merge(wood), wax: merge(wax), wicks };
+  // the crown: a ring round the shaft, small points rising from it
+  const ring = new THREE.TorusGeometry(0.1, 0.007, 6, 40);
+  ring.rotateX(Math.PI / 2);
+  ring.translate(0, 0.3, 0);
+  iron.push(grain(ring, 0.4));
+  for (let k = 0; k < 8; k++) {
+    const a = (k / 8) * Math.PI * 2;
+    const spike = new THREE.ConeGeometry(0.012, 0.07, 4);
+    spike.translate(Math.cos(a) * 0.1, 0.335, Math.sin(a) * 0.1);
+    iron.push(grain(spike.toNonIndexed(), 0.4));
+    const bar = new THREE.CylinderGeometry(0.004, 0.004, 0.08, 4);
+    bar.rotateZ(Math.PI / 2);
+    bar.translate(0.06, 0.3, 0);
+    bar.rotateY(-a);
+    iron.push(grain(bar, 0.4));
+  }
+  for (const l of chain(drop - 0.52)) { l.translate(0, 0.52, 0); iron.push(l); }
+  return { iron: merge(iron), wax: merge(wax), wicks };
 }
 
 // a candle flame, a soft drop of light
@@ -246,10 +282,11 @@ export function createGallery(canvas) {
   // the pilasters and the cornice
   const stoneMat = new THREE.MeshStandardMaterial({ ...maps('masonry'), color: 0x9c968e, roughness: 1, metalness: 0 });
   const ashlarMat = new THREE.MeshStandardMaterial({ ...maps('ashlar'), color: 0x9a948c, roughness: 1, metalness: 0 });
-  // the wooden ceiling, its beams, the candle wheels
+  // the wooden ceiling and its beams
   const ceilMat = new THREE.MeshStandardMaterial({ ...maps('timber_wall'), color: 0x6a5a4c, roughness: 1, metalness: 0 });
   const beamMat = new THREE.MeshStandardMaterial({ ...beam, color: 0x8a7462, roughness: 1, metalness: 0, normalScale: new V2(1.4, 1.4) });
-  const woodMat = new THREE.MeshStandardMaterial({ ...beam, color: 0x5e4c3e, roughness: 1, metalness: 0, normalScale: new V2(1.2, 1.2) });
+  // blackened iron for the chandeliers
+  const ironMat = new THREE.MeshStandardMaterial({ color: 0x1e1c1a, metalness: 0.85, roughness: 0.5, roughnessMap: beam.roughnessMap, envMapIntensity: 1.6 });
   // old gold, worn and dirty; and the linen of the slips, gone yellow
   const aged = agedGilt();
   const goldMat = new THREE.MeshStandardMaterial({
@@ -333,7 +370,7 @@ export function createGallery(canvas) {
   });
   const paintMat = (map) => new THREE.MeshStandardMaterial({ map, roughness: 0.62, metalness: 0, envMapIntensity: 0.4 });
 
-  // candles on wooden wheels, hung between the paintings ---------------------
+  // candles on iron chandeliers, hung between the paintings -----------------
   const flameMap = flameTexture(), haloMap = dotSprite();
   const flames = [];
   const flame = (parent, p, s = 1) => {
@@ -346,13 +383,13 @@ export function createGallery(canvas) {
     parent.add(f, halo);
     flames.push({ f, halo, s, seed: Math.random() * 100 });
   };
-  const wheel = candleWheel(CEIL - 0.24 - RING_Y);
+  const lustre = chandelier(CEIL - 0.24 - RING_Y);
   const lamps = Array.from({ length: LAMPS }, () => {
     const g = new THREE.Group();
     room.add(g);
-    mesh(wheel.wood, woodMat, g, false);
-    mesh(wheel.wax, waxMat, g, false);
-    for (const w of wheel.wicks) flame(g, w, 1.25);
+    mesh(lustre.iron, ironMat, g, false);
+    mesh(lustre.wax, waxMat, g, false);
+    for (const w of lustre.wicks) flame(g, w, 1.25);
     const light = new THREE.PointLight(0xffaa5c, 0, 10, 2);
     light.position.y = 0.2;
     g.add(light);
@@ -414,13 +451,16 @@ export function createGallery(canvas) {
     for (const s of hung) xs.push(s.x + s.fw / 2 + GAP / 2);
     // (as far from the first painting to the wall on the left as from the last to the right)
     const xl = xs[0] - 1.5, xr = xs[xs.length - 1] + 1.5;
-    xs.push(xl + POST / 2, xr - POST / 2);
+    // (the corner pilasters a hair off the end walls, the end walls a hair lower
+    // than the long one: two faces in one plane flicker, the card cannot tell
+    // which is in front)
+    xs.push(xl + POST / 2 + 0.006, xr - POST / 2 - 0.006);
     posts.count = xs.length;
     xs.forEach((px, i) => posts.setMatrixAt(i, m4.makeTranslation(px, 0, 0)));
     posts.instanceMatrix.needsUpdate = true;
     posts.computeBoundingSphere();
-    endL.position.set(xl, 0, DEEP);
-    endR.position.set(xr, 0, 0);
+    endL.position.set(xl, -0.004, DEEP);
+    endR.position.set(xr, -0.004, 0);
     // a candle wheel over every other space between the paintings: each
     // painting has one beside it
     const at = xs.slice(0, hung.length + 1).filter((_, i) => i % 2 === 1);

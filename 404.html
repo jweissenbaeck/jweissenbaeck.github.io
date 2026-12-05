@@ -13,20 +13,50 @@
 <body class="page page--lost">
 
 <header class="page-top">
-  <a class="top-mark" href="/" aria-label="Jacob Weissenbäck, back to the portfolio">JW</a>
+  <a class="top-mark" href="/" aria-label="Jacob Weissenbäck">JW</a>
+  <nav class="page-nav">
+    <span class="lang" role="group" aria-label="Language / Sprache"><button type="button" data-lang="en" lang="en" aria-pressed="true">EN</button><i aria-hidden="true">/</i><button type="button" data-lang="de" lang="de" aria-pressed="false">DE</button></span>
+  </nav>
 </header>
 
 <main class="page-main">
-  <p class="page-kicker">Error 404</p>
-  <h1 class="page-title">Nothing here<br>but the dark.</h1>
-  <p class="page-text">This page does not exist, or not any more.</p>
-  <a class="page-cta" href="/">Back to the top of the tower <i aria-hidden="true">↗</i></a>
+  <div data-in="en">
+    <p class="page-kicker">Error 404</p>
+    <h1 class="page-title">Nothing here<br>but the dark.</h1>
+    <p class="page-text">This page does not exist, or not any more.</p>
+    <a class="page-cta" href="/">Back to the top of the tower <i aria-hidden="true">↗</i></a>
+  </div>
+  <div data-in="de" lang="de" hidden>
+    <p class="page-kicker">Fehler 404</p>
+    <h1 class="page-title">Hier ist nichts<br>als Dunkelheit.</h1>
+    <p class="page-text">Diese Seite gibt es nicht, oder nicht mehr.</p>
+    <a class="page-cta" href="/">Zurück an die Spitze des Turms <i aria-hidden="true">↗</i></a>
+  </div>
 </main>
 
 <footer class="page-foot">
   <p>© 2026 Jacob Weissenbäck</p>
-  <a href="/legal.html">Imprint &amp; Privacy</a>
+  <a href="/legal.html"><span data-in="en">Imprint &amp; Privacy</span><span data-in="de" lang="de" hidden>Impressum &amp; Datenschutz</span></a>
 </footer>
 
+<!-- the language chosen on the portfolio (or the browser's), and the switch -->
+<script>
+(function () {
+  var lang;
+  try { lang = localStorage.getItem('jw-lang'); } catch (e) {}
+  if (lang !== 'en' && lang !== 'de') lang = /^de\b/i.test(navigator.language || '') ? 'de' : 'en';
+  var titles = { en: 'Not found — Jacob Weissenbäck', de: 'Nicht gefunden — Jacob Weissenbäck' };
+  function set(next) {
+    document.documentElement.lang = next;
+    document.title = titles[next];
+    document.querySelectorAll('[data-in]').forEach(function (el) { el.hidden = el.dataset.in !== next; });
+    document.querySelectorAll('.lang button').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.lang === next); });
+  }
+  document.querySelectorAll('.lang button').forEach(function (b) {
+    b.addEventListener('click', function () { try { localStorage.setItem('jw-lang', b.dataset.lang); } catch (e) {} set(b.dataset.lang); });
+  });
+  set(lang);
+})();
+</script>
 </body>
 </html>
