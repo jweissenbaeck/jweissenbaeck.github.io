@@ -2,32 +2,24 @@
 // resolution. The camera flies out over the clouds and dives into one, until
 // nothing is left but the mist. The mist is one exact colour, MIST, which the
 // page then takes over as its background, so the hand-over can't be seen.
+// The words in the clouds are laid in at full resolution, so they stay sharp:
+// the clouds are marched in two parts, what lies in front of the words and
+// what lies behind them, and a second, cheap pass puts the words between.
 import { THREE, url, task, smooth } from './kit.js';
 import { t, getLang, onLang } from './i18n.js';
 
 const vertexShader = `
-  varying vec2 vUv;
+  in vec3 position; in vec2 uv;
+  out vec2 vUv;
   void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`;
 
-const fragmentShader = `
-  precision highp float;
-  precision highp sampler3D;
-  uniform sampler3D uNoise;
+// what the march and the words share: where the eye looks, the sky behind
+const common = `
   uniform float uTime, uTan, uAspect, uWhite, uDark;
-  // the words standing in the clouds: a plane facing us, its rectangle, its texture
-  uniform sampler2D uText;
   uniform float uTextZ, uTextA;
-  uniform vec4 uTextRect;   // x0, y0, width, height
-  const vec3 MIST = vec3(176.0, 175.0, 172.0) / 255.0;
+  uniform vec4 uTextRect;   // the words: x0, y0, width, height
   uniform vec3 uCam, uRight, uUp, uFwd, uSun;
-  varying vec2 vUv;
-
-  #ifndef STEPS
-  #define STEPS 72
-  #endif
-
-  float remap(float v, float a, float b, float c, float d) { return c + (v - a) / (b - a) * (d - c); }
-
+  const vec3 MIST = vec3(176.0, 175.0, 172.0) / 255.0;
   vec3 sky(vec3 dir) {
     float y = dir.y;
     vec3 zenith = vec3(0.13), horizon = vec3(0.74), below = vec3(0.5);
@@ -36,6 +28,28 @@ const fragmentShader = `
     c += vec3(0.32) * pow(s, 14.0) + vec3(0.25) * pow(s, 120.0) + vec3(2.0) * smoothstep(0.99965, 0.9998, s);
     return c;
   }
+  float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+  vec3 rayDir(vec2 vUv) {
+    vec2 q = vUv * 2.0 - 1.0;
+    return normalize(uFwd + uRight * q.x * uTan * uAspect + uUp * q.y * uTan);
+  }`;
+
+const fragmentShader = `
+  precision highp float;
+  precision highp sampler3D;
+  ${common}
+  uniform sampler3D uNoise;
+  in vec2 vUv;
+  // what lies in front of the words (and how much of them shows through), and
+  // what lies behind them
+  layout(location = 0) out vec4 oFront;
+  layout(location = 1) out vec4 oBehind;
+
+  #ifndef STEPS
+  #define STEPS 72
+  #endif
+
+  float remap(float v, float a, float b, float c, float d) { return c + (v - a) / (b - a) * (d - c); }
 
   // clouds live between y = -10 and y = 12; their tops rise and fall over the sea
   float density(vec3 p, bool cheap) {
@@ -62,20 +76,8 @@ const fragmentShader = `
     return exp(-s * 1.05);
   }
 
-  float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
-
-  // where the ray meets the words, and how much of them is there
-  float words(vec3 dir, float tP) {
-    if (tP <= 0.0 || uTextA <= 0.0) return 0.0;
-    vec3 h = uCam + dir * tP;
-    vec2 uv = (h.xy - uTextRect.xy) / uTextRect.zw;
-    if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) return 0.0;
-    return texture2D(uText, uv).a * uTextA;
-  }
-
   void main() {
-    vec2 q = vUv * 2.0 - 1.0;
-    vec3 dir = normalize(uFwd + uRight * q.x * uTan * uAspect + uUp * q.y * uTan);
+    vec3 dir = rayDir(vUv);
     vec3 bg = mix(sky(dir), MIST, uWhite);
     // inside a cloud the air thickens: fog grows quickly as the dive goes on
     float fogK = 0.011 + uWhite * uWhite * 0.45;
@@ -86,15 +88,15 @@ const fragmentShader = `
     vec3 col = vec3(0.0);
     float T = 1.0;
     float t = 0.4 + hash(gl_FragCoord.xy + fract(uTime)) * 0.9;
-    // the words: lit like the tops of the clouds, sunk in the same haze
+    // where the ray passes the plane of the words: from there on it gathers
+    // what lies behind them, afresh
     float tP = dir.z < -1e-4 ? (uTextZ - uCam.z) / dir.z : -1.0;
-    vec3 wc = mix(vec3(0.93, 0.925, 0.91), bg, 1.0 - exp(-tP * fogK * 0.8));
-    wc = mix(wc, MIST, sqrt(uWhite));
+    vec3 front = vec3(0.0);
+    float Tf = 0.0;
     bool met = false;
     for (int i = 0; i < STEPS; i++) {
       if (T < 0.03 || t > 220.0) break;
-      // reaching the words: what is in front of them has been laid down already
-      if (!met && t >= tP && tP > 0.0) { float w = words(dir, tP); col += T * w * wc; T *= 1.0 - w; met = true; }
+      if (!met && t >= tP && tP > 0.0) { front = col; Tf = T; col = vec3(0.0); T = 1.0; met = true; }
       vec3 p = uCam + dir * t;
       float dt = 0.5 + t * 0.03;
       float d = density(p, false);
@@ -112,8 +114,45 @@ const fragmentShader = `
       }
       t += dt;
     }
-    if (!met && tP > 0.0) { float w = words(dir, tP); col += T * w * wc; T *= 1.0 - w; }
-    col += T * bg;
+    if (met) {
+      oFront = vec4(front, Tf);
+      oBehind = vec4(col + T * bg, 1.0);
+    } else if (tP > 0.0) {
+      // (the march ended before the words: they lie behind all of it)
+      oFront = vec4(col, T);
+      oBehind = vec4(bg, 1.0);
+    } else {
+      oFront = vec4(col + T * bg, 0.0);
+      oBehind = vec4(0.0, 0.0, 0.0, 1.0);
+    }
+  }`;
+
+// the second pass, at full resolution: the words between what lies in front of
+// them and what lies behind, lit like the tops of the clouds and sunk in the
+// same haze; then the last touches of the whole picture
+const wordsVertex = `
+  varying vec2 vUv;
+  void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`;
+const wordsFragment = `
+  precision highp float;
+  ${common}
+  uniform sampler2D uText, uFront, uBehind;
+  varying vec2 vUv;
+  void main() {
+    vec3 dir = rayDir(vUv);
+    vec3 bg = mix(sky(dir), MIST, uWhite);
+    float fogK = 0.011 + uWhite * uWhite * 0.45;
+    vec4 front = texture2D(uFront, vUv);
+    vec3 behind = texture2D(uBehind, vUv).rgb;
+    float w = 0.0;
+    float tP = dir.z < -1e-4 ? (uTextZ - uCam.z) / dir.z : -1.0;
+    if (tP > 0.0 && uTextA > 0.0) {
+      vec2 uv = ((uCam + dir * tP).xy - uTextRect.xy) / uTextRect.zw;
+      if (uv.x >= 0.0 && uv.x <= 1.0 && uv.y >= 0.0 && uv.y <= 1.0) w = texture2D(uText, uv).a * uTextA;
+    }
+    vec3 wc = mix(vec3(0.93, 0.925, 0.91), bg, 1.0 - exp(-tP * fogK * 0.8));
+    wc = mix(wc, MIST, sqrt(uWhite));
+    vec3 col = front.rgb + front.a * mix(behind, wc, w);
     // the last step lands exactly on the page colour
     col = mix(col, MIST, smoothstep(0.55, 1.0, uWhite));
     // a little grain against banding, gone by the time we hand over
@@ -185,9 +224,12 @@ export function createSky(canvas, { onReady } = {}) {
     return null;
   }
   const small = Math.min(innerWidth, innerHeight) < 700;
-  // clouds are soft; half the pixels look the same and cost a quarter
-  renderer.setPixelRatio(small ? 0.45 : 0.55);
+  // the clouds are soft: marched at about half the pixels (a quarter of the
+  // cost), they look the same. The words are drawn at the screen's own.
+  const RES = small ? 0.45 : 0.55;
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
+  const target = new THREE.WebGLRenderTarget(1, 1, { count: 2, depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter });
 
   const uniforms = {
     uNoise: { value: null }, uTime: { value: 0 },
@@ -221,8 +263,8 @@ export function createSky(canvas, { onReady } = {}) {
   };
   const wordsReady = setWords().finally(wordsDone);
   onLang(() => setWords());
-  const mat = new THREE.ShaderMaterial({
-    uniforms, vertexShader, fragmentShader,
+  const mat = new THREE.RawShaderMaterial({
+    uniforms, vertexShader, fragmentShader, glslVersion: THREE.GLSL3,
     defines: { STEPS: small ? 44 : 72 },
     depthTest: false, depthWrite: false,
   });
@@ -230,7 +272,22 @@ export function createSky(canvas, { onReady } = {}) {
   quad.frustumCulled = false;
   const scene = new THREE.Scene();
   scene.add(quad);
+  const wordsMat = new THREE.ShaderMaterial({
+    uniforms: { ...uniforms, uFront: { value: target.textures[0] }, uBehind: { value: target.textures[1] } },
+    vertexShader: wordsVertex, fragmentShader: wordsFragment,
+    depthTest: false, depthWrite: false,
+  });
+  const wordsQuad = new THREE.Mesh(quad.geometry, wordsMat);
+  wordsQuad.frustumCulled = false;
+  const wordsScene = new THREE.Scene();
+  wordsScene.add(wordsQuad);
   const camera = new THREE.Camera();
+  const draw = () => {
+    renderer.setRenderTarget(target);
+    renderer.render(scene, camera);
+    renderer.setRenderTarget(null);
+    renderer.render(wordsScene, camera);
+  };
 
   const state = { p: 0, sp: 0, l: 0, sl: 0, mx: 0, my: 0, sx: 0, sy: 0 };
   const e = new THREE.Euler(0, 0, 0, 'YXZ'), qt = new THREE.Quaternion();
@@ -273,6 +330,7 @@ export function createSky(canvas, { onReady } = {}) {
     const w = canvas.clientWidth, h = canvas.clientHeight;
     if (!w || !h) return;
     renderer.setSize(w, h, false);
+    target.setSize(Math.max(1, Math.round(w * RES)), Math.max(1, Math.round(h * RES)));
     uniforms.uAspect.value = w / h;
     uniforms.uTan.value = Math.tan(THREE.MathUtils.degToRad(w < h ? 36 : 28));
     // turned from wide to tall or back: the words are set anew
@@ -288,7 +346,7 @@ export function createSky(canvas, { onReady } = {}) {
     last = now;
     place();
     // fully in the mist there is nothing left to draw
-    if (uniforms.uWhite.value < 0.99 || uniforms.uDark.value > 0) renderer.render(scene, camera);
+    if (uniforms.uWhite.value < 0.99 || uniforms.uDark.value > 0) draw();
   }
 
   const cloudsReady = fetch(url('tex/clouds.bin')).then((r) => r.arrayBuffer()).then((buf) => {
@@ -308,7 +366,7 @@ export function createSky(canvas, { onReady } = {}) {
       const p = stops.shift();
       state.p = state.sp = p;
       place();
-      renderer.render(scene, camera);
+      draw();
       if (stops.length) requestAnimationFrame(next);
       else { warmDone(); onReady && onReady(); }
     };

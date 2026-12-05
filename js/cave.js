@@ -78,7 +78,7 @@ export function createCave(canvas, { onReady } = {}) {
   floor.receiveShadow = true;
   scene.add(floor);
 
-  // boulders and a rock face for something close to the eye
+  // boulders and heaps of rocks along the walls
   const add = (name, t, tint, after) => {
     const done = track.add();
     parts(name).then((list) => {
@@ -104,16 +104,19 @@ export function createCave(canvas, { onReady } = {}) {
     return {
       x: cx + range(-0.9, 0.9) + towards[0] * f * 1.4,
       z: cz + range(-0.6, 0.6) + towards[1] * f * 1.4,
-      y: FLOOR - range(0.05, 0.22),
-      s: size * (1.25 - f * 0.65) * range(0.85, 1.1),
+      // (sunk well into the ground: the scans have no underside, and a stone
+      // lying a little askew would otherwise show its open hollow from below)
+      y: FLOOR - range(0.24, 0.38),
+      s: size * (1.25 - f * 0.65) * range(0.95, 1.2),
       ry: rnd() * Math.PI * 2,
     };
   });
 
-  // (a rock face is a scan with no back: each one turns its face into the room)
-  add('rockface', [
-    { x: -4.6, y: FLOOR - 0.3, z: -1.6, s: 0.95, ry: 1.3 },
-    { x: 4.1, y: FLOOR - 0.3, z: -3.9, s: 0.9, ry: -1.3 },
+  // two great stones against the walls, whole all round (a scanned rock face,
+  // which has a front only, showed as a flat sheet from the side)
+  add('boulder', [
+    { x: -4.5, y: FLOOR - 0.42, z: -1.7, s: 1.35, ry: 1.1 },
+    { x: 4.0, y: FLOOR - 0.42, z: -3.8, s: 1.25, ry: -0.7 },
   ], 0x6a6864);
   // one boulder stands in the light, the rest keep to the walls
   add('boulder', [{ x: 0.35, y: FLOOR - 0.22, z: -2.15, s: 0.62, ry: 2.4 }], 0x8a8884, (list) => list.forEach(inFront));

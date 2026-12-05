@@ -342,10 +342,14 @@ export function createWorks(canvas, images, { onReady } = {}) {
       camera.position.lerp(zc.addScaledVector(zn, fill), zoom.k);
     }
     camera.lookAt(look);
-    // the window the hand rests on glows a little behind its glass
-    const front = clamp(Math.round(tower.rotation.y / -STEP_A), 0, N - 1), kg = 1 - Math.exp(-dt * 6);
+    // the window coming round to the front lights up behind its glass as it
+    // arrives, while still scrolling, brightest when it faces you square, and
+    // dims again as it turns away; the one the hand rests on glows fully
+    const turnAt = tower.rotation.y / -STEP_A, front = clamp(Math.round(turnAt), 0, N - 1), kg = 1 - Math.exp(-dt * 8);
+    const facing = 1 - smooth(0.06, 0.45, Math.abs(turnAt - front));
+    const arrived = state.a > 0.85 && state.d < 0.1 ? 1 : 0;
     glow.forEach((g, i) => {
-      const to = state.hover && i === front ? 1 : 0;
+      const to = i !== front ? 0 : state.hover ? 1 : 0.75 * facing * arrived;
       if (Math.abs(to - g.k) < 0.001) return;
       g.k += (to - g.k) * kg;
       g.mat.opacity = 0.16 + 0.2 * g.k;

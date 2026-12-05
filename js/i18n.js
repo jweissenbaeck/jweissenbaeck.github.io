@@ -12,11 +12,11 @@ const STRINGS = {
     'nav.top': 'Jacob Weissenbäck, back to the top',
     'sound.on': 'Sound on', 'sound.off': 'Sound off',
     menu: 'Menu', close: 'Close',
-    'gate.kicker': 'Before you enter', 'gate.1': 'This place', 'gate.2': 'has a sound',
+    'gate.1': 'This place', 'gate.2': 'has a sound',
     'gate.on': 'Enter with sound', 'gate.off': 'Enter in silence',
     'hero.role': 'UI / UX Designer<br>Salzburg, Austria',
     scroll: 'Scroll', 'scroll.more': ' to descend',
-    'work.title': 'Selected Work', 'projects.all': 'All projects', enter: 'Step inside',
+    'work.title': 'Selected Work', 'projects.all': 'All projects',
     'view.project': 'view project', cover: 'project cover',
     earth: 'And what lies beneath.',
     whatido: 'What I do',
@@ -29,8 +29,8 @@ const STRINGS = {
     'room.kicker': 'Selected Work', 'room.back': 'Back to the tower', 'room.view': 'View project',
     'walk.scroll': 'Scroll to walk', 'walk.swipe': 'Swipe to walk', 'esc.leave': 'Esc to leave',
     'cursor.view': 'View', 'cursor.open': 'Open', 'cursor.close': 'Close', 'cursor.write': 'Write',
-    'foot.contact': 'Contact', 'claim.1': 'Let’s bring', 'claim.2': 'color into', 'claim.3': 'your projects.',
-    'foot.write': 'Write to me', imprint: 'Imprint', privacy: 'Privacy', top: 'Back to top',
+    'foot.contact': 'Contact', 'claim.1': 'Some things', 'claim.2': 'are only found', 'claim.3': 'in the dark.',
+    'foot.write': 'Write to me', imprint: 'Imprint', privacy: 'Privacy', 'foot.time': 'Salzburg',
     words: ['Everything has a surface.', 'I design it.'],
     wordsTall: ['Everything', 'has a surface.', 'I design', 'it.'],
   },
@@ -41,11 +41,11 @@ const STRINGS = {
     'nav.top': 'Jacob Weissenbäck, nach oben',
     'sound.on': 'Ton an', 'sound.off': 'Ton aus',
     menu: 'Menü', close: 'Schließen',
-    'gate.kicker': 'Bevor du eintrittst', 'gate.1': 'Dieser Ort', 'gate.2': 'hat einen Klang',
+    'gate.1': 'Dieser Ort', 'gate.2': 'hat einen Klang',
     'gate.on': 'Mit Klang eintreten', 'gate.off': 'In Stille eintreten',
     'hero.role': 'UI / UX Designer<br>Salzburg, Österreich',
     scroll: 'Scrollen', 'scroll.more': ' und hinabsteigen',
-    'work.title': 'Ausgewählte Arbeiten', 'projects.all': 'Alle Projekte', enter: 'Eintreten',
+    'work.title': 'Ausgewählte Arbeiten', 'projects.all': 'Alle Projekte',
     'view.project': 'Projekt ansehen', cover: 'Projektbild',
     earth: 'Und was darunter liegt.',
     whatido: 'Was ich mache',
@@ -58,18 +58,18 @@ const STRINGS = {
     'room.kicker': 'Ausgewählte Arbeit', 'room.back': 'Zurück zum Turm', 'room.view': 'Projekt ansehen',
     'walk.scroll': 'Scrollen zum Gehen', 'walk.swipe': 'Wischen zum Gehen', 'esc.leave': 'Esc zum Verlassen',
     'cursor.view': 'Ansehen', 'cursor.open': 'Öffnen', 'cursor.close': 'Schließen', 'cursor.write': 'Schreiben',
-    'foot.contact': 'Kontakt', 'claim.1': 'Bringen wir', 'claim.2': 'Farbe in', 'claim.3': 'deine Projekte.',
-    'foot.write': 'Schreib mir', imprint: 'Impressum', privacy: 'Datenschutz', top: 'Nach oben',
+    'foot.contact': 'Kontakt', 'claim.1': 'Manches findet', 'claim.2': 'man nur', 'claim.3': 'im Dunkeln.',
+    'foot.write': 'Schreib mir', imprint: 'Impressum', privacy: 'Datenschutz', 'foot.time': 'Salzburg',
     words: ['Alles hat eine Oberfläche.', 'Ich gestalte sie.'],
     wordsTall: ['Alles hat', 'eine Oberfläche.', 'Ich gestalte', 'sie.'],
   },
 };
 
 const KEY = 'jw-lang';
-// what was chosen before; else the browser's own language; else English
+// what was chosen before; else English
 let lang = (() => {
   try { const s = localStorage.getItem(KEY); if (s === 'en' || s === 'de') return s; } catch (e) { /* private mode */ }
-  return /^de\b/i.test(navigator.language || '') ? 'de' : 'en';
+  return 'en';
 })();
 const listeners = [];
 

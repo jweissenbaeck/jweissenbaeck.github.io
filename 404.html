@@ -24,13 +24,13 @@
     <p class="page-kicker">Error 404</p>
     <h1 class="page-title">Nothing here<br>but the dark.</h1>
     <p class="page-text">This page does not exist, or not any more.</p>
-    <a class="page-cta" href="/">Back to the top of the tower <i aria-hidden="true">↗</i></a>
+    <a class="page-cta" href="/">Back to the top of the tower <i class="mark" aria-hidden="true"></i></a>
   </div>
   <div data-in="de" lang="de" hidden>
     <p class="page-kicker">Fehler 404</p>
     <h1 class="page-title">Hier ist nichts<br>als Dunkelheit.</h1>
     <p class="page-text">Diese Seite gibt es nicht, oder nicht mehr.</p>
-    <a class="page-cta" href="/">Zurück an die Spitze des Turms <i aria-hidden="true">↗</i></a>
+    <a class="page-cta" href="/">Zurück an die Spitze des Turms <i class="mark" aria-hidden="true"></i></a>
   </div>
 </main>
 
@@ -39,12 +39,12 @@
   <a href="/legal.html"><span data-in="en">Imprint &amp; Privacy</span><span data-in="de" lang="de" hidden>Impressum &amp; Datenschutz</span></a>
 </footer>
 
-<!-- the language chosen on the portfolio (or the browser's), and the switch -->
+<!-- the language chosen on the portfolio (English unless German was chosen), and the switch -->
 <script>
 (function () {
   var lang;
   try { lang = localStorage.getItem('jw-lang'); } catch (e) {}
-  if (lang !== 'en' && lang !== 'de') lang = /^de\b/i.test(navigator.language || '') ? 'de' : 'en';
+  if (lang !== 'en' && lang !== 'de') lang = 'en';
   var titles = { en: 'Not found — Jacob Weissenbäck', de: 'Nicht gefunden — Jacob Weissenbäck' };
   function set(next) {
     document.documentElement.lang = next;

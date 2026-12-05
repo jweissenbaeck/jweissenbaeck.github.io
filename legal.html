@@ -87,12 +87,12 @@
   <p><span data-in="en">As of December 2026</span><span data-in="de" lang="de" hidden>Stand: Dezember 2026</span></p>
 </footer>
 
-<!-- the language chosen on the portfolio (or the browser's), and the switch -->
+<!-- the language chosen on the portfolio (English unless German was chosen), and the switch -->
 <script>
 (function () {
   var lang;
   try { lang = localStorage.getItem('jw-lang'); } catch (e) {}
-  if (lang !== 'en' && lang !== 'de') lang = /^de\b/i.test(navigator.language || '') ? 'de' : 'en';
+  if (lang !== 'en' && lang !== 'de') lang = 'en';
   var titles = { en: 'Imprint & Privacy — Jacob Weissenbäck', de: 'Impressum & Datenschutz — Jacob Weissenbäck' };
   function set(next) {
     lang = next;

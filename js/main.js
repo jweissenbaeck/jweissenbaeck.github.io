@@ -157,6 +157,7 @@ if (fine) {
     const view = t && t.dataset.cursor;
     cur.classList.toggle('is-view', !!view);
     cur.classList.toggle('is-link', !!t && !view);
+    cur.classList.toggle('is-paint', !t && !!el?.closest('.foot-claim'));
     if (view) label.textContent = view;
   };
   document.addEventListener('pointerover', (e) => cursorFrom(e.target));
@@ -185,18 +186,17 @@ const heroLook = { k: 0 };
 function showGate(then) {
   gate.hidden = false;
   gateOpen = true;
-  const kicker = $('.gate-kicker', gate), lines = $$('.gate-in', gate), buttons = $$('.gate-actions button', gate);
+  const lines = $$('.gate-in', gate), buttons = $$('.gate-actions button', gate);
   if (!reduced) {
     gsap.fromTo(gate, { '--blur': '0px', '--tint': 0 }, { '--blur': '22px', '--tint': 0.42, duration: 1.4, ease: 'power2.out' });
     // quiet and exact: the small line first, then each line of the title rises
     // from behind its edge, then the two choices
-    gsap.fromTo(kicker, { autoAlpha: 0, y: 10 }, { autoAlpha: 1, y: 0, duration: 1.1, ease: 'power3.out', delay: 0.25 });
     gsap.fromTo(lines, { yPercent: 108 }, { yPercent: 0, duration: 1.5, ease: 'expo.out', stagger: 0.12, delay: 0.4 });
     gsap.fromTo(buttons, { autoAlpha: 0, y: 14 }, { autoAlpha: 1, y: 0, duration: 1.1, ease: 'power3.out', stagger: 0.07, delay: 0.95 });
   }
-  // under the question, the cave, low. The browser may hold any sound back
-  // until the first click, tap or key; then it begins (but not on the way out
-  // through "in silence")
+  // under the question, silence; resting on "Enter with sound" lets the first
+  // room be heard, dull. The browser may hold any sound back until the first
+  // click, tap or key; it is asked again at each (but not for "in silence")
   sound.startPrelude();
   const wake = (e) => {
     const off = e.target.closest?.('.gate-off') || (e.type === 'keydown' && document.activeElement?.closest?.('.gate-off'));
@@ -215,7 +215,7 @@ function showGate(then) {
     gateOpen = false;
     removeEventListener('pointerdown', wake);
     removeEventListener('keydown', wake);
-    // with sound, the cave sinks away as the chamber comes up; in silence it all fades
+    // with sound, the first room at its full level, opening into the clear; in silence, silence
     sound.endPrelude(withSound);
     showSound(withSound);
     const done = () => { gate.remove(); then(); };
@@ -225,7 +225,7 @@ function showGate(then) {
     // the title sinks back behind its edges, the rest fades, then the blur lifts
     gsap.timeline({ onComplete: done })
       .to(lines, { yPercent: -108, duration: 0.8, ease: 'power3.in', stagger: 0.06 }, 0)
-      .to([kicker, ...buttons], { autoAlpha: 0, duration: 0.5, ease: 'power2.in' }, 0.1)
+      .to(buttons, { autoAlpha: 0, duration: 0.5, ease: 'power2.in' }, 0.1)
       .to(gate, { '--blur': '0px', '--tint': 0, duration: 1.3, ease: 'power2.inOut' }, 0.55);
   };
   $('.gate-on', gate).addEventListener('click', () => pass(true));
@@ -376,10 +376,9 @@ const works = createWorks(worksCanvas, selected.map((p) => p.img));
 if (!works) root.classList.add('no-works');
 
 const nowTitle = $('.now-title');
-const nowMeta = $$('.now-meta span');
+const nowMeta = $('.now-meta span');
 const nowHint = $('.now-hint');
 const hit = $('.work-hit');
-const enterBtn = $('.now-enter');
 let hitIn = false;
 let earthTop = Infinity;   // where the earth's surface is on the screen, as it rises
 let shown = -1;
@@ -389,8 +388,7 @@ function show(i) {
   const p = selected[i];
   nowTitle.dataset.plain = p.title;
   nowTitle.textContent = p.title;
-  nowMeta[0].textContent = cat(p.meta[0]);
-  nowMeta[1].textContent = p.meta[1];
+  nowMeta.textContent = cat(p.meta[0]);
   hit.setAttribute('href', p.a.getAttribute('href'));
   hit.setAttribute('aria-label', `${p.title}, ${t('view.project')}`);
   if (!reduced) scramble(nowTitle, 0.5);
@@ -493,9 +491,7 @@ if (works) {
     const inside = !off && pointer.x > f.x && pointer.x < f.x + f.w && pointer.y > f.y && pointer.y < f.y + h;
     if (inside !== hitIn) { hitIn = inside; cursorFrom(document.elementFromPoint(pointer.x, pointer.y)); }
     // the window and the words under its name answer each other
-    const near = !off && (hitIn || enterBtn.matches(':hover'));
-    works.setHover(near);
-    enterBtn.classList.toggle('is-near', !off && hitIn);
+    works.setHover(!off && hitIn);
   });
 } else {
   show(0);
@@ -619,7 +615,6 @@ hit.addEventListener('click', (e) => {
   if (works) openRoom(works.active);
 });
 roomUI.close.addEventListener('click', leaveRoom);
-enterBtn.addEventListener('click', () => { if (works) openRoom(works.active); });
 // looking closer: a painting clicked, the eye goes up to it until it fills
 // most of the screen; a click, a turn of the wheel or Escape steps back
 const roomCanvas = $('.room-canvas');
@@ -736,20 +731,14 @@ gsap.ticker.add(() => {
   roomUI.pos.style.setProperty('--walked', gallery.progress.toFixed(3));
 });
 
-// the header: light words on the dark, dark ones on the light. Measured along
-// the whole page: the mark at the left stands on bright sky and mist from the
-// window to the earth, the words at the right on darker ground (the clouds'
-// undersides, the tower) except inside the white of the cloud
+// the header: light words, dark ones only on the white of the cloud
 const topBar = $('.top');
-let topLight = false, markLight = false;
+let topLight = false;
 gsap.ticker.add(() => {
-  // all of it dark inside the white of the cloud
+  // dark only inside the white of the cloud; on the shaded side of the tower,
+  // where the words stand, light reads better
   const light = !menuOpen && where.sky > 0.8 && where.a < 0.38;
   if (light !== topLight) { topLight = light; topBar.classList.toggle('is-light', light); }
-  // the mark also from the window opening onto the sky, all down the tower,
-  // until the earth comes up over it: on its side the ground is bright
-  const mark = !menuOpen && heroP > 0.74 && earthTop > 90 && about.getBoundingClientRect().top > 80;
-  if (mark !== markLight) { markLight = mark; topBar.classList.toggle('mark-light', mark); }
 });
 
 // all projects: the names stand round a drum that turns like the tower --------
@@ -1130,12 +1119,118 @@ gsap.ticker.add(() => {
 // of the deep; its parts come as it is uncovered from below: the address and
 // the ways out first, the words at the top last, rising line by line.
 ScrollTrigger.create({ trigger: foot, start: 'top bottom', end: 'bottom bottom', onUpdate: (s) => { where.foot = s.progress; } });
+// paint: a click on the words throws a splash of colour at them, a new colour
+// each time. It is the words' own colour that is painted (clipped to their
+// letters), so the dark between them takes none.
+const claim = $('.foot-claim'), words = $$('.foot-in > span', claim);
+const sheets = words.map(() => document.createElement('canvas'));
+const COLOURS = ['#e63a2e', '#f39a1f', '#f7d11e', '#2f6ee5', '#20a86c', '#e0408f', '#7b45e0', '#19a9c9'];
+let colour = Math.floor(Math.random() * COLOURS.length), sized = false, landing = 0;
+// (the colour coming next is already in the pail the cursor carries here)
+const bucket = $('.cursor-bucket g');
+const nextColour = () => root.style.setProperty('--paint', COLOURS[colour]);
+nextColour();
+const clearPaint = () => {
+  sized = false;
+  landing++;
+  claim.classList.remove('is-painted');
+  words.forEach((w) => { URL.revokeObjectURL(w._paint); w._paint = ''; w.style.backgroundImage = ''; });
+};
+const sizePaint = () => {
+  sized = true;
+  const d = Math.min(devicePixelRatio || 1, 2);
+  words.forEach((w, i) => {
+    const r = w.getBoundingClientRect();
+    sheets[i].width = Math.round(r.width * d);
+    sheets[i].height = Math.round(r.height * d);
+    w.style.backgroundSize = `${r.width}px ${r.height}px`;
+  });
+};
+// a splash, around 0,0 and some r across: a wobbling blot, a few tongues of
+// paint thrown out from it each ending in a drop, and loose drops further off
+function splash(r) {
+  const p = new Path2D(), rnd = (a, b) => a + Math.random() * (b - a), n = 26;
+  const ph = [rnd(0, 6.3), rnd(0, 6.3), rnd(0, 6.3)];
+  const pts = [];
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * Math.PI * 2;
+    const k = 0.78 + 0.12 * Math.sin(a * 3 + ph[0]) + 0.08 * Math.sin(a * 5 + ph[1]) + 0.06 * Math.sin(a * 8 + ph[2]) + rnd(-0.06, 0.06);
+    pts.push([Math.cos(a) * r * k, Math.sin(a) * r * k]);
+  }
+  const mid = (i) => { const a = pts[i % n], b = pts[(i + 1) % n]; return [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; };
+  p.moveTo(...mid(0));
+  for (let i = 1; i <= n; i++) p.quadraticCurveTo(...pts[i % n], ...mid(i));
+  p.closePath();
+  for (let i = 0, m = 3 + Math.floor(rnd(0, 4)); i < m; i++) {
+    const a = rnd(0, Math.PI * 2), len = r * rnd(1.05, 1.6), w = r * rnd(0.1, 0.2);
+    const cx = Math.cos(a), sy = Math.sin(a), nx = -sy, ny = cx, b = r * 0.5, h = (b + len) / 2;
+    const tip = [cx * len, sy * len], dw = w * rnd(0.55, 0.9);
+    p.moveTo(cx * b + nx * w, sy * b + ny * w);
+    p.quadraticCurveTo(cx * h + nx * w * 0.25, sy * h + ny * w * 0.25, tip[0] + nx * dw * 0.3, tip[1] + ny * dw * 0.3);
+    p.lineTo(tip[0] - nx * dw * 0.3, tip[1] - ny * dw * 0.3);
+    p.quadraticCurveTo(cx * h - nx * w * 0.25, sy * h - ny * w * 0.25, cx * b - nx * w, sy * b - ny * w);
+    p.closePath();
+    p.moveTo(tip[0] + dw, tip[1]);
+    p.arc(tip[0], tip[1], dw, 0, Math.PI * 2);
+  }
+  for (let i = 0, m = 4 + Math.floor(rnd(0, 6)); i < m; i++) {
+    const a = rnd(0, Math.PI * 2), d = r * rnd(1.15, 1.9), s = r * rnd(0.03, 0.1);
+    p.moveTo(Math.cos(a) * d + s, Math.sin(a) * d);
+    p.arc(Math.cos(a) * d, Math.sin(a) * d, s, 0, Math.PI * 2);
+  }
+  return p;
+}
+claim.addEventListener('pointerdown', (e) => {
+  if (e.button !== 0) return;
+  if (!sized) sizePaint();
+  const fill = COLOURS[colour];
+  colour = (colour + 1 + Math.floor(Math.random() * (COLOURS.length - 1))) % COLOURS.length;
+  nextColour();
+  // the pail swings forward as it throws, and back
+  if (!reduced) gsap.fromTo(bucket, { rotation: -38, transformOrigin: '50% 90%' }, { rotation: 0, duration: 0.55, ease: 'back.out(2.2)', overwrite: true });
+  const shape = splash(parseFloat(getComputedStyle(claim).fontSize) * 0.42 * (0.85 + Math.random() * 0.3));
+  const turn = Math.random() * Math.PI * 2, at = landing;
+  words.forEach((w, i) => {
+    const c = sheets[i], r = w.getBoundingClientRect(), d = c.width / (r.width || 1), g = c.getContext('2d');
+    g.setTransform(d, 0, 0, d, (e.clientX - r.left) * d, (e.clientY - r.top) * d);
+    g.rotate(turn);
+    g.fillStyle = fill;
+    g.fill(shape);
+    // (the new picture laid over the words only once it is ready, so they
+    // never stand bare for a moment in between)
+    c.toBlob((blob) => {
+      if (!blob || at !== landing) return;
+      const url = URL.createObjectURL(blob), img = new Image();
+      img.src = url;
+      img.decode().catch(() => {}).then(() => {
+        if (at !== landing) return URL.revokeObjectURL(url);
+        URL.revokeObjectURL(w._paint);
+        w._paint = url;
+        w.style.backgroundImage = `url(${url})`;
+        claim.classList.add('is-painted');
+      });
+    });
+  });
+});
+// (the words laid out anew or in another language: a clean page again)
+addEventListener('resize', () => { if (sized) clearPaint(); });
+
+// the time in Salzburg, kept to the minute
+const clock = $('.foot-clock');
+const hhmm = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Europe/Vienna' });
+const tickClock = () => {
+  const [h, m] = hhmm.format(new Date()).split(':');
+  if (clock.dateTime === `${h}:${m}`) return;   // (the colon keeps blinking undisturbed)
+  clock.innerHTML = `${h}<i>:</i>${m}`;
+  clock.dateTime = `${h}:${m}`;
+};
+tickClock();
+setInterval(tickClock, 15000);
 if (!reduced) {
   const reveal = { trigger: foot, end: 'bottom bottom', scrub: true };
-  gsap.fromTo(['.foot-ask', '.foot-mail', '.foot-links li'], { y: 40, opacity: 0 }, { y: 0, opacity: 1, ease: 'none', stagger: 0.06, scrollTrigger: { ...reveal, start: 'top 85%', end: 'top 35%' } });
+  gsap.fromTo(['.foot-mail', '.foot-links li'], { y: 40, opacity: 0 }, { y: 0, opacity: 1, ease: 'none', stagger: 0.06, scrollTrigger: { ...reveal, start: 'top 85%', end: 'top 35%' } });
   gsap.fromTo('.foot-meta', { opacity: 0 }, { opacity: 1, ease: 'none', scrollTrigger: { ...reveal, start: 'top 60%', end: 'top 20%' } });
   gsap.fromTo('.foot-in', { yPercent: 105 }, { yPercent: 0, ease: 'none', stagger: 0.1, scrollTrigger: { ...reveal, start: 'top 40%' } });
-  gsap.fromTo('.foot-kicker', { opacity: 0 }, { opacity: 1, ease: 'none', scrollTrigger: { ...reveal, start: 'top 25%' } });
 }
 
 // layout ----------------------------------------------------------------------
@@ -1159,6 +1254,7 @@ langButtons.forEach((b) => b.addEventListener('click', () => setLang(b.dataset.l
 const coverAlts = () => projects.forEach((p) => { p.img.alt = `${p.title}, ${t('cover')}`; });
 coverAlts();
 onLang(() => {
+  if (sized) clearPaint();
   coverAlts();
   showSound(sound.isEnabled());
   $('.menu-label', menuBtn).textContent = t(menuOpen ? 'close' : 'menu');

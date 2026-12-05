@@ -10,10 +10,10 @@
 //   deep     the end of the way down, in the dark: a low tone that hardly moves
 //   gallery  the wooden room behind a window of the tower: only the wind, very faint
 
-let ctx = null, master = null, hall = null, cavern = null, enabled = false;
-// before the page: while the visitor chooses, the cave is heard, low, alone
+let ctx = null, master = null, hall = null, hallWet = null, cavern = null, enabled = false;
+// before the page: while the visitor chooses, silence, unless they rest on
+// "Enter with sound" (preview)
 let prelude = false;
-const PRELUDE_CAVE = 0.4;
 // for when the page is behind something (the index): the sound as if from the next room
 let muffle = null, duck = null, muffled = false;
 const rooms = {};
@@ -328,6 +328,7 @@ function ensure() {
   hall.buffer = impulse(4.2, 2.6);
   const wet = ctx.createGain(); wet.gain.value = 0.5;
   hall.connect(wet).connect(master);
+  hallWet = wet;
   // the cave answers longer and darker than the church
   cavern = ctx.createConvolver();
   cavern.buffer = impulse(7, 2.2, 0.9);
@@ -348,7 +349,7 @@ function mix(tau = 0.7) {
   const t = ctx.currentTime;
   for (const [name, r] of Object.entries(rooms)) {
     let target = enabled ? levels[name] : 0;
-    if (!enabled && prelude) target = name === 'cave' ? PRELUDE_CAVE * (preview ? 0.25 : 1) : name === 'chamber' && preview ? 1 : 0;
+    if (!enabled && prelude) target = name === 'chamber' && previewRoom ? 1 : 0;
     if (Math.abs(target - r.level) > 0.008 || (target === 0 && r.level !== 0)) {
       r.level = target;
       for (const g of [r.bus, ...r.wets.values()]) {
@@ -411,64 +412,81 @@ function openUp(t, D, from) {
   duck.gain.linearRampToValueAtTime(1, t + D);
 }
 
-// resting on "Enter with sound": the first room comes, dull, as if through the
-// wall, and the cave sinks under it; leaving it, the cave comes back
+// resting on "Enter with sound": the first room comes in, dull, as if through
+// the wall. Leaving it, the room stops sounding at once, but its echo goes on,
+// dull and a little fuller, and dies away in the silence after.
+let previewRoom = false, previewOff = 0;
 export function setPreview(on) {
   if (!prelude || preview === on) return;
   preview = on;
   if (!ctx) return;
   const t = ctx.currentTime;
-  muffle.frequency.cancelScheduledValues(t);
-  if (on) muffle.frequency.setTargetAtTime(MUFFLED, t, 0.12);
-  // (opened again only once the room has gone, so nothing of it is heard clear)
-  else muffle.frequency.setTargetAtTime(20000, t + 0.9, 0.5);
-  mix(on ? 0.9 : 0.45);
+  clearTimeout(previewOff);
+  master.gain.cancelScheduledValues(t);
+  master.gain.setValueAtTime(master.gain.value, t);
+  hallWet.gain.cancelScheduledValues(t);
+  if (on) {
+    muffle.frequency.cancelScheduledValues(t);
+    muffle.frequency.setValueAtTime(MUFFLED, t);
+    hallWet.gain.setTargetAtTime(0.5, t, 0.2);
+    previewRoom = true;
+    mix(0.28);
+    master.gain.setTargetAtTime(LEVEL * 0.8, t, 0.25);
+  } else {
+    previewRoom = false;
+    mix(0.12);
+    hallWet.gain.setTargetAtTime(0.9, t, 0.08);
+    // (and once the echo has gone, silence again, the echo at its usual level)
+    previewOff = setTimeout(() => {
+      if (preview || !prelude) return;
+      const t2 = ctx.currentTime;
+      master.gain.cancelScheduledValues(t2);
+      master.gain.setTargetAtTime(0, t2, 0.35);
+      hallWet.gain.setTargetAtTime(0.5, t2 + 1.2, 0.2);
+    }, 2600);
+  }
 }
 
-// the prelude: the cave, low, under the question before the page. The browser
-// may refuse any sound until the visitor has clicked, tapped or pressed a key
-// (most do, for a first visit); then it begins at the first of those (wake).
+// the prelude: silence under the question before the page. The browser may
+// refuse any sound until the visitor has clicked, tapped or pressed a key; it
+// is asked again at each of those (wake), so the preview can be heard
 export function startPrelude() {
   if (enabled || !ensure()) return;
   prelude = true;
   ctx.resume().catch(() => {});
   master.gain.cancelScheduledValues(ctx.currentTime);
-  master.gain.setTargetAtTime(LEVEL, ctx.currentTime, 0.8);
-  mix(1.2);
+  master.gain.setValueAtTime(0, ctx.currentTime);
+  mix(0.02);
 }
 export function wakePrelude() {
   if (prelude && ctx && ctx.state !== 'running') ctx.resume().catch(() => {});
 }
-export const preludeHeard = () => !!(prelude && ctx && ctx.state === 'running');
-// the answer. With sound: the cave sinks away slowly while the chamber high in
-// the tower comes up in its place, dull at first, as heard on the choice, then
-// opening slowly into the clear. In silence: everything slowly loses its voice.
+// the answer. With sound: the first room, at its full level, opening from dull
+// into the clear (from where the preview left it, or from silence). In
+// silence: nothing more is heard.
 export function endPrelude(withSound) {
   if (!ctx) { if (withSound) setEnabled(true); return; }
   const heard = preview;
   prelude = false;
   preview = false;
+  previewRoom = false;
+  clearTimeout(previewOff);
   const t = ctx.currentTime;
+  master.gain.cancelScheduledValues(t);
+  master.gain.setValueAtTime(master.gain.value, t);
+  hallWet.gain.cancelScheduledValues(t);
+  hallWet.gain.setTargetAtTime(0.5, t, 0.3);
   if (withSound) {
     enabled = true;
     ctx.resume().catch(() => {});
-    master.gain.cancelScheduledValues(t);
-    master.gain.setTargetAtTime(LEVEL, t, 0.3);
-    // (not heard on the choice: it closes first, briefly, so it opens the same way)
-    if (heard) openUp(t + 0.25, 3.2, MUFFLED);
-    else {
-      muffle.frequency.cancelScheduledValues(t);
-      muffle.frequency.setTargetAtTime(MUFFLED, t, 0.1);
-      openUp(t + 0.5, 3.2, MUFFLED);
-    }
-    mix(1.5);
+    master.gain.setTargetAtTime(LEVEL, t, heard ? 0.4 : 0.6);
+    if (!heard) { muffle.frequency.cancelScheduledValues(t); muffle.frequency.setValueAtTime(MUFFLED, t); }
+    openUp(t + 0.15, 2.6, MUFFLED);
+    mix(heard ? 0.5 : 0.02);
     return;
   }
-  master.gain.cancelScheduledValues(t);
-  master.gain.setValueAtTime(master.gain.value, t);
-  master.gain.linearRampToValueAtTime(0, t + 2.6);
-  // once it is silent, the rooms stop (unless the sound was turned on meanwhile)
-  setTimeout(() => { if (!enabled) mix(); }, 2800);
+  master.gain.setTargetAtTime(0, t, 0.2);
+  setTimeout(() => { if (!enabled) mix(); }, 1500);
 }
 
 export const isEnabled = () => enabled;

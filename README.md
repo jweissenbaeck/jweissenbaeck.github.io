@@ -69,7 +69,7 @@ Each project is one entry in the `.work-list` in `index.html`:
 
 | What | Source | License |
 |---|---|---|
-| Textures and 3D models (concrete, stone, rock, wood, boulders, rock face) | [Poly Haven](https://polyhaven.com/) | CC0 |
+| Textures and 3D models (concrete, stone, rock, wood, boulders) | [Poly Haven](https://polyhaven.com/) | CC0 |
 | IBM Plex Mono | IBM | SIL Open Font License 1.1 (`fonts/OFL.txt`) |
 | three.js, Lenis | | MIT |
 | GSAP, ScrollTrigger | GreenSock / Webflow | [Standard "No Charge" license](https://gsap.com/standard-license) |
