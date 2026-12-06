@@ -23,8 +23,15 @@
 
   --concrete: url(img/concrete-board.webp);
 
+  /* On a phone the browser's bar slides away as one scrolls, and the screen
+     grows. The stages are as tall as the grown screen (100vh), so no strip is
+     left open under them when it goes; what stands at their foot is lifted by
+     the height of the bar, so it is above it while it is there. */
+  --bar: 0px;
+
   color-scheme: dark;
 }
+@supports (height: 1svh) { :root { --bar: calc(100lvh - 100svh); } }
 
 *, *::before, *::after { box-sizing: border-box; }
 html {
@@ -285,12 +292,11 @@ html.i18n-wait [data-i18n], html.i18n-wait [data-i18n-html] { visibility: hidden
   height: 340vh;
   /* the last screen of the hero overlaps the work section, which waits behind the glass */
   margin-bottom: -100vh;
-  margin-bottom: -100svh;
   pointer-events: none;
 }
 .hero-stage {
   position: sticky; top: 0;
-  height: 100vh; height: 100svh;
+  height: 100vh;
   overflow: hidden;
 }
 .hero-canvas {
@@ -320,7 +326,7 @@ html.i18n-wait [data-i18n], html.i18n-wait [data-i18n-html] { visibility: hidden
 }
 .hero-role { margin-top: 18px; color: rgba(238,237,233,.9); }
 .hero-foot {
-  position: absolute; inset: auto var(--gut) var(--gut);
+  position: absolute; inset: auto var(--gut) calc(var(--gut) + var(--bar));
   display: flex; justify-content: space-between; align-items: end; gap: 24px;
   color: rgba(238,237,233,.9);
 }
@@ -361,7 +367,7 @@ html.i18n-wait [data-i18n], html.i18n-wait [data-i18n-html] { visibility: hidden
 }
 .work-stage {
   position: relative;
-  height: 100vh; height: 100svh;
+  height: 100vh;
 }
 .works-canvas {
   position: absolute; inset: 0; display: block; width: 100%; height: 100%;
@@ -471,7 +477,7 @@ html.i18n-wait [data-i18n], html.i18n-wait [data-i18n-html] { visibility: hidden
 
 /* the project whose window faces you */
 .work-now {
-  left: var(--gut); bottom: var(--gut);
+  left: var(--gut); bottom: calc(var(--gut) + var(--bar));
   width: min(30vw, 380px);
 }
 .now-title {
@@ -485,7 +491,7 @@ html.i18n-wait [data-i18n], html.i18n-wait [data-i18n-html] { visibility: hidden
 .now-meta { margin-top: 10px; color: rgba(14,14,13,.9); }
 .now-meta, .now-hint { font-size: var(--fs-meta); font-weight: 500; letter-spacing: .1em; text-transform: uppercase; }
 .now-hint {
-  right: var(--gut); bottom: var(--gut);
+  right: var(--gut); bottom: calc(var(--gut) + var(--bar));
   display: flex; align-items: center; gap: 10px;
   color: rgba(14,14,13,.9);
 }
@@ -553,7 +559,7 @@ html.i18n-wait [data-i18n], html.i18n-wait [data-i18n-html] { visibility: hidden
 }
 .about-stage {
   position: sticky; top: 0;
-  height: 100vh; height: 100svh;
+  height: 100vh;
   overflow: hidden;
 }
 .about-stage .scene { z-index: 0; }
@@ -984,6 +990,13 @@ i.mark {
   .hero { height: 280vh; }
 
   .work-head { flex-direction: column; align-items: flex-start; }
+  /* the way to all the projects: no pointer to find it with, so it stands out,
+     dark on the tower */
+  .work-index {
+    margin-top: 6px; padding: 13px 16px 12px; gap: 12px;
+    background: var(--ink); color: var(--paper);
+  }
+  .work-index b { color: rgba(238,237,233,.62); }
   .work-now { width: auto; right: var(--gut); }
   .now-hint { display: none; }
 
@@ -1019,8 +1032,14 @@ i.mark {
   .gate-actions { flex-direction: column; align-self: stretch; width: min(100%, 320px); margin-inline: auto; }
   .gate-actions button { justify-content: center; padding: 16px 20px; }
 
-  /* (the longest line, German or English, still fits the narrowest phone) */
-  .foot-claim { font-size: 10.2vw; }
+  /* the words fill the dark: a word to a line, as large as the longest word
+     ("COLOUR.", seven letters) allows across the screen, and no larger than
+     the height leaves room for (six lines, the address and the rest below) */
+  .foot-claim { font-size: min(calc((100vw - 2 * var(--gut)) / 3.9), calc((100svh - 330px) / 5.3)); }
+  .foot-in { white-space: normal; }
+  /* (each word a block of its own, so the paint, laid over its box, lands
+     where it was thrown on every line of it) */
+  .foot-in > span { display: inline-block; }
   .foot-mail { font-size: clamp(22px, 6.4vw, 34px); }
 }
 

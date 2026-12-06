@@ -87,7 +87,15 @@ const fragmentShader = `
 
     vec3 col = vec3(0.0);
     float T = 1.0;
+    // (each pixel starts its march a little further on than its neighbours, so
+    // the steps do not show as bands. On a phone, with fewer and longer steps,
+    // a start that changed every frame made the clouds shimmer: there it stays
+    // put, in a fine even pattern that the drawing at half size smooths away)
+    #ifdef STILL
+    float t = 0.4 + fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) * 0.9;
+    #else
     float t = 0.4 + hash(gl_FragCoord.xy + fract(uTime)) * 0.9;
+    #endif
     // where the ray passes the plane of the words: from there on it gathers
     // what lies behind them, afresh
     float tP = dir.z < -1e-4 ? (uTextZ - uCam.z) / dir.z : -1.0;
@@ -154,13 +162,22 @@ const wordsFragment = `
   precision highp float;
   ${common}
   uniform sampler2D uText, uFront, uBehind;
+  uniform vec2 uTexel;   // one pixel of the march
   varying vec2 vUv;
   void main() {
     vec3 dir = rayDir(vUv);
     vec3 bg = mix(sky(dir), MIST, uWhite);
     float fogK = 0.011 + uWhite * uWhite * 0.45;
+    #ifdef STILL
+    // (on a phone the march starts in a still pattern, see above: taken here
+    // a few of its pixels at once, so the pattern melts into the cloud)
+    vec2 o = uTexel * 0.75, q = vec2(o.x, -o.y);
+    vec4 front = 0.25 * (texture2D(uFront, vUv + o) + texture2D(uFront, vUv - o) + texture2D(uFront, vUv + q) + texture2D(uFront, vUv - q));
+    vec3 behind = 0.25 * (texture2D(uBehind, vUv + o) + texture2D(uBehind, vUv - o) + texture2D(uBehind, vUv + q) + texture2D(uBehind, vUv - q)).rgb;
+    #else
     vec4 front = texture2D(uFront, vUv);
     vec3 behind = texture2D(uBehind, vUv).rgb;
+    #endif
     float w = 0.0;
     float tP = dir.z < -1e-4 ? (uTextZ - uCam.z) / dir.z : -1.0;
     if (tP > 0.0 && uTextA > 0.0) {
@@ -187,12 +204,12 @@ const LINES = () => {
   const [a, b] = t('words');
   return [{ text: a, weight: 500, size: 1 }, { text: b, weight: 600, size: 2.1 }];
 };
-// on a tall screen the same words in four lines, so they fit its narrow view;
-// the last two larger, but never wider than the first two
+// on a tall screen the same words in three lines, so they fit its narrow view;
+// the last one larger, but never wider than the two above it
 const LINES_TALL = () => {
-  const [a, b, c, d] = t('wordsTall');
-  const big = Math.min(1.75, Math.max(a.length, b.length) / Math.max(c.length, d.length));
-  return [{ text: a, weight: 500, size: 1 }, { text: b, weight: 500, size: 1 }, { text: c, weight: 600, size: big }, { text: d, weight: 600, size: big }];
+  const [a, b, c] = t('wordsTall');
+  const big = Math.min(1.75, Math.max(1, Math.max(a.length, b.length) / c.length));
+  return [{ text: a, weight: 500, size: 1 }, { text: b, weight: 500, size: 1 }, { text: c, weight: 600, size: big }];
 };
 // how wide they stand on a tall screen, as a share of the wide line: the whole
 // of every line is seen as we fly over, in either language
@@ -262,7 +279,7 @@ export function createSky(canvas, { onReady } = {}) {
   };
   uniforms.uText.value.needsUpdate = true;
   const wordsDone = task(), cloudsDone = task(2), warmDone = task(2);
-  // the words for the shape of the screen: on a tall one in four lines and a
+  // the words for the shape of the screen: on a tall one in three lines and a
   // little smaller, so the whole of them is seen as we fly over
   let tallNow = null, langNow = null;
   const setWords = () => {
@@ -283,7 +300,7 @@ export function createSky(canvas, { onReady } = {}) {
   onLang(() => setWords());
   const mat = new THREE.RawShaderMaterial({
     uniforms, vertexShader, fragmentShader, glslVersion: THREE.GLSL3,
-    defines: { STEPS: small ? 44 : 72 },
+    defines: small ? { STEPS: 44, STILL: 1 } : { STEPS: 72 },
     depthTest: false, depthWrite: false,
   });
   const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat);
@@ -291,8 +308,9 @@ export function createSky(canvas, { onReady } = {}) {
   const scene = new THREE.Scene();
   scene.add(quad);
   const wordsMat = new THREE.ShaderMaterial({
-    uniforms: { ...uniforms, uFront: { value: target.textures[0] }, uBehind: { value: target.textures[1] } },
+    uniforms: { ...uniforms, uFront: { value: target.textures[0] }, uBehind: { value: target.textures[1] }, uTexel: { value: new THREE.Vector2(1, 1) } },
     vertexShader: wordsVertex, fragmentShader: wordsFragment,
+    defines: small ? { STILL: 1 } : {},
     depthTest: false, depthWrite: false,
   });
   const wordsQuad = new THREE.Mesh(quad.geometry, wordsMat);
@@ -364,6 +382,7 @@ export function createSky(canvas, { onReady } = {}) {
     // (the clouds a step smaller with the rest, when the machine cannot keep up)
     const res = RES * renderer.getPixelRatio() / BASE;
     target.setSize(Math.max(1, Math.round(w * res)), Math.max(1, Math.round(h * res)));
+    wordsMat.uniforms.uTexel.value.set(1 / target.width, 1 / target.height);
     uniforms.uAspect.value = w / h;
     uniforms.uTan.value = Math.tan(THREE.MathUtils.degToRad(w < h ? 36 : 28));
     // turned from wide to tall or back: the words are set anew

@@ -128,6 +128,7 @@ export function createCave(canvas, { onReady } = {}) {
     const hit = down.intersectObjects(stones, true)[0];
     // (the lowest point of the pelvis lies 0.01 above the figure's origin)
     if (hit) person.position.y = hit.point.y - 0.025;
+    placeSkills();
   }
   add('rocks', [...heap(-3.4, -2.6, 5, 0.85, [0.6, 0.5]), ...heap(2.9, -4.4, 4, 0.8, [-0.4, 0.6])], 0x7a7874);
   add('rocks2', [...heap(-1.2, -4.6, 4, 0.75, [0.2, 0.7]), ...heap(3.9, -0.6, 4, 0.7, [-0.7, 0.4]), ...heap(-3.9, 1.2, 3, 0.6, [0.6, -0.2])], 0x76746f);
@@ -203,7 +204,7 @@ export function createCave(canvas, { onReady } = {}) {
   skills.renderOrder = 1;
   skills.visible = false;
   scene.add(skills);
-  let skillsAspect = 0;
+  let skillsAspect = 0, skillsGap = 0.5, skillsTall = null;
   const skillsDone = track.add();
   const px = 130;
   const font = `500 ${px}px "Plex Mono", ui-monospace, monospace`;
@@ -212,7 +213,10 @@ export function createCave(canvas, { onReady } = {}) {
     const c = document.createElement('canvas');
     const ctx = c.getContext('2d');
     ctx.font = font;
-    const tracking = -0.03 * px, lead = 1.34 * px, gap = 0.8 * px;   // narrow: the figure sits across it
+    // the gap between the columns: narrow, the figure sits across it; on a tall
+    // screen, where the figure is small, wide enough for it to sit in
+    skillsTall = camera.aspect < 1;
+    const tracking = -0.03 * px, lead = 1.34 * px, gap = (skillsTall ? 2.6 : 0.8) * px;
     const lineW = (l) => [...l].reduce((a, ch) => a + ctx.measureText(ch).width, 0) + tracking * (l.length - 1);
     const colW = COLUMNS.map((col) => Math.max(...col.items.map((it, k) => lineW(t(it).toUpperCase()) + col.indent[k] * px)));
     const asc = ctx.measureText('H').actualBoundingBoxAscent;
@@ -242,6 +246,7 @@ export function createCave(canvas, { onReady } = {}) {
     skillsMat.map = tex;
     skillsMat.needsUpdate = true;
     skillsAspect = c.height / c.width;
+    skillsGap = (mid + gap / 2) / c.width;
     skills.visible = true;
     placeSkills();
   };
@@ -342,21 +347,44 @@ export function createCave(canvas, { onReady } = {}) {
   // progress when the section's end reaches the bottom of the screen)
   const READ = 0.7, SKILLS_DIST = 6.2;
   const probe = new THREE.PerspectiveCamera();
-  const pv = new THREE.Vector3(), lv = new THREE.Vector3(), up = new THREE.Vector3();
+  const pv = new THREE.Vector3(), lv = new THREE.Vector3(), up = new THREE.Vector3(), side = new THREE.Vector3(), hv = new THREE.Vector3();
   function placeSkills() {
     if (!skillsAspect) return;
+    // (turned from wide to tall or back: the columns are set anew)
+    if (skillsTall !== null && skillsTall !== camera.aspect < 1) { drawSkills(); return; }
     eyeAt(READ, 0, 0, pv, lv);
     probe.position.copy(pv);
     probe.lookAt(lv);
     const hgt = 2 * SKILLS_DIST * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2);
     const wid = hgt * camera.aspect;
-    const w = Math.min(wid * 0.92, (hgt * 0.4) / skillsAspect);
-    skills.scale.set(w, w * skillsAspect, 1);
-    // straight ahead, a little above the middle: the figure's head sits in the letters
-    // (on a tall screen higher up, in the dark above the figure, clear of the words below)
     up.set(0, 1, 0).applyQuaternion(probe.quaternion);
-    skills.position.copy(pv).addScaledVector(lv.sub(pv).normalize(), SKILLS_DIST).addScaledVector(up, hgt * (camera.aspect < 1 ? 0.19 : 0.035));
+    side.set(1, 0, 0).applyQuaternion(probe.quaternion);
+    skills.position.copy(pv).addScaledVector(lv.sub(pv).normalize(), SKILLS_DIST);
     skills.quaternion.copy(probe.quaternion);
+    if (!skillsTall) {
+      // straight ahead, a little above the middle: the figure's head sits in the letters
+      // (a touch to the right, clear of the propped arm, as far as the screen allows)
+      const w = Math.min(wid * 0.92, (hgt * 0.4) / skillsAspect);
+      skills.scale.set(w, w * skillsAspect, 1);
+      skills.position.addScaledVector(up, hgt * 0.035).addScaledVector(side, Math.min(wid * 0.025, (wid * 0.96 - w) / 2));
+      return;
+    }
+    // On a tall screen the figure is small and low: the columns are set round
+    // it, its head and shoulders in the gap between them, among their last lines.
+    // (where its head is, seen from the eye then)
+    probe.fov = camera.fov; probe.aspect = camera.aspect;
+    probe.updateProjectionMatrix();
+    probe.updateMatrixWorld();
+    hv.copy(person.position).y += 0.72;
+    hv.project(probe);
+    // (the gap a touch to the right of the head: the propped arm stands out there)
+    const hx = hv.x * wid / 2 + wid * 0.03, hy = hv.y * hgt / 2;
+    // as wide as the screen allows with the gap over the figure (each side of
+    // the block kept inside it)
+    const g = skillsGap - 0.5, half = wid * 0.47;
+    const w = Math.min((half - hx) / (0.5 - g), (half + hx) / (0.5 + g), (hgt * 0.4) / skillsAspect);
+    skills.scale.set(w, w * skillsAspect, 1);
+    skills.position.addScaledVector(side, hx - (skillsGap - 0.5) * w).addScaledVector(up, hy + w * skillsAspect * 0.22);
   }
   const L = loop(renderer, scene, camera, canvas, {
     onResize(w, h) {

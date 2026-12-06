@@ -30,10 +30,10 @@ const STRINGS = {
     'project.soon': 'A few words about this project will follow here soon.',
     'walk.scroll': 'Scroll to walk', 'walk.swipe': 'Swipe to walk', 'esc.leave': 'Esc to leave',
     'cursor.view': 'View', 'cursor.open': 'Open', 'cursor.close': 'Close', 'cursor.write': 'Write',
-    'foot.contact': 'Contact', 'claim.1': 'Some colours', 'claim.2': 'are only found', 'claim.3': 'in the dark.',
+    'foot.contact': 'Contact', 'claim.1': 'Let’s paint', 'claim.2': 'the dark', 'claim.3': 'in colour.',
     'foot.write': 'Write to me', imprint: 'Imprint', privacy: 'Privacy', 'foot.time': 'Salzburg',
     words: ['Everything has a surface.', 'I design it.'],
-    wordsTall: ['Everything', 'has a surface.', 'I design', 'it.'],
+    wordsTall: ['Everything', 'has a surface.', 'I design it.'],
   },
   de: {
     skip: 'Zu den Arbeiten',
@@ -60,10 +60,10 @@ const STRINGS = {
     'project.soon': 'Ein paar Worte zu diesem Projekt folgen hier bald.',
     'walk.scroll': 'Scrollen zum Gehen', 'walk.swipe': 'Wischen zum Gehen', 'esc.leave': 'Esc zum Verlassen',
     'cursor.view': 'Ansehen', 'cursor.open': 'Öffnen', 'cursor.close': 'Schließen', 'cursor.write': 'Schreiben',
-    'foot.contact': 'Kontakt', 'claim.1': 'Manche Farben', 'claim.2': 'findet man nur', 'claim.3': 'im Dunkeln.',
+    'foot.contact': 'Kontakt', 'claim.1': 'Malen wir', 'claim.2': 'das Dunkel', 'claim.3': 'bunt.',
     'foot.write': 'Schreib mir', imprint: 'Impressum', privacy: 'Datenschutz', 'foot.time': 'Salzburg',
     words: ['Alles hat eine Oberfläche.', 'Ich gestalte sie.'],
-    wordsTall: ['Alles hat', 'eine Oberfläche.', 'Ich gestalte', 'sie.'],
+    wordsTall: ['Alles hat', 'eine Oberfläche.', 'Ich gestalte sie.'],
   },
 };
 
