@@ -364,26 +364,25 @@ export function createCave(canvas, { onReady } = {}) {
 
   // On a tall screen the figure is small, and the list drawn into the room
   // would be small and soft there. So on a tall screen the words are set as
-  // type over the picture instead, round the figure: two columns from the
-  // edges of the screen, the right one half a line lower, the lowest lines
-  // beside the figure. They are set where its head is seen when the about is
-  // read in full, and go with it as the eye moves, each a little more or less
-  // than the next, as if some stood nearer than others.
-  // [word, side, height from the head (in screen heights), indent (em), how much it goes with the figure]
+  // type over the picture instead, in two columns: the moving pictures on
+  // the right, against the right edge; the design on the left, against the
+  // left edge, half a line lower; in each the lines evenly apart, the last
+  // of them beside the figure. They are set where its head is seen when the
+  // about is read in full, and go with it as the eye moves.
   // (beside the head on the right only a short word: the propped arm is there)
+  const STEP = 0.115, TOP = -0.35;   // in screen heights, from the head
   const WORDS = [
-    ['skill.0', -1, -0.35, 0, 0.8], ['skill.1', -1, -0.235, 1.1, 1.05], ['skill.2', -1, -0.12, 0.3, 0.9], ['skill.3', -1, 0.05, 0.5, 1.1],
-    ['skill.4', 1, -0.29, 0.7, 1.0], ['skill.5', 1, -0.175, 0, 0.85], ['skill.7', 1, -0.06, 0.9, 1.1], ['skill.6', 1, 0.015, 0, 0.95],
-  ];
+    ['skill.0', -1], ['skill.1', -1], ['skill.2', -1], ['skill.3', -1],
+    ['skill.4', 1], ['skill.5', 1], ['skill.7', 1], ['skill.6', 1],
+  ].map(([key, sideOf], i) => [key, sideOf, TOP + STEP * ((i % 4) + (sideOf < 0 ? 0.5 : 0))]);
   const wordsEl = document.createElement('div');
   wordsEl.className = 'cave-words';
   wordsEl.setAttribute('aria-hidden', 'true');
-  const wordEls = WORDS.map(([, sideOf, dy, indent], i) => {
+  const wordEls = WORDS.map(([, sideOf, dy]) => {
     const el = document.createElement('span');
-    el.style[sideOf < 0 ? 'left' : 'right'] = `calc(var(--gut) + ${indent}em)`;
+    el.style[sideOf < 0 ? 'left' : 'right'] = 'var(--gut)';
     // lit from above: full at the top, sinking into the dark towards the floor
-    el.style.opacity = (1 - 0.45 * (dy + 0.35) / 0.4).toFixed(2);
-    el.dataset.i = i;
+    el.style.opacity = (1 - 0.45 * (dy - TOP) / (STEP * 3.5)).toFixed(2);
     wordsEl.append(el);
     return el;
   });
@@ -423,8 +422,8 @@ export function createCave(canvas, { onReady } = {}) {
     if (o === '0.000') return;
     headOn(camera, headNow);
     const dx = headNow.x - headRead.x, dy = headNow.y - headRead.y, h = canvas.clientHeight;
-    WORDS.forEach(([, , at, , k], i) => {
-      const css = `translate3d(${(dx * k).toFixed(1)}px, ${(headRead.y + at * h + dy * k).toFixed(1)}px, 0) translateY(-50%)`;
+    WORDS.forEach(([, , at], i) => {
+      const css = `translate3d(${(dx * 0.9).toFixed(1)}px, ${(headRead.y + at * h + dy * 0.9).toFixed(1)}px, 0) translateY(-50%)`;
       if (css !== wordsCss[i]) { wordsCss[i] = css; wordEls[i].style.transform = css; }
     });
   }
