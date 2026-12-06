@@ -372,7 +372,7 @@ export function createCave(canvas, { onReady } = {}) {
   // [word, side, height from the head (in screen heights), indent (em), how much it goes with the figure]
   // (beside the head on the right only a short word: the propped arm is there)
   const WORDS = [
-    ['skill.0', -1, -0.35, 0, 0.8], ['skill.1', -1, -0.235, 1.1, 1.05], ['skill.2', -1, -0.12, 0.3, 0.9], ['skill.3', -1, 0.05, 1.6, 1.1],
+    ['skill.0', -1, -0.35, 0, 0.8], ['skill.1', -1, -0.235, 1.1, 1.05], ['skill.2', -1, -0.12, 0.3, 0.9], ['skill.3', -1, 0.05, 0.5, 1.1],
     ['skill.4', 1, -0.29, 0.7, 1.0], ['skill.5', 1, -0.175, 0, 0.85], ['skill.7', 1, -0.06, 0.9, 1.1], ['skill.6', 1, 0.015, 0, 0.95],
   ];
   const wordsEl = document.createElement('div');

@@ -51,6 +51,17 @@ python -m http.server
 
 To lint: `npm install`, then `npm run lint`.
 
+## Publishing a change
+
+The CSS and the scripts in `js/` are loaded with a version, `?v=…`. Browsers keep those files for a while. Without a new version, a phone can mix the new page with old scripts.
+
+So with every change to `style.css` or `js/`, raise the version everywhere it appears:
+
+- `index.html`: the stylesheet link, the import map and the `main.js` script
+- `legal.html` and `404.html`: the stylesheet link
+
+A search and replace of the old version does it.
+
 ## Adding a project
 
 Each project is one entry in the `.work-list` in `index.html`:

@@ -1529,7 +1529,8 @@ if (!reduced) {
   const reveal = { trigger: foot, end: 'bottom bottom', scrub: true };
   gsap.fromTo(['.foot-mail', '.foot-links li'], { y: 40, opacity: 0 }, { y: 0, opacity: 1, ease: 'none', stagger: 0.06, scrollTrigger: { ...reveal, start: 'top 85%', end: 'top 35%' } });
   gsap.fromTo('.foot-meta', { opacity: 0 }, { opacity: 1, ease: 'none', scrollTrigger: { ...reveal, start: 'top 60%', end: 'top 20%' } });
-  gsap.fromTo('.foot-in', { yPercent: 105 }, { yPercent: 0, ease: 'none', stagger: 0.1, scrollTrigger: { ...reveal, start: 'top 40%' } });
+  // (all the lines at once)
+  gsap.fromTo('.foot-in', { yPercent: 105 }, { yPercent: 0, ease: 'none', scrollTrigger: { ...reveal, start: 'top 40%' } });
 }
 
 // layout ----------------------------------------------------------------------

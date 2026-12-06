@@ -54,9 +54,11 @@
 </script>
 <link rel="preload" href="fonts/plex-mono-400.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/plex-mono-500.woff2" as="font" type="font/woff2" crossorigin>
-<script type="importmap">{ "imports": { "three": "./lib/three.module.min.js" } }</script>
+<!-- (?v=: the version of the code, raised with every change to it, so a
+     browser that kept the last one fetches all of the new one, never half) -->
+<script type="importmap">{ "imports": { "three": "./lib/three.module.min.js", "./js/cave.js": "./js/cave.js?v=2026120601", "./js/gallery.js": "./js/gallery.js?v=2026120601", "./js/hero.js": "./js/hero.js?v=2026120601", "./js/i18n.js": "./js/i18n.js?v=2026120601", "./js/kit.js": "./js/kit.js?v=2026120601", "./js/sky.js": "./js/sky.js?v=2026120601", "./js/sound.js": "./js/sound.js?v=2026120601", "./js/works.js": "./js/works.js?v=2026120601" } }</script>
 <link rel="modulepreload" href="lib/three.module.min.js">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=2026120601">
 <script>
 document.documentElement.classList.add('js', 'is-loading');
 // (the page will be German: its words wait for i18n.js, instead of showing in English first)
@@ -65,7 +67,7 @@ try { if (localStorage.getItem('jw-lang') === 'de') document.documentElement.cla
 <script src="lib/gsap.min.js" defer></script>
 <script src="lib/ScrollTrigger.min.js" defer></script>
 <script src="lib/lenis.min.js" defer></script>
-<script type="module" src="js/main.js"></script>
+<script type="module" src="js/main.js?v=2026120601"></script>
 </head>
 <body>
 

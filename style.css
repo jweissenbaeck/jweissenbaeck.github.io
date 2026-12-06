@@ -568,7 +568,7 @@ html.i18n-wait [data-i18n], html.i18n-wait [data-i18n-html] { visibility: hidden
 .cave-words[hidden] { display: none; }
 .cave-words span {
   position: absolute; top: 0;
-  font-size: clamp(17px, 4.7vw, 24px); font-weight: 500; line-height: 1; letter-spacing: -.03em;
+  font-size: clamp(20px, 5.6vw, 28px); font-weight: 500; line-height: 1; letter-spacing: -.03em;
   text-transform: uppercase; white-space: nowrap;
   color: var(--paper);
   text-shadow: 0 1px 14px rgba(0,0,0,.55);
@@ -1006,7 +1006,7 @@ i.mark {
      drawn round on the tower */
   .work-index {
     margin-top: 6px; padding: 13px 16px 12px; gap: 12px;
-    border: 1px solid currentColor;
+    border: 1px solid currentColor; background: none;
   }
   .work-now { width: auto; right: var(--gut); }
   .now-hint { display: none; }
