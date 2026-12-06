@@ -5,7 +5,7 @@
 // The words in the clouds are laid in at full resolution, so they stay sharp:
 // the clouds are marched in two parts, what lies in front of the words and
 // what lies behind them, and a second, cheap pass puts the words between.
-import { THREE, url, task, smooth } from './kit.js';
+import { THREE, url, task, smooth, scalable } from './kit.js';
 import { t, getLang, onLang } from './i18n.js';
 
 const vertexShader = `
@@ -94,8 +94,25 @@ const fragmentShader = `
     vec3 front = vec3(0.0);
     float Tf = 0.0;
     bool met = false;
-    for (int i = 0; i < STEPS; i++) {
-      if (T < 0.03 || t > 220.0) break;
+    // the clouds lie between y = -10 and y = 11, and there is nothing outside
+    // that layer. A ray from outside it skips the empty air up to it, landing
+    // on the very step it would have reached step by step (each step 3% longer
+    // than the last, and half a unit), and it stops once through: the same
+    // picture, without the work of marching through nothing
+    float tIn = 0.0, tOut = 1e9;
+    if (abs(dir.y) > 1e-5) {
+      float ta = (-10.0 - uCam.y) / dir.y, tb = (11.0 - uCam.y) / dir.y;
+      tIn = max(0.0, min(ta, tb));
+      tOut = max(ta, tb);
+    } else if (uCam.y < -10.0 || uCam.y > 11.0) tOut = -1.0;
+    int i0 = 0;
+    if (tIn > t) {
+      const float C = 0.5 / 0.03;
+      i0 = int(ceil(log((tIn + C) / (t + C)) / log(1.03)));
+      t = (t + C) * pow(1.03, float(i0)) - C;
+    }
+    for (int i = i0; i < STEPS; i++) {
+      if (T < 0.03 || t > 220.0 || t > tOut) break;
       if (!met && t >= tP && tP > 0.0) { front = col; Tf = T; col = vec3(0.0); T = 1.0; met = true; }
       vec3 p = uCam + dir * t;
       float dt = 0.5 + t * 0.03;
@@ -228,6 +245,7 @@ export function createSky(canvas, { onReady } = {}) {
   // cost), they look the same. The words are drawn at the screen's own.
   const RES = small ? 0.45 : 0.55;
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  const BASE = renderer.getPixelRatio();
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   const target = new THREE.WebGLRenderTarget(1, 1, { count: 2, depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter });
 
@@ -282,7 +300,20 @@ export function createSky(canvas, { onReady } = {}) {
   const wordsScene = new THREE.Scene();
   wordsScene.add(wordsQuad);
   const camera = new THREE.Camera();
+  // while the sky is seen only through the window, only that part of the
+  // screen is drawn (css pixels from the top left; null: all of it)
+  let clip = null;
   const draw = () => {
+    if (clip) {
+      const H = canvas.clientHeight, y = H - clip.y - clip.h, r = target.width / (canvas.clientWidth || 1);
+      target.scissor.set(Math.floor(clip.x * r), Math.floor(y * r), Math.ceil(clip.w * r) + 2, Math.ceil(clip.h * r) + 2);
+      target.scissorTest = true;
+      renderer.setScissor(clip.x, y, clip.w, clip.h);
+      renderer.setScissorTest(true);
+    } else {
+      target.scissorTest = false;
+      renderer.setScissorTest(false);
+    }
     renderer.setRenderTarget(target);
     renderer.render(scene, camera);
     renderer.setRenderTarget(null);
@@ -330,7 +361,9 @@ export function createSky(canvas, { onReady } = {}) {
     const w = canvas.clientWidth, h = canvas.clientHeight;
     if (!w || !h) return;
     renderer.setSize(w, h, false);
-    target.setSize(Math.max(1, Math.round(w * RES)), Math.max(1, Math.round(h * RES)));
+    // (the clouds a step smaller with the rest, when the machine cannot keep up)
+    const res = RES * renderer.getPixelRatio() / BASE;
+    target.setSize(Math.max(1, Math.round(w * res)), Math.max(1, Math.round(h * res)));
     uniforms.uAspect.value = w / h;
     uniforms.uTan.value = Math.tan(THREE.MathUtils.degToRad(w < h ? 36 : 28));
     // turned from wide to tall or back: the words are set anew
@@ -340,6 +373,9 @@ export function createSky(canvas, { onReady } = {}) {
   resize();
 
   let running = false, raf = 0, last = performance.now();
+  // (drawn a step smaller when the machine cannot keep up: kit.js)
+  const scale = scalable(renderer, renderer.getPixelRatio(), resize, { steps: 3, cheap: true });
+  scale.running = () => running;
   function frame(now) {
     raf = requestAnimationFrame(frame);
     uniforms.uTime.value += Math.min(0.05, (now - last) / 1000);
@@ -379,6 +415,7 @@ export function createSky(canvas, { onReady } = {}) {
     setProgress(p) { state.p = p; },
     setLower(l) { state.l = l; },
     setDark(d) { uniforms.uDark.value = d; },
+    setClip(r) { clip = r; },
     get white() { return uniforms.uWhite.value; },
     setPointer(x, y) { state.mx = x; state.my = y; },
   };

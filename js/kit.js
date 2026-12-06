@@ -33,6 +33,89 @@ export function makeRenderer(canvas, { exposure = 1 } = {}) {
   return renderer;
 }
 
+// Smooth on any machine. Each scene measures, as the page finishes loading, how
+// long the graphics card takes to draw it, and is drawn as large as fits its
+// share of a frame (a little softer otherwise, which in the haze and the dark
+// is hardly seen). A new size for a scene with smoothed edges takes the card a
+// long moment (its buffers are made anew), a stall in the scroll, so those
+// keep that size. The sky has no such buffers: while the page is in use, the
+// time between frames is watched, and when the page cannot keep up the sky
+// goes a step smaller, with time to spare a step larger again (but never back
+// to a size that proved too much).
+const SCALE = [1, 0.85, 0.72, 0.6];
+const watched = new Set();
+export function scalable(renderer, base, resize, { steps = SCALE.length, cheap = false } = {}) {
+  const s = {
+    // (worst: the largest size, as a step, that proved too much; -1 none yet)
+    level: 0, worst: -1, running: () => false,
+    setLevel(n) {
+      s.level = n;
+      renderer.setPixelRatio(base * SCALE[n]);
+      resize();
+    },
+    canDown: () => s.level < steps - 1,
+    canUp: () => s.level > 0 && s.level - 1 > s.worst,
+    // the largest size that draws within its share of a frame (ms)
+    fit(ms, budget) {
+      let n = 0;
+      while (n < steps - 1 && ms * SCALE[n] ** 2 > budget) n++;
+      s.worst = n - 1;
+      if (n !== s.level) s.setLevel(n);
+    },
+  };
+  if (cheap) watched.add(s);
+  return s;
+}
+// how long the card takes to draw a scene once, in ms: drawn twice and eight
+// times, the clock stopped only when the card is done; the difference leaves
+// out what waiting for the card costs in itself
+let awake = false;
+export function costOf(renderer, scene, camera) {
+  const gl = renderer.getContext(), px = new Uint8Array(4);
+  const time = (n) => {
+    const t0 = performance.now();
+    for (let i = 0; i < n; i++) renderer.render(scene, camera);
+    gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+    return performance.now() - t0;
+  };
+  // (first a short while of drawing, so that the card is awake: idle, it runs
+  // slow, and would seem slower than it is)
+  const t0 = performance.now(), wake = awake ? 30 : 150;
+  awake = true;
+  while (performance.now() - t0 < wake) time(2);
+  return Math.max(0, (time(8) - time(2)) / 6);
+}
+let watching = false;
+export function watchFrames() {
+  if (watching) return;
+  watching = true;
+  const ds = [];
+  let last = 0, rest = 0, calm = 0;
+  const tick = (t) => {
+    requestAnimationFrame(tick);
+    const d = last ? t - last : 16;
+    last = t;
+    // (a hidden tab or a pause tells nothing)
+    if (document.hidden || d > 250) { ds.length = 0; return; }
+    ds.push(d);
+    if (ds.length > 48) ds.shift();
+    if (t < rest || ds.length < 48) return;
+    const med = [...ds].sort((a, b) => a - b)[24];
+    const live = [...watched].filter((s) => s.running());
+    let moved = false;
+    if (med > 19) {
+      // slower than about 52 frames a second: a step down
+      for (const s of live) if (s.canDown()) { s.worst = Math.max(s.worst, s.level); s.setLevel(s.level + 1); moved = true; }
+      calm = t;
+    } else if (med < 11) {
+      // well over 90: after a while, a step up
+      if (t - calm > 4000) { for (const s of live) if (s.canUp()) { s.setLevel(s.level - 1); moved = true; } calm = t; }
+    } else calm = t;
+    if (moved) { rest = t + 1200; ds.length = 0; }
+  };
+  requestAnimationFrame(tick);
+}
+
 // Everything the page waits for before it lets the visitor in: every file, every
 // scene being built and warmed. The loader shows done / total, so its bar tells
 // the truth. A task is settled once, however often its callback is called.
@@ -229,6 +312,9 @@ export function loop(renderer, scene, camera, canvas, { update, onResize } = {})
     onResize && onResize(w, h);
     camera.updateProjectionMatrix();
   }
+  // only a band of the canvas may be seen (the rest lies under something):
+  // css pixels from its top, [from, to]; null for all of it
+  let band = null;
   function frame(now) {
     raf = requestAnimationFrame(frame);
     const dt = Math.min(0.05, (now - last) / 1000);
@@ -236,12 +322,23 @@ export function loop(renderer, scene, camera, canvas, { update, onResize } = {})
     state.sx += (state.mx - state.sx) * 0.04;
     state.sy += (state.my - state.sy) * 0.04;
     update && update(state, t, dt);
+    if (band) {
+      const h = canvas.clientHeight, from = Math.max(0, band[0]), to = Math.min(h, band[1]);
+      if (to <= from) return;
+      renderer.setScissor(0, h - to, canvas.clientWidth, to - from);
+      renderer.setScissorTest(true);
+    } else renderer.setScissorTest(false);
     renderer.render(scene, camera);
   }
   addEventListener('resize', resize);
   resize();
+  // (drawn a step smaller when the machine cannot keep up)
+  const scale = scalable(renderer, renderer.getPixelRatio(), resize);
+  scale.running = () => running;
   return {
     state,
+    // drawn as large as fits this share of a frame (ms)
+    calibrate(budget) { scale.fit(costOf(renderer, scene, camera), budget); },
     resize,
     // the first picture also compiles every material in the scene, seen or not,
     // so nothing has to be compiled later, in the middle of a scroll
@@ -250,5 +347,6 @@ export function loop(renderer, scene, camera, canvas, { update, onResize } = {})
     stop() { running = false; cancelAnimationFrame(raf); },
     setProgress(p) { state.p = p; },
     setPointer(x, y) { state.mx = x; state.my = y; },
+    setBand(b) { band = b; },
   };
 }

@@ -4,7 +4,7 @@
 // the long wall, where the pictures of that work hang in gilt frames, each in
 // a bay between two pilasters, and walks along them. All of it is real
 // geometry; the textures are scanned (Poly Haven, CC0).
-import { THREE, url, motes, dotSprite, warmUp, clamp, smooth, rect, fbm } from './kit.js';
+import { THREE, url, motes, dotSprite, warmUp, clamp, smooth, rect, fbm, scalable, costOf } from './kit.js';
 import { mergeGeometries } from '../lib/BufferGeometryUtils.js';
 import { RoomEnvironment } from '../lib/RoomEnvironment.js';
 
@@ -123,14 +123,15 @@ function chain(length, link = 0.04) {
   return out;
 }
 
-// a chandelier of forged iron, gothic: a turned shaft ending below in a point,
+// a chandelier of forged iron, gothic: a turned shaft ending below in a knob,
 // six arms curling out from it and up to their candles, each with a scroll
 // under it, a crown of small points round the shaft above; hung on a chain
 function chandelier(drop) {
   const iron = [], wax = [], wicks = [];
   const ARMS = 6, R = 0.42, TOP = 0.12;
   const V = (x, y) => new V3(x, y, 0);
-  const shaft = new THREE.LatheGeometry([[0, -0.38], [0.01, -0.32], [0.026, -0.24], [0.04, -0.17], [0.028, -0.13], [0.05, -0.07],
+  // (below it ends in a small round knob, no point)
+  const shaft = new THREE.LatheGeometry([[0, -0.162], [0.016, -0.158], [0.028, -0.148], [0.033, -0.136], [0.028, -0.124], [0.05, -0.07],
     [0.072, -0.025], [0.072, 0.012], [0.042, 0.035], [0.022, 0.08], [0.017, 0.27], [0.034, 0.3], [0.034, 0.32], [0.017, 0.35], [0.015, 0.52], [0, 0.52]]
     .map(([r, y]) => new V2(r, y)), 18);
   iron.push(grain(shaft, 0.4));
@@ -199,7 +200,7 @@ function flameTexture() {
   return t;
 }
 
-// old gilding: the gold rubbed through in patches to the red clay under it,
+// old gilding: the gold rubbed through in patches to the wood under it,
 // dulled and darkened with grime, finely scratched. One picture for its colour,
 // one for how rough and how metallic each spot is (green and blue, as three.js
 // reads them); mirrored where it repeats, so no seam shows
@@ -210,12 +211,16 @@ function agedGilt(size = 256) {
     for (let x = 0; x < size; x++) {
       const u = x / size, v = y / size, i = (y * size + x) * 4;
       const big = fbm(u * 5, v * 5, 1.3), fine = fbm(u * 22, v * 22, 7.1), streak = fbm(u * 2.5, v * 34, 3.7);
-      const worn = smooth(0.12, 0.3, big + fine * 0.4);
+      // (rubbed through in wide patches, down to the wood)
+      const worn = smooth(0.03, 0.2, big + fine * 0.4);
       const grime = smooth(0.05, 0.35, fbm(u * 9, v * 9, 9.2) + streak * 0.3);
       const k = 0.78 + fine * 0.5;
-      // gold, the clay where it is worn through, the dirt over both
+      // the wood under it: brown, its grain running along the moulding
+      // (u runs along it, v across)
+      const wg = 0.72 + 0.5 * (0.5 + fbm(u * 1.6, v * 70, 5.3)) + 0.18 * fbm(u * 6, v * 180, 2.2);
+      // gold, the wood where it is worn through, the dirt over both
       let r = 152 * k, g = 126 * k, b = 82 * k;
-      r += (92 - r) * worn; g += (64 - g) * worn; b += (46 - b) * worn;
+      r += (88 * wg - r) * worn; g += (58 * wg - g) * worn; b += (36 * wg - b) * worn;
       r += (46 - r) * grime * 0.7; g += (38 - g) * grime * 0.7; b += (28 - b) * grime * 0.7;
       col.set([r, g, b, 255], i);
       const metal = (1 - worn) * (1 - grime * 0.75);
@@ -390,9 +395,12 @@ export function createGallery(canvas) {
     mesh(lustre.iron, ironMat, g, false);
     mesh(lustre.wax, waxMat, g, false);
     for (const w of lustre.wicks) flame(g, w, 1.25);
+    // (the light hangs in the room itself, not on the wheel: a wheel that is not
+    // needed is hidden, and a hidden light would change how many lights there
+    // are, which makes the card build every material anew, a long stall. An
+    // unneeded light is only turned down)
     const light = new THREE.PointLight(0xffaa5c, 0, 10, 2);
-    light.position.y = 0.2;
-    g.add(light);
+    room.add(light);
     return { g, light };
   });
 
@@ -415,20 +423,33 @@ export function createGallery(canvas) {
   let hung = [];          // the slots in use, left to right
   let span = [0, 0];      // where the visitor can walk
   const m4 = new THREE.Matrix4();
+  // how large a picture hangs in its place
+  const sizeOf = (k, map) => {
+    const ia = map && map.image ? map.image.width / map.image.height : 0.8;
+    let h = SIZES[k], w = h * ia;
+    if (w > 2.1) { w = 2.1; h = w / ia; }
+    return [w, h];
+  };
+  // the frames, cut once for each size and kept: cutting one takes a moment,
+  // and the same sizes come round again
+  const frames = new Map();
+  const frameOf = (w, h) => {
+    const key = `${w.toFixed(3)}:${h.toFixed(3)}`;
+    if (!frames.has(key)) frames.set(key, frameParts(w, h));
+    return frames.get(key);
+  };
   function hang(maps) {
     const n = Math.min(SLOTS, maps.length);
     hung = [];
     let x = 0;
     for (let k = 0; k < SLOTS; k++) {
       const s = slots[k];
-      for (const c of [...s.g.children]) { s.g.remove(c); c.geometry?.dispose(); if (c.userData.own) c.material.dispose(); }
+      for (const c of [...s.g.children]) { s.g.remove(c); if (c.userData.own) { c.geometry.dispose(); c.material.dispose(); } }
       s.used = k < n;
       if (!s.used) continue;
       const map = maps[k];
-      const ia = map && map.image ? map.image.width / map.image.height : 0.8;
-      let h = SIZES[k], w = h * ia;
-      if (w > 2.1) { w = 2.1; h = w / ia; }
-      const f = frameParts(w, h);
+      const [w, h] = sizeOf(k, map);
+      const f = frameOf(w, h);
       const fw = w + 2 * f.border;
       const cx = k === 0 ? 0 : x + fw / 2;
       x = cx + fw / 2 + GAP;
@@ -467,6 +488,7 @@ export function createGallery(canvas) {
     lamps.forEach((l, k) => {
       l.g.visible = k < at.length;
       l.g.position.set(k < at.length ? at[k] : -100, RING_Y, 1.45);
+      l.light.position.set(l.g.position.x, RING_Y + 0.2, 1.45);
     });
     renderer.shadowMap.needsUpdate = true;
   }
@@ -549,6 +571,9 @@ export function createGallery(canvas) {
   }
 
   let running = false, raf = 0;
+  // (drawn a step smaller when the machine cannot keep up: kit.js)
+  const scale = scalable(renderer, renderer.getPixelRatio(), resize);
+  scale.running = () => running;
   function frame() {
     raf = requestAnimationFrame(frame);
     place();
@@ -574,10 +599,30 @@ export function createGallery(canvas) {
 
   return {
     ready,
+    // drawn as large as fits this share of a frame (ms), measured at the size
+    // of the screen it will fill
+    calibrate(budget) {
+      renderer.setSize(innerWidth, innerHeight, false);
+      camera.aspect = innerWidth / innerHeight;
+      camera.updateProjectionMatrix();
+      scale.fit(costOf(renderer, scene, camera), budget);
+    },
     // hang the pictures of one work (the first is the one in the window)
+    // ready the pictures of a work before it is entered, in quiet moments one
+    // at a time: loaded, sent to the graphics card, their frames cut
+    async prepare(srcs) {
+      const list = await Promise.all(srcs.slice(0, SLOTS).map(picture));
+      for (const [k, map] of list.entries()) {
+        if (!map) continue;
+        await new Promise((res) => (window.requestIdleCallback ? requestIdleCallback(res, { timeout: 1500 }) : setTimeout(res, 50)));
+        renderer.initTexture(map);
+        frameOf(...sizeOf(k, map));
+      }
+    },
     async open(srcs) {
       const list = await Promise.all(srcs.slice(0, SLOTS).map(picture));
       hang(list);
+      for (const map of list) if (map) renderer.initTexture(map);
       st.x = st.sx = span[0];
       st.v = 0;
       resize();

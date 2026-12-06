@@ -79,7 +79,9 @@ try { if (localStorage.getItem('jw-lang') === 'de') document.documentElement.cla
   </div>
 </div>
 
-<div class="cursor" aria-hidden="true"><span class="cursor-box"></span><span class="cursor-label"></span>
+<div class="cursor" aria-hidden="true"><span class="cursor-box"></span><span class="cursor-label"></span></div>
+<!-- (the pail beside it, not in it: the cursor is drawn in difference, the pail in its own colours) -->
+<div class="cursor cursor-pail" aria-hidden="true">
   <svg class="cursor-bucket" viewBox="0 0 28 28"><g><path class="cb-handle" d="M6.2 11.4C6.2 3.6 21.8 3.6 21.8 11.4"/><path class="cb-pail" d="M4.4 11 7.4 24.1Q7.6 25 8.6 25H19.4Q20.4 25 20.6 24.1L23.6 11Z"/><ellipse class="cb-pail" cx="14" cy="11" rx="9.6" ry="2.7"/><ellipse class="cb-paint" cx="14" cy="11" rx="8" ry="1.8"/><path class="cb-paint" d="M15.4 12.4V17.4a1.45 1.45 0 0 0 2.9 0V12.2Z"/></g></svg></div>
 
 <div class="sky" aria-hidden="true"><canvas></canvas></div>
@@ -219,8 +221,7 @@ try { if (localStorage.getItem('jw-lang') === 'de') document.documentElement.cla
 <!-- all projects, round a turning drum -->
 <div class="archive" role="dialog" aria-modal="true" aria-labelledby="archive-title" hidden data-lenis-prevent>
   <div class="archive-head">
-    <h2 class="archive-title" id="archive-title"><span data-scramble data-i18n="projects.all">All projects</span></h2>
-    <span class="archive-count"></span>
+    <h2 class="sr" id="archive-title" data-i18n="projects.all">All projects</h2>
     <div class="archive-year">
       <button class="year-btn" type="button" aria-haspopup="true" aria-expanded="false"><span class="sr" data-i18n="year">Year: </span><span class="year-now"></span><i aria-hidden="true"></i></button>
       <div class="year-menu" role="menu" aria-label="Filter by year" hidden></div>
@@ -242,11 +243,29 @@ try { if (localStorage.getItem('jw-lang') === 'de') document.documentElement.cla
   <div class="archive-body">
     <div class="archive-drum"><ol class="archive-list"></ol></div>
     <div class="archive-view" aria-hidden="true">
-      <div class="archive-pic"><img alt=""><img alt=""></div>
+      <div class="archive-pic" data-cursor="View" data-i18n-cursor="cursor.view"><img alt=""><img alt=""></div>
       <p class="archive-info"><span class="ai-title"></span><span class="ai-cat"></span><span class="ai-year"></span></p>
     </div>
   </div>
-  <p class="archive-foot" aria-hidden="true"><span class="af-turn" data-i18n="turn.scroll">Scroll to turn</span><span class="af-pos"><b class="af-now">1</b> / <span class="af-all">20</span></span><span class="af-esc" data-i18n="esc.close">Esc to close</span></p>
+  <p class="archive-foot" aria-hidden="true"><span class="af-turn" data-i18n="turn.scroll">Scroll to turn</span><span class="af-pos"><b class="af-now">1</b> / <span class="af-all">20</span></span></p>
+  <!-- one project, opened from the index: its picture comes to the middle, the
+       index dims behind it, its words and its other pictures below, scrolled -->
+  <div class="ad" role="dialog" aria-modal="true" aria-labelledby="ad-title" hidden>
+    <div class="ad-shade" aria-hidden="true"></div>
+    <div class="ad-scroll">
+      <article class="ad-inner">
+        <div class="ad-pic"><img alt=""></div>
+        <div class="ad-body">
+          <p class="ad-meta"><span class="ad-cat"></span><span class="ad-year"></span></p>
+          <h3 class="ad-title" id="ad-title"></h3>
+          <div class="ad-text"></div>
+          <a class="ad-link" href="#" target="_blank" rel="noopener" hidden><span data-i18n="room.view">View project</span><i class="mark" aria-hidden="true"></i></a>
+          <div class="ad-more"></div>
+        </div>
+      </article>
+    </div>
+    <button class="archive-close ad-close" type="button"><span data-i18n="close">Close</span><i aria-hidden="true"></i></button>
+  </div>
 </div>
 
 <!-- behind a window of the tower: a wooden room, the pictures of one work
@@ -264,7 +283,7 @@ try { if (localStorage.getItem('jw-lang') === 'de') document.documentElement.cla
       <span class="sound-bars" aria-hidden="true"><i></i><i></i><i></i></span>
       <span class="sound-label">Sound off</span>
     </button>
-    <button class="room-close" type="button"><span data-scramble data-i18n="room.back">Back to the tower</span><i aria-hidden="true"></i></button>
+    <button class="room-close" type="button"><span data-scramble data-i18n="room.back">Back</span><i aria-hidden="true"></i></button>
   </div>
   <div class="room-foot">
     <span class="room-hint" aria-hidden="true" data-i18n="walk.scroll">Scroll to walk</span>
@@ -282,7 +301,7 @@ try { if (localStorage.getItem('jw-lang') === 'de') document.documentElement.cla
   <div class="foot-inner">
     <h2 class="sr" data-i18n="foot.contact">Contact</h2>
     <p class="foot-claim">
-      <span class="foot-line"><span class="foot-in"><span data-i18n="claim.1">Some things</span></span></span>
+      <span class="foot-line"><span class="foot-in"><span data-i18n="claim.1">Some colours</span></span></span>
       <span class="foot-line"><span class="foot-in"><span data-i18n="claim.2">are only found</span></span></span>
       <span class="foot-line"><span class="foot-in"><span data-i18n="claim.3">in the dark.</span></span></span>
     </p>

@@ -113,7 +113,11 @@ body::after {
   color: var(--paper);
   opacity: 0;
   transition: opacity .3s;
+  /* (in difference: dark over the white of the cloud and the lit windows) */
+  mix-blend-mode: difference;
 }
+/* (the pail keeps its own colours) */
+.cursor-pail { z-index: 61; mix-blend-mode: normal; }
 .cursor.is-on { opacity: 1; }
 /* plain and light, no edge */
 .cursor-box {
@@ -359,7 +363,6 @@ html.i18n-wait [data-i18n], html.i18n-wait [data-i18n-html] { visibility: hidden
   position: relative;
   height: 100vh; height: 100svh;
 }
-.work-head, .work-now, .now-hint, .work-hit { filter: opacity(var(--fade, 1)); }
 .works-canvas {
   position: absolute; inset: 0; display: block; width: 100%; height: 100%;
   /* the foot of the tower stands in the mist */
@@ -370,7 +373,7 @@ html.i18n-wait [data-i18n], html.i18n-wait [data-i18n-html] { visibility: hidden
 .earth {
   position: fixed; left: 0; right: 0; top: 0; z-index: 5;
   height: 165vh; height: 165svh;
-  transform: translate3d(0, var(--ey, 101vh), 0);
+  transform: translate3d(0, 101vh, 0);
   pointer-events: none;
   visibility: hidden;
   -webkit-mask: linear-gradient(#000 0 0) top / 100% calc(100% - 18vh) no-repeat, url(img/cave-ceiling.svg) bottom / 100% 18vh no-repeat;
@@ -382,6 +385,13 @@ html.i18n-wait [data-i18n], html.i18n-wait [data-i18n-html] { visibility: hidden
   position: absolute; left: 0; right: 0; bottom: -70vh;
   will-change: transform;
 }
+/* (each layer above the last reaches only a little under the broken top edge of
+   the next, which only ever slides further up over it: below that it would be
+   hidden, and drawn in vain under every layer that follows. Their shading keeps
+   the length it had when they reached all the way down) */
+.stratum--0 { bottom: calc(165vh - 48vh); bottom: calc(165svh - 48vh); }
+.stratum--1 { bottom: calc(165vh - 86vh); bottom: calc(165svh - 86vh); }
+.stratum--2 { bottom: calc(165vh - 122vh); bottom: calc(165svh - 122vh); }
 /* under the ceiling: the dark of the cave, so nothing of the world above shows
    through the breaks in the rock; it thins out into the cave below */
 .work-stage.is-under { background: var(--ink); }
@@ -390,25 +400,25 @@ html.i18n-wait [data-i18n], html.i18n-wait [data-i18n-html] { visibility: hidden
   position: fixed; left: 0; right: 0; top: calc(165vh - 18vh); top: calc(165svh - 18vh); z-index: 5;
   height: 50vh;
   background: linear-gradient(to bottom, var(--ink) 0, var(--ink) 36%, rgba(14,14,13,.86) 48%, rgba(14,14,13,.55) 63%, rgba(14,14,13,.22) 80%, rgba(14,14,13,0));
-  transform: translate3d(0, var(--ey, 101vh), 0);
+  transform: translate3d(0, 101vh, 0);
   pointer-events: none;
   visibility: hidden;
 }
 .stratum--0 {
   top: 0;
-  background: linear-gradient(to bottom, rgba(255,255,255,.06), rgba(0,0,0,.12)), url(tex/cavefloor_diff.jpg) 0 0 / 520px, #9a9892;
+  background: linear-gradient(to bottom, rgba(255,255,255,.06), rgba(0,0,0,.12)) 0 0 / 100% 235vh no-repeat, url(tex/cavefloor_diff.jpg) 0 0 / 520px, #9a9892;
   background-blend-mode: normal, multiply, normal;
   -webkit-mask: url(img/earth-surface.svg) top / 100% 12vh no-repeat, linear-gradient(#000 0 0) 0 11.9vh / 100% 100% no-repeat;
   mask: url(img/earth-surface.svg) top / 100% 12vh no-repeat, linear-gradient(#000 0 0) 0 11.9vh / 100% 100% no-repeat;
 }
 .stratum--1 {
   top: 34vh;
-  background: linear-gradient(to bottom, rgba(0,0,0,.28), rgba(0,0,0,.05) 18%, rgba(0,0,0,.2)), url(tex/rock_diff.jpg) 0 0 / 760px, #8a8883;
+  background: linear-gradient(to bottom, rgba(0,0,0,.28), rgba(0,0,0,.05) 18%, rgba(0,0,0,.2)) 0 0 / 100% 201vh no-repeat, url(tex/rock_diff.jpg) 0 0 / 760px, #8a8883;
   background-blend-mode: normal, multiply, normal;
 }
 .stratum--2 {
   top: 72vh;
-  background: linear-gradient(to bottom, rgba(0,0,0,.35), rgba(0,0,0,.12) 18%, rgba(0,0,0,.3)), url(tex/cavefloor_diff.jpg) 40px 0 / 340px, #6c6a65;
+  background: linear-gradient(to bottom, rgba(0,0,0,.35), rgba(0,0,0,.12) 18%, rgba(0,0,0,.3)) 0 0 / 100% 163vh no-repeat, url(tex/cavefloor_diff.jpg) 40px 0 / 340px, #6c6a65;
   background-blend-mode: normal, multiply, normal;
 }
 .stratum--3 {
@@ -420,7 +430,9 @@ html.i18n-wait [data-i18n], html.i18n-wait [data-i18n-html] { visibility: hidden
 .stratum--2 { -webkit-mask: url(img/stratum-2.svg) top / 100% 10vh no-repeat, linear-gradient(#000 0 0) 0 9.9vh / 100% 100% no-repeat; mask: url(img/stratum-2.svg) top / 100% 10vh no-repeat, linear-gradient(#000 0 0) 0 9.9vh / 100% 100% no-repeat; }
 .stratum--3 { -webkit-mask: url(img/stratum-3.svg) top / 100% 10vh no-repeat, linear-gradient(#000 0 0) 0 9.9vh / 100% 100% no-repeat; mask: url(img/stratum-3.svg) top / 100% 10vh no-repeat, linear-gradient(#000 0 0) 0 9.9vh / 100% 100% no-repeat; }
 .earth-depth {
-  position: absolute; left: var(--gut); top: calc(50vh + var(--dy, 0px));
+  position: absolute; left: var(--gut); top: 50vh;
+  /* (moved, not laid out anew: a change of its top would repaint the whole earth) */
+  will-change: transform;
   font-size: var(--fs-meta); font-weight: 500; letter-spacing: .1em; text-transform: uppercase;
   color: rgba(238,237,233,.7);
 }
@@ -659,10 +671,12 @@ i.mark {
   overflow: hidden;
 }
 .archive[hidden] { display: none; }
-/* the head takes the place of the menu it covers, at the same height */
+/* the head takes the place of the menu it covers, at the same height, its words
+   set like the menu's: the year and the disciplines on the left, the sound and
+   the close on the right */
 .archive-head {
   position: relative;
-  display: flex; align-items: center; flex-wrap: wrap; gap: 10px clamp(18px, 3vw, 40px);
+  display: flex; align-items: center; flex-wrap: wrap; gap: 10px clamp(16px, 2.6vw, 40px);
   padding: calc(var(--gut) * .7) var(--gut) 14px;
 }
 .archive-head::after {
@@ -670,13 +684,10 @@ i.mark {
   background: rgba(238,237,233,.14);
   transform-origin: left; transform: scaleX(var(--rule, 1));
 }
-.archive-title, .archive-count, .year-btn, .year-menu button, .archive-sound {
+.year-btn, .year-menu button, .archive-sound {
   padding: 6px 0;
-  font-size: var(--fs-meta); font-weight: 500; letter-spacing: .1em; text-transform: uppercase; line-height: 1.2;
+  font-size: var(--fs-meta); font-weight: 500; letter-spacing: .1em; text-transform: uppercase; line-height: 1.5;
 }
-.archive-title { font-weight: 600; }
-/* how many there are, all told: on the same line as the title, close to it */
-.archive-count { margin-left: calc(clamp(18px, 3vw, 40px) * -1 + .9em); color: rgba(238,237,233,.62); }
 /* the year: a word with a chevron that lets down a list of years */
 .archive-year { position: relative; z-index: 4; }
 .year-btn { display: inline-flex; align-items: center; gap: 10px; color: var(--paper); }
@@ -706,13 +717,13 @@ i.mark {
   -webkit-mask: url(img/lancet.svg) center / contain no-repeat; mask: url(img/lancet.svg) center / contain no-repeat;
 }
 /* the sound can be switched here too: the menu that has it lies under the index */
-.archive-sound { color: rgba(238,237,233,.62); transition: color .3s; }
+.archive-sound { margin-left: auto; color: rgba(238,237,233,.62); transition: color .3s; }
 .archive-sound:hover, .archive-sound[aria-pressed="true"] { color: var(--paper); }
 /* the filters and the close are words, not boxes; the chosen one is underlined */
-.archive-filter { display: flex; gap: clamp(14px, 2vw, 28px); flex-wrap: wrap; margin-left: auto; }
+.archive-filter { display: flex; gap: clamp(16px, 2.6vw, 40px); flex-wrap: wrap; }
 .archive-filter button, .archive-close {
   position: relative; padding: 6px 0;
-  font-size: var(--fs-meta); font-weight: 500; letter-spacing: .1em; text-transform: uppercase;
+  font-size: var(--fs-meta); font-weight: 500; letter-spacing: .1em; text-transform: uppercase; line-height: 1.5;
   color: rgba(238,237,233,.62);
   transition: color .3s;
 }
@@ -767,6 +778,8 @@ i.mark {
 }
 /* white where a project has no picture yet */
 .archive-pic { position: relative; aspect-ratio: 4 / 5; overflow: hidden; background: var(--paper); }
+/* (the picture opens its project, as its name does) */
+.archive-view .archive-pic { pointer-events: auto; cursor: pointer; }
 .archive-pic img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .archive-pic img:not([src]) { visibility: hidden; }
 .archive-info {
@@ -777,15 +790,61 @@ i.mark {
 .ai-title { width: 100%; color: var(--paper); }
 .ai-cat, .ai-year { color: rgba(238,237,233,.62); }
 .archive-foot {
-  /* how to turn it, which of how many is on the line, how to leave */
-  display: grid; grid-template-columns: 1fr auto 1fr; align-items: baseline; gap: 24px;
+  /* how to turn it; which of how many is on the line */
+  display: flex; justify-content: space-between; align-items: baseline; gap: 24px;
   padding: 14px var(--gut) calc(var(--gut) * .7);
   font-size: var(--fs-meta); font-weight: 500; letter-spacing: .1em; text-transform: uppercase;
   color: rgba(238,237,233,.62);
 }
-.af-esc { justify-self: end; }
 .af-pos { font-variant-numeric: tabular-nums; color: rgba(238,237,233,.62); }
 .af-now { font-weight: 500; color: var(--paper); }
+
+/* one project, opened from the index: over it, the index dimmed behind; its
+   picture in the middle of the screen at first, its words below it */
+.ad { position: absolute; inset: 0; z-index: 10; }
+.ad[hidden] { display: none; }
+.ad-shade { position: absolute; inset: 0; background: rgba(5,5,5,.86); opacity: 0; }
+.ad-scroll {
+  position: absolute; inset: 0; overflow-y: auto; overscroll-behavior: contain;
+  scrollbar-width: thin; scrollbar-color: rgba(238,237,233,.25) transparent;
+}
+.ad-inner {
+  /* the picture: as large as the screen allows, 4 by 5 as in the index; its
+     middle at the middle of the screen */
+  --pw: min(84vw, 560px, 58vh);
+  width: min(100% - 2 * var(--gut), 640px); margin: 0 auto;
+  padding: calc((100vh - var(--pw) * 1.25) / 2) 0 clamp(60px, 12vh, 140px);
+}
+.ad-pic {
+  position: relative; width: var(--pw); aspect-ratio: 4 / 5; margin: 0 auto;
+  overflow: hidden; background: var(--paper);
+  transform-origin: 0 0;
+}
+.ad-pic img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.ad-pic img:not([src]) { visibility: hidden; }
+.ad-body { margin-top: clamp(28px, 5vh, 52px); }
+.ad-meta {
+  display: flex; gap: 16px; justify-content: space-between;
+  font-size: var(--fs-meta); font-weight: 500; letter-spacing: .1em; text-transform: uppercase;
+  color: rgba(238,237,233,.62);
+}
+.ad-title {
+  margin-top: 14px;
+  font-size: var(--fs-title); font-weight: 500; line-height: .95; letter-spacing: -.05em; text-transform: uppercase;
+}
+.ad-text { margin-top: clamp(20px, 3vh, 32px); font-size: var(--fs-body); line-height: 1.7; color: rgba(238,237,233,.82); }
+.ad-text p + p { margin-top: 1em; }
+.ad-link {
+  display: inline-flex; align-items: center; gap: 10px; margin-top: 28px; padding: 6px 0;
+  font-size: var(--fs-meta); font-weight: 500; letter-spacing: .1em; text-transform: uppercase;
+  text-decoration: none; border-bottom: 1px solid currentColor;
+}
+.ad-link[hidden] { display: none; }
+.ad-more { display: grid; gap: clamp(16px, 2.4vh, 28px); margin-top: clamp(36px, 6vh, 64px); }
+.ad-more:empty { display: none; }
+.ad-more img { display: block; width: 100%; height: auto; background: #111; }
+/* the way out, where the index has its own */
+.ad .ad-close { position: absolute; z-index: 2; top: calc(var(--gut) * .7); right: var(--gut); margin: 0; }
 
 /* the room behind a window: the scene fills the screen, the words lie over it
    at its edges, in the dark that gathers there ------------------------------ */
@@ -928,13 +987,12 @@ i.mark {
   .work-now { width: auto; right: var(--gut); }
   .now-hint { display: none; }
 
-  /* the head of the index in two rows: the title, the sound and the close; then
-     the year and the disciplines, which slide sideways if they need the room */
+  /* the head of the index in two rows: the year, the sound and the close; then
+     the disciplines, which slide sideways if they need the room */
   .archive-head { row-gap: 4px; }
   .archive-head::before { content: ''; order: 5; flex-basis: 100%; height: 0; }
-  .archive-sound { order: 3; margin-left: auto; }
+  .archive-sound { order: 3; }
   .archive-close { order: 4; }
-  .archive-year { order: 6; }
   /* the room: the way back and the sound above, the name of the work under them */
   .room-head { top: calc(var(--gut) * .7 + 52px); max-width: none; right: var(--gut); }
   .room-pos i { width: 56px; margin-left: 10px; }
@@ -987,7 +1045,7 @@ i.mark {
     translate: -50% -50%;
   }
   /* there is no key to press */
-  .af-esc, .room-esc { visibility: hidden; }
+  .room-esc { visibility: hidden; }
 }
 
 @media (prefers-reduced-motion: reduce) {

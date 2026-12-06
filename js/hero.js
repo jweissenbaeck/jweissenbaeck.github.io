@@ -1,6 +1,6 @@
 // Hero scene: a lancet window cut into a board-formed concrete wall.
 // Sunlight falls through the tracery, the camera walks towards the glass on scroll.
-import { THREE, url, dotSprite, rect, smooth } from './kit.js';
+import { THREE, url, dotSprite, rect, smooth, scalable, costOf } from './kit.js';
 
 const V2 = THREE.Vector2;
 
@@ -403,8 +403,34 @@ export function createHero(canvas, { onReady } = {}) {
 
   resize();
   window.addEventListener('resize', resize);
+  // (drawn a step smaller when the machine cannot keep up: kit.js)
+  const scale = scalable(renderer, renderer.getPixelRatio(), resize);
+  scale.running = () => running;
+
+  // where on the screen the glass is (css pixels, with a margin), so the sky
+  // behind needs drawing only there; null once the eye is at it or through
+  const glassBox = new THREE.Box3().setFromObject(glass), corner = new THREE.Vector3();
+  function openingRect() {
+    if (!vw || !vh) return null;
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (let i = 0; i < 8; i++) {
+      const { min, max } = glassBox;
+      corner.set(i & 1 ? max.x : min.x, i & 2 ? max.y : min.y, i & 4 ? max.z : min.z).project(camera);
+      if (corner.z < -1 || corner.z > 1) return null;
+      x0 = Math.min(x0, corner.x); x1 = Math.max(x1, corner.x);
+      y0 = Math.min(y0, corner.y); y1 = Math.max(y1, corner.y);
+    }
+    const pad = 0.06 * vw;
+    const l = Math.max(0, (x0 + 1) / 2 * vw - pad), r = Math.min(vw, (x1 + 1) / 2 * vw + pad);
+    const t = Math.max(0, (1 - y1) / 2 * vh - pad), b = Math.min(vh, (1 - y0) / 2 * vh + pad);
+    if (r <= l || b <= t) return null;
+    return { x: l, y: t, w: r - l, h: b - t };
+  }
 
   return {
+    // drawn as large as fits this share of a frame (ms), measured at the start
+    calibrate(budget) { place(); scale.fit(costOf(renderer, scene, camera), budget); },
+    openingRect,
     setProgress(p) { state.p = p; },
     setPointer(x, y) { state.mx = x; state.my = y; },
     start() {

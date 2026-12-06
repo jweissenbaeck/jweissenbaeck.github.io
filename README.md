@@ -57,10 +57,15 @@ Each project is one entry in the `.work-list` in `index.html`:
 
 - `data-selected` puts the project on the tower.
 - The `img` is its cover. It is the picture in the window and the first painting in its room.
-- More pictures for the room go into `data-pictures`, separated by spaces, up to six:
+- More pictures for the room go into `data-pictures`, separated by spaces, up to six. They are also shown under the text when the project is opened from "All projects".
+- The text shown when the project is opened from "All projects" goes into `data-text`, with the German version in `data-text-de`. Separate paragraphs with an empty line. Without a text, a short "will follow soon" line is shown.
+- The `href` becomes a "View project" link under the text. With `href="#"` there is no link.
 
 ```html
-<li><a class="win" href="https://…" data-selected data-pictures="img/lumina-2.jpg img/lumina-3.jpg">
+<li><a class="win" href="https://…" data-selected data-pictures="img/lumina-2.jpg img/lumina-3.jpg"
+  data-text="Lumina is …
+
+The second paragraph …" data-text-de="Lumina ist …">
   <img src="img/lumina.jpg" alt="Lumina, project cover"><h3>Lumina</h3><p><span>UI / UX Design</span><span>2026</span></p>
 </a></li>
 ```

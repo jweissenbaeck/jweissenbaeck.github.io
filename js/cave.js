@@ -119,7 +119,16 @@ export function createCave(canvas, { onReady } = {}) {
     { x: 4.0, y: FLOOR - 0.42, z: -3.8, s: 1.25, ry: -0.7 },
   ], 0x6a6864);
   // one boulder stands in the light, the rest keep to the walls
-  add('boulder', [{ x: 0.35, y: FLOOR - 0.22, z: -2.15, s: 0.62, ry: 2.4 }], 0x8a8884, (list) => list.forEach(inFront));
+  add('boulder', [{ x: 0.35, y: FLOOR - 0.22, z: -2.15, s: 0.62, ry: 2.4 }], 0x8a8884, (list) => { list.forEach(inFront); seat(list); });
+  // the figure set down on that stone: the seat of it just touching the top
+  // of the stone under it, as much as flesh gives
+  function seat(stones) {
+    const down = new THREE.Raycaster(new THREE.Vector3(person.position.x, 5, person.position.z), new THREE.Vector3(0, -1, 0));
+    scene.updateMatrixWorld(true);
+    const hit = down.intersectObjects(stones, true)[0];
+    // (the lowest point of the pelvis lies 0.01 above the figure's origin)
+    if (hit) person.position.y = hit.point.y - 0.025;
+  }
   add('rocks', [...heap(-3.4, -2.6, 5, 0.85, [0.6, 0.5]), ...heap(2.9, -4.4, 4, 0.8, [-0.4, 0.6])], 0x7a7874);
   add('rocks2', [...heap(-1.2, -4.6, 4, 0.75, [0.2, 0.7]), ...heap(3.9, -0.6, 4, 0.7, [-0.7, 0.4]), ...heap(-3.9, 1.2, 3, 0.6, [0.6, -0.2])], 0x76746f);
 
@@ -272,25 +281,39 @@ export function createCave(canvas, { onReady } = {}) {
   hips.position.set(0, 0.11, 0.06);
   // pelvis into the waist
   hips.add(trunk([[0, -0.1], [0.09, -0.095], [0.14, -0.06], [0.155, 0], [0.14, 0.07], [0.115, 0.14], [0.104, 0.19], [0, 0.2]], 1.18, 0.86));
-  // the trunk, bent a little forward, the head lifted towards the light
-  const chest = part(hips, { at: [0, 0.17, -0.01], rx: 0.26 });
+  // the trunk, bent forward, leaning a little onto the propped hand; the head
+  // lifted towards the light
+  const chest = part(hips, { at: [0, 0.17, -0.01], rx: 0.44, ry: -0.05, rz: 0.1 });
   // ribs, chest and the round of the shoulders
   chest.add(trunk([[0, -0.02], [0.105, 0], [0.125, 0.06], [0.15, 0.14], [0.158, 0.22], [0.148, 0.28], [0.12, 0.33], [0.065, 0.36], [0, 0.37]], 1.32, 0.76));
   const neck = part(chest, { len: 0.1, r: 0.044, at: [0, 0.34, 0], rx: -0.12, up: true });
-  const head = part(neck, { at: [0, 0.08, 0], rx: -0.18, ry: -0.14 });
+  const head = part(neck, { at: [0, 0.08, 0], rx: -0.3, ry: -0.14, rz: -0.07 });
   const skull = new THREE.Mesh(new THREE.SphereGeometry(0.104, 28, 20), skin);
   skull.scale.set(0.9, 1.16, 1.0);
   skull.position.set(0, 0.1, 0.01);
   head.add(skull);
-  // arms down and forward, the hands resting on the knees
+  // Sitting as one sits on a rock about as high as a chair: on its edge, the
+  // feet on the ground out in front, leaning forward; the right forearm laid
+  // on the thigh, the left hand propped on the stone beside the hip.
+  // (A limb hangs along -y from its joint; a negative rx swings it forward,
+  // a positive rz swings it out towards +x.)
+  const pose = {
+    [1]: { thigh: { rx: -1.27, rz: 0.1 }, shin: { rx: 0.92 }, foot: { rx: -1.12, rz: 0.1 },
+      upper: { rx: -0.3, rz: -0.06 }, fore: { rx: -0.95, rz: -0.2 }, hand: { rx: 0.4 } },
+    [-1]: { thigh: { rx: -1.2, rz: -0.12 }, shin: { rx: 0.72 }, foot: { rx: -1.05, rz: -0.12 },
+      upper: { rx: 0.39, rz: -0.43 }, fore: { rx: -1.36, rz: 0.21 }, hand: { rx: -0.6 } },
+  };
+  const SHIN = 0.47;
+  // turned a little out of our line of sight, so the way they sit shows
+  const TURN = 0.3;
   for (const side of [-1, 1]) {
-    const upper = part(chest, { len: 0.27, r: 0.046, at: [side * 0.21, 0.29, 0], rx: -0.8, rz: side * 0.12, ball: 0.056 });
-    const fore = part(upper, { len: 0.25, r: 0.04, at: [0, -0.27, 0], rx: -0.95, rz: -side * 0.08, ball: 0.046 });
-    part(fore, { len: 0.1, r: 0.036, at: [0, -0.25, 0], rx: -0.15, ball: 0.036 });
-    // legs: thighs forward along the stone, shins down, feet on the ground
-    const thigh = part(hips, { len: 0.42, r: 0.075, at: [side * 0.1, 0, 0], rx: -1.5, ry: side * 0.1, ball: 0.072 });
-    const shin = part(thigh, { len: 0.42, r: 0.055, at: [0, -0.42, 0], rx: 1.55, ball: 0.062 });
-    part(shin, { len: 0.2, r: 0.045, at: [0, -0.42, 0], rx: -1.4, ball: 0.046 });
+    const q = pose[side];
+    const upper = part(chest, { len: 0.27, r: 0.046, at: [side * 0.21, 0.29, 0], ...q.upper, ball: 0.056 });
+    const fore = part(upper, { len: 0.25, r: 0.04, at: [0, -0.27, 0], ...q.fore, ball: 0.046 });
+    part(fore, { len: 0.1, r: 0.036, at: [0, -0.25, 0], ...q.hand, ball: 0.036 });
+    const thigh = part(hips, { len: 0.42, r: 0.075, at: [side * 0.1, 0, 0], ...q.thigh, ball: 0.072 });
+    const shin = part(thigh, { len: SHIN, r: 0.055, at: [0, -0.42, 0], ...q.shin, ball: 0.062 });
+    part(shin, { len: 0.2, r: 0.045, at: [0, -SHIN, 0], ...q.foot, ball: 0.046 });
   }
   hips.traverse((o) => {
     if (!o.isMesh) return;
@@ -299,7 +322,9 @@ export function createCave(canvas, { onReady } = {}) {
   });
   const person = new THREE.Group();
   person.add(hips);
-  person.position.copy(new THREE.Vector3(0.36, FLOOR - 0.22 + 0.86, -2.2));   // in the middle of the stone
+  // on the far edge of the stone, so the legs come down clear of it
+  // (its height is taken from the stone itself, once that is there: seat)
+  person.position.copy(new THREE.Vector3(0.232, FLOOR - 0.22 + 0.86, -2.316));
   scene.add(person);
   person.userData = { spine: chest, head, rest: [chest.quaternion.clone(), head.quaternion.clone()] };
   const breath = new THREE.Quaternion(), bx = new THREE.Vector3(1, 0, 0), by = new THREE.Vector3(0, 1, 0);
@@ -341,8 +366,8 @@ export function createCave(canvas, { onReady } = {}) {
     },
     update(s, t) {
       dust.material.uniforms.uTime.value = t;
-      // facing away from us, into the cave
-      person.rotation.y = Math.atan2(look.x - camera.position.x, look.z - camera.position.z);
+      // facing away from us, into the cave, a little turned aside
+      person.rotation.y = Math.atan2(look.x - camera.position.x, look.z - camera.position.z) + TURN;
       const u = person.userData;
       // breathing, and now and then a slow turn of the head
       u.spine.quaternion.copy(u.rest[0]).multiply(breath.setFromAxisAngle(bx, Math.sin(t * 1.3) * 0.012));

@@ -1,11 +1,11 @@
 import { createHero } from './hero.js';
-import { loading, task, clamp, smooth as smoothstep } from './kit.js';
+import { loading, task, clamp, smooth as smoothstep, watchFrames } from './kit.js';
 import { createSky } from './sky.js';
 import { createWorks } from './works.js';
 import { createCave } from './cave.js';
 import { createGallery } from './gallery.js';
 import * as sound from './sound.js';
-import { t, cat, apply as applyLang, setLang, onLang } from './i18n.js';
+import { t, cat, apply as applyLang, setLang, onLang, getLang } from './i18n.js';
 
 // the page in the language chosen before (or the browser's), before anything else
 applyLang();
@@ -49,11 +49,19 @@ const aim = (k = 1) => [(eye.x / innerWidth * 2 - 1) * k, -(eye.y / innerHeight 
 // their length, and land somewhere else)
 if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
 let resumeAt = 0;
+// coming back (from the imprint, say), the answer given at the gate still holds:
+// no question, no beginning again (true / false: with sound or without)
+let resumeSound = null;
 // (only on a reload or going back, as a browser would; a fresh visit starts at the top)
 const navType = performance.getEntriesByType?.('navigation')[0]?.type;
 if (navType === 'reload' || navType === 'back_forward') {
-  try { resumeAt = +sessionStorage.getItem('jw-scroll') || 0; } catch (e) { /* private mode */ }
+  try {
+    resumeAt = +sessionStorage.getItem('jw-scroll') || 0;
+    const s = sessionStorage.getItem('jw-sound');
+    if (s === '1' || s === '0') resumeSound = s === '1';
+  } catch (e) { /* private mode */ }
 }
+const keepSound = (on) => { try { sessionStorage.setItem('jw-sound', on ? '1' : '0'); } catch (e) { /* ignore */ } };
 addEventListener('pagehide', () => { try { sessionStorage.setItem('jw-scroll', String(Math.round(scrollY))); } catch (e) { /* ignore */ } });
 scrollTo(0, 0);
 let lenis = null;
@@ -72,6 +80,9 @@ $$('a[href^="#"]').forEach((a) => a.addEventListener('click', (e) => {
   if (target === null) return;
   e.preventDefault();
   let y = target === 0 ? 0 : target.getBoundingClientRect().top + (lenis ? lenis.scroll : scrollY) - (id === '#work' ? 110 : 0);
+  // the work is the tower at its first window (its heading is pinned with it,
+  // so where it stands on the screen says nothing of where that is)
+  if (id === '#work' && workAt) y = workAt();
   // the about is read at the end of its cave, where everything has come in
   if (id === '#about') y = target.offsetTop + target.offsetHeight - innerHeight;
   if (lenis) lenis.scrollTo(y, { duration: id === '#top' ? 2.6 : 1.8 });
@@ -142,22 +153,32 @@ if (!reduced) {
 let cursorFrom = () => {};
 if (fine) {
   root.classList.add('has-cursor');
-  const cur = $('.cursor'), label = $('.cursor-label', cur);
+  const [cur, pail] = $$('.cursor'), label = $('.cursor-label', cur);
   const c = { x: -100, y: -100 };
+  let scrolledAt = scrollY;
   gsap.ticker.add(() => {
     c.x += (pointer.x - c.x) * 0.24;
     c.y += (pointer.y - c.y) * 0.24;
-    cur.style.transform = `translate3d(${c.x.toFixed(1)}px, ${c.y.toFixed(1)}px, 0)`;
+    cur.style.transform = pail.style.transform = `translate3d(${c.x.toFixed(1)}px, ${c.y.toFixed(1)}px, 0)`;
+    // the page moving under a resting hand: what is under it now (the browser
+    // tells of it only once the hand moves again)
+    if (scrollY !== scrolledAt && pointer.moved) {
+      scrolledAt = scrollY;
+      cursorFrom(document.elementFromPoint(pointer.x, pointer.y));
+    }
   });
-  addEventListener('pointermove', () => cur.classList.add('is-on'), { once: true });
-  document.addEventListener('mouseleave', () => cur.classList.remove('is-on'));
-  document.addEventListener('mouseenter', () => cur.classList.add('is-on'));
+  const on = (yes) => { cur.classList.toggle('is-on', yes); pail.classList.toggle('is-on', yes); };
+  addEventListener('pointermove', () => on(true), { once: true });
+  document.addEventListener('mouseleave', () => on(false));
+  document.addEventListener('mouseenter', () => on(true));
   cursorFrom = (el) => {
     const t = el && el.closest('[data-cursor], a, button');
     const view = t && t.dataset.cursor;
     cur.classList.toggle('is-view', !!view);
     cur.classList.toggle('is-link', !!t && !view);
-    cur.classList.toggle('is-paint', !t && !!el?.closest('.foot-claim'));
+    const paint = !t && !!el?.closest('.foot-in > span');
+    cur.classList.toggle('is-paint', paint);
+    pail.classList.toggle('is-paint', paint);
     if (view) label.textContent = view;
   };
   document.addEventListener('pointerover', (e) => cursorFrom(e.target));
@@ -174,7 +195,10 @@ soundBtns.forEach((b) => b.addEventListener('click', () => {
   const on = !sound.isEnabled();
   sound.setEnabled(on);
   showSound(on);
+  keepSound(on);
 }));
+// (the browser may keep the sound held back until a click, a tap or a key)
+['pointerdown', 'keydown', 'touchend'].forEach((type) => addEventListener(type, () => sound.wake(), { passive: true }));
 
 // the gate: once loaded, the page lies blurred behind a question, with sound
 // or in silence; the answer lifts the blur and the page begins
@@ -218,6 +242,7 @@ function showGate(then) {
     // with sound, the first room at its full level, opening into the clear; in silence, silence
     sound.endPrelude(withSound);
     showSound(withSound);
+    keepSound(withSound);
     const done = () => { gate.remove(); then(); };
     // the room behind begins to follow the hand again, slowly
     gsap.to(heroLook, { k: 1, duration: reduced ? 0 : 2.4, ease: 'power2.inOut', delay: reduced ? 0 : 0.6 });
@@ -300,10 +325,28 @@ gsap.ticker.add(loadTick);
 let entered = false;
 // what is made once the visitor is in: the scenes further down, in the background
 const onEntered = [];
+// (from then on the frames are watched, and the scenes drawn smaller if need
+// be; not before the blur of the question has gone, which costs a lot itself)
+onEntered.push(() => setTimeout(watchFrames, 3000));
 function enter() {
   if (entered) return;
   entered = true;
   gsap.ticker.remove(loadTick);
+  // every scene measured, one after the other while nothing else is drawn, one
+  // a frame, and set to the size this machine can draw smoothly (kit.js); each
+  // its share of a frame, in ms, the sky beside it where it has one
+  hero?.stop();
+  // (and first the earth painted, see warmEarth)
+  const measure = [() => warmEarth?.(), () => hero?.calibrate(8), () => works?.calibrate(8), () => gallery?.calibrate(13), () => caveLive.scene?.calibrate(8)];
+  const next = () => {
+    const f = measure.shift();
+    if (f) { Promise.resolve(f()).then(() => requestAnimationFrame(next)); return; }
+    run();
+    liftLoader();
+  };
+  requestAnimationFrame(next);
+}
+function liftLoader() {
   gsap.timeline()
     .to(load, { v: 1, duration: 0.6, ease: 'power2.inOut', onUpdate: drawLoad })
     .to(loader, { clipPath: 'inset(0 0 100% 0)', duration: 1.2, ease: 'expo.inOut' })
@@ -316,8 +359,15 @@ function enter() {
       }
       // the page is there, blurred, until the sound is chosen; then it begins
       // (and, while the visitor looks round, the rooms behind the windows are
-      // made ready)
-      showGate(() => { lenis?.start(); intro(); onEntered.forEach((f) => f()); });
+      // made ready). Coming back, it is simply there again, as it was left.
+      if (resumeSound === null) { showGate(() => { lenis?.start(); intro(); onEntered.forEach((f) => f()); }); return; }
+      gate.remove();
+      heroLook.k = 1;
+      if (resumeSound) sound.setEnabled(true);
+      showSound(resumeSound);
+      gsap.set(['.hero-name', '.hero-role', '.hero-foot > *'], { autoAlpha: 1 });
+      lenis?.start();
+      onEntered.forEach((f) => f());
     }, '-=0.55')
     .add(() => loader.remove());
 }
@@ -345,15 +395,24 @@ let skyOn = false, descent = 0;
 // deep in the earth nothing of the world above is on screen: the sky and the
 // tower rest, so the cave has the machine to itself
 let under = false;
+let aboutTop = Infinity;
 gsap.ticker.add(() => {
   const a = about.getBoundingClientRect();
-  const want = heroP > 0.3 && a.top > 0 && !under && !document.hidden;
+  aboutTop = a.top;
+  // (and not while a room or the index covers the whole screen)
+  const want = heroP > 0.3 && a.top > 0 && !under && !document.hidden && !roomCover && !archiveCover;
   if (want !== skyOn) {
     skyOn = want;
     skyBox.style.visibility = want ? 'visible' : 'hidden';
     if (sky) (want ? sky.start() : sky.stop());
   }
   if (!sky) return;
+  // still behind the glass, the sky is seen only through the window: only that
+  // part of it is drawn; and once the earth comes up, only what is above it
+  if (want) {
+    const vh = innerHeight, edge = earthTop + 0.2 * vh;
+    sky.setClip(hero && heroP < 0.999 ? hero.openingRect() : edge < vh ? { x: 0, y: 0, w: innerWidth, h: Math.max(1, edge) } : null);
+  }
   // (the menu needs no switch for light ground: it is drawn in difference)
   if (want && !reduced) sky.setPointer(...aim());
 });
@@ -370,6 +429,9 @@ const projects = $$('.work-list .win').map((a) => ({
 const stageEl = $('.work-stage');
 let resumeWorks = () => {};   // set once the tower is there
 let roomCover = false;        // a room behind a window fills the screen
+// the index fills the screen: only once it has fully risen, and no longer from
+// the moment it begins to go (until then the page behind it is still seen)
+let archiveCover = false;
 const worksCanvas = $('.works-canvas');
 const selected = projects.filter((p) => p.a.hasAttribute('data-selected'));
 const works = createWorks(worksCanvas, selected.map((p) => p.img));
@@ -379,8 +441,10 @@ const nowTitle = $('.now-title');
 const nowMeta = $('.now-meta span');
 const nowHint = $('.now-hint');
 const hit = $('.work-hit');
-let hitIn = false;
+let hitIn = false, hitCss = '';
 let earthTop = Infinity;   // where the earth's surface is on the screen, as it rises
+let warmEarth = null;      // its layers painted ahead, under the loader
+let workAt = null;         // the scroll position of the first window of the tower
 let shown = -1;
 function show(i) {
   if (i === shown) return;
@@ -392,6 +456,9 @@ function show(i) {
   hit.setAttribute('href', p.a.getAttribute('href'));
   hit.setAttribute('aria-label', `${p.title}, ${t('view.project')}`);
   if (!reduced) scramble(nowTitle, 0.5);
+  // the room behind this window is made ready in a quiet moment: its pictures
+  // loaded and on the graphics card, their frames cut
+  if (works) galleryReady?.then(() => idle(() => gallery.prepare(picturesOf(p))), () => {});
 }
 
 // the title arrives when the mist has cleared (declared before the tower's
@@ -416,6 +483,12 @@ if (works) {
   const earthEl = $('.earth');
   const strata = $$('.stratum', earthEl);
   const voidEl = $('.earth-void');
+  const depthEl = $('.earth-depth');
+  // (the words over the tower fade as we sink; each value set only when it
+  // changes, and on the words themselves: one set on the stage would reach the
+  // tower's canvas too)
+  const fadeEls = $$('.work-head, .work-now, .now-hint');
+  let fadeNow = '', seenNow = '';
   const st = ScrollTrigger.create({
     trigger: stageEl, start: 'top top', end: () => `+=${fly() + turn() + sinkLen()}`,
     pin: true, invalidateOnRefresh: true,
@@ -432,18 +505,49 @@ if (works) {
       sky?.setLower(a * 0.6 + p * 0.28);
       // the tower is there from the start, behind the cloud; it clears as we sink
       worksCanvas.style.opacity = clamp((a - 0.12) / 0.5, 0, 1).toFixed(3);
-      stageEl.style.setProperty('--fade', (1 - clamp(descent / 0.3, 0, 1)).toFixed(3));
+      const fade = (1 - clamp(descent / 0.3, 0, 1)).toFixed(3);
+      if (fade !== fadeNow) { fadeNow = fade; fadeEls.forEach((el) => { el.style.filter = fade === '1.000' ? '' : `opacity(${fade})`; }); }
       if (a > 0.6) arrive();
-      nowHint.style.setProperty('--seen', p.toFixed(3));
+      const seen = p.toFixed(3);
+      if (seen !== seenNow) { seenNow = seen; nowHint.style.setProperty('--seen', seen); }
     },
   });
   // the earth: rises over the foot of the tower, its strata sliding past at their
   // own depths, until the cave lies open below it. It is fixed to the screen and
   // moved by the scroll position alone, at one even speed: tied to the pinned
   // stage it would catch for a frame where the pin lets go, above all going up.
-  let lastE = NaN;
+  // (the first window, come down out of the cloud: where the way to the work
+  // leads, from wherever it is taken)
+  workAt = () => st.start + fly();
+  let lastE = NaN, warming = false;
   addEventListener('resize', () => { lastE = NaN; });
+  const placeEarth = (top, e, vh) => {
+    // (each moved by its own transform: a value set on the earth for its parts
+    // to take up would reach every layer in it, and have them all painted anew)
+    earthEl.style.transform = voidEl.style.transform = `translate3d(0, ${top.toFixed(1)}px, 0)`;
+    strata.forEach((el, k) => { el.style.transform = `translate3d(0, ${(-e * k * vh * 0.09).toFixed(1)}px, 0)`; });
+    depthEl.style.transform = `translate3d(0, ${(e * vh * 0.35).toFixed(1)}px, 0)`;
+  };
+  // Its layers are painted only once they come into view, and painting them
+  // stalled the scroll for a moment. So while the loader still covers the
+  // screen, the earth is laid over it at the depths it will pass, a few frames
+  // each, and is painted then.
+  warmEarth = () => new Promise((done) => {
+    const vh = innerHeight, depths = [0, 0.5, 1, 1.5, 2];
+    let i = 0, n = 0;
+    warming = true;
+    earthEl.style.visibility = voidEl.style.visibility = 'visible';
+    const step = () => {
+      if (i === depths.length) { warming = false; lastE = NaN; done(); return; }
+      const e = depths[i];
+      placeEarth((1.01 - 1.39 * e) * vh, e, vh);
+      if (++n === 3) { n = 0; i++; }
+      requestAnimationFrame(step);
+    };
+    step();
+  });
   gsap.ticker.add(() => {
+    if (warming) return;
     const vh = innerHeight;
     // 0 at the last window, 1 where the stage lets go, 2 where the cave holds
     const e = Math.max(0, (scrollY - (st.start + fly() + turn())) / vh);
@@ -462,19 +566,23 @@ if (works) {
       stageEl.classList.toggle('is-under', under);
       runWorks();
     }
-    earthEl.style.setProperty('--ey', `${top.toFixed(1)}px`);
-    voidEl.style.setProperty('--ey', `${top.toFixed(1)}px`);
-    strata.forEach((el, k) => { el.style.transform = `translate3d(0, ${(-e * k * vh * 0.09).toFixed(1)}px, 0)`; });
-    earthEl.style.setProperty('--dy', `${(e * vh * 0.35).toFixed(1)}px`);
+    // of the cave below, only what lies under the earth's lower edge is seen
+    // (the canvas stands in its section, which holds still once at the top)
+    const below = top + 1.45 * vh;
+    caveLive.scene?.setBand?.(below > 0 ? [below - Math.max(0, aboutTop), Infinity] : null);
+    placeEarth(top, e, vh);
   });
   let stageSeen = false;
   // (not while the index or a room lies over it)
-  function runWorks() { stageSeen && !under && !roomCover && !root.classList.contains('archive-open') ? works.start() : works.stop(); }
+  function runWorks() { stageSeen && !under && !roomCover && !archiveCover ? works.start() : works.stop(); }
   resumeWorks = runWorks;
   new IntersectionObserver(([e]) => { stageSeen = e.isIntersecting; runWorks(); }).observe(stageEl);
   gsap.ticker.add(() => {
     const r = stageEl.getBoundingClientRect();
     if (r.bottom < 0 || r.top > innerHeight) return;
+    // (of the tower, only what is above the earth is drawn: as for the sky, down
+    // to a little under the broken edge of its surface)
+    works.setSeen(earthTop + 0.2 * innerHeight - r.top);
     if (!reduced) works.setPointer(eye.x / innerWidth, eye.y / innerHeight);
     show(works.active);
     // the link lies over the window in front, for the cursor and the click
@@ -485,8 +593,11 @@ if (works) {
     const cover = earthTop + innerHeight * 0.07;
     const h = Math.min(f.h, cover - f.y);
     const off = h < 6;
-    hit.style.cssText = `left:${f.x.toFixed(1)}px;top:${f.y.toFixed(1)}px;width:${f.w.toFixed(1)}px;height:${Math.max(0, h).toFixed(1)}px`
+    // (written only when it has moved: a style written every frame makes the
+    // browser lay out the page again every frame)
+    const css = `left:${f.x.toFixed(1)}px;top:${f.y.toFixed(1)}px;width:${f.w.toFixed(1)}px;height:${Math.max(0, h).toFixed(1)}px`
       + (off ? ';pointer-events:none;visibility:hidden' : '');
+    if (css !== hitCss) { hitCss = css; hit.style.cssText = css; }
     // the cursor may be resting on it as the earth passes: let it see what is there now
     const inside = !off && pointer.x > f.x && pointer.x < f.x + f.w && pointer.y > f.y && pointer.y < f.y + h;
     if (inside !== hitIn) { hitIn = inside; cursorFrom(document.elementFromPoint(pointer.x, pointer.y)); }
@@ -509,8 +620,6 @@ const roomUI = {
   parts: [$('.room-kicker'), $('.room-meta'), $('.room-bar'), $('.room-foot')],
 };
 if (coarse) { const h = $('.room-hint'); h.dataset.i18n = 'walk.swipe'; h.textContent = t('walk.swipe'); }
-// (made in the background a little after the visitor is in, after the cave)
-onEntered.push(() => setTimeout(() => idle(ensureGallery), 5000));
 let gallery = null, galleryReady = null;
 function ensureGallery() {
   if (!galleryReady) {
@@ -520,6 +629,8 @@ function ensureGallery() {
   }
   return galleryReady;
 }
+// (made and warmed while the page loads, so that going in never stalls)
+if (works) { const built = task(3); ensureGallery().then(built, built); }
 // the pictures of a work: its cover first (the one in the window), then those
 // named in its data-pictures; until it has any, its cover hangs six times over
 const picturesOf = (p) => {
@@ -751,10 +862,8 @@ const bodyEl = $('.archive-body');
 const viewEl = $('.archive-view');
 const picEl = $('.archive-pic');
 const panes = $$('img', picEl);
-const countEl = $('.archive-count');
 const info = { title: $('.ai-title'), cat: $('.ai-cat'), year: $('.ai-year') };
 archiveList.innerHTML = projects.map((p) => `<li data-cat="${p.meta[0]}"><a href="${p.a.getAttribute('href')}" data-cursor="${t('cursor.view')}" data-i18n-cursor="cursor.view">${p.title}<span class="sr">, ${cat(p.meta[0])}, ${p.meta[1]}</span></a></li>`).join('');
-countEl.textContent = projects.length;
 $('.work-index b').textContent = projects.length;
 $('.menu-index b').textContent = projects.length;
 // on a touch screen the drum is turned by a swipe
@@ -792,6 +901,9 @@ function countTo(k) {
   const ahead = (((k - pos.shown) % n) + n) % n;
   pos.shown = (pos.shown + (ahead <= n / 2 ? 1 : -1) + n) % n;
   posNow.textContent = pos.shown + 1;
+  // (each name that comes onto the line, heard as a small tick; not while a
+  // project lies open over the names)
+  if (detail < 0) sound.tick();
 }
 function showProject(ri) {
   drum.shown = ri;
@@ -818,8 +930,6 @@ function openArchive() {
   archive.hidden = false;
   lenis?.stop();
   sound.setMuffled(true);
-  root.classList.add('archive-open');
-  works?.stop();
   measureDrum();
   drum.pos = drum.target = Math.round(drum.target);
   pos.snap = true;
@@ -836,30 +946,141 @@ function openArchive() {
   // slow beginning and look rushed. It starts once those frames are drawn.
   requestAnimationFrame(() => requestAnimationFrame(() => {
     if (!archiveOpen) return;
-    gsap.to(archive, { clipPath: 'inset(0% 0 0 0)', duration: reduced ? 0 : 1.1, ease: 'expo.inOut' });
+    gsap.to(archive, {
+      clipPath: 'inset(0% 0 0 0)', duration: reduced ? 0 : 1.1, ease: 'expo.inOut',
+      onComplete() { if (archiveOpen) { archiveCover = true; resumeWorks(); } },
+    });
     if (reduced) return;
     // the drum comes round into place as the index rises, the picture after it
     gsap.to(drum, { spin: 0, duration: 2.2, ease: 'expo.out', delay: 0.2 });
     gsap.to(viewEl, { autoAlpha: 1, y: 0, duration: 1.3, ease: 'expo.out', delay: 0.55 });
     gsap.to(archive, { '--rule': 1, duration: 1.4, ease: 'expo.out', delay: 0.5 });
-    scramble($('#archive-title span'), 0.8);
   }));
   $('.archive-close').focus({ preventScroll: true });
 }
 function closeArchive() {
   if (!archiveOpen) return;
+  if (detail >= 0) dropDetail();
   archiveOpen = false;
   setYearMenu(false);
   sound.setMuffled(false);
+  archiveCover = false;
+  resumeWorks();
   gsap.to(archive, {
     clipPath: 'inset(0 0 100% 0)', duration: reduced ? 0 : 0.9, ease: 'expo.inOut',
-    onComplete() { archive.hidden = true; lenis?.start(); root.classList.remove('archive-open'); resumeWorks(); opener?.focus?.({ preventScroll: true }); },
+    onComplete() { archive.hidden = true; lenis?.start(); opener?.focus?.({ preventScroll: true }); },
   });
 }
 $('.work-index').addEventListener('click', openArchive);
 $('.archive-close').addEventListener('click', closeArchive);
+
+// one project, opened from the index ------------------------------------------
+// A name clicked: the picture beside the names comes to the middle of the
+// screen and grows, the index dims behind it, and under the picture are the
+// project's words and its other pictures, scrolled like a page. Closed, the
+// picture goes back to its place beside the names.
+// The words come from the project in the list in index.html: data-text (and
+// data-text-de, in German), paragraphs parted by an empty line.
+const ad = $('.ad'), adShade = $('.ad-shade', ad), adScroll = $('.ad-scroll', ad), adInner = $('.ad-inner', ad);
+const adPic = $('.ad-pic', ad), adImg = $('img', adPic), adBody = $('.ad-body', ad);
+const adText = $('.ad-text', ad), adMore = $('.ad-more', ad), adLink = $('.ad-link', ad), adClose = $('.ad-close', ad);
+adScroll.tabIndex = -1;   // (so the keys scroll it)
+let detail = -1, detailFrom = null;
+function fillDetail(ri) {
+  const p = projects[ri], d = p.a.dataset;
+  $('.ad-cat', ad).textContent = cat(p.meta[0]);
+  $('.ad-year', ad).textContent = p.meta[1];
+  $('.ad-title', ad).textContent = p.title;
+  const text = (getLang() === 'de' && d.textDe) || d.text || t('project.soon');
+  adText.replaceChildren(...text.split(/\n\s*\n/).map((s) => { const el = document.createElement('p'); el.textContent = s.trim(); return el; }));
+  // (white where it has no picture yet, as beside the names)
+  if (/placeholder\.png$/.test(p.img.src)) adImg.removeAttribute('src'); else adImg.src = p.img.src;
+  adImg.alt = p.img.alt;
+  adMore.replaceChildren(...(d.pictures || '').split(/\s+/).filter(Boolean).map((src) => {
+    const im = new Image();
+    im.loading = 'lazy'; im.decoding = 'async'; im.alt = '';
+    im.src = src;
+    return im;
+  }));
+  const href = p.a.getAttribute('href');
+  adLink.hidden = !href || href === '#';
+  if (!adLink.hidden) adLink.href = href;
+}
+onLang(() => { if (detail >= 0) fillDetail(detail); });
+// where the picture stands beside the names (none on a narrow screen, where it is not shown)
+const besideRect = () => (picEl.offsetParent ? picEl.getBoundingClientRect() : null);
+function openDetail(ri) {
+  if (detail >= 0 || !archiveOpen) return;
+  detail = ri;
+  detailFrom = document.activeElement;
+  // the name to the line, its picture beside it
+  const k = drum.set.indexOf(ri);
+  if (k >= 0) drum.target = Math.round(drum.pos + wrapD(k, drum.set.length, drum.pos));
+  if (drum.shown !== ri) showProject(ri);
+  fillDetail(ri);
+  ad.hidden = false;
+  adScroll.scrollTop = 0;
+  adScroll.focus({ preventScroll: true });
+  const from = besideRect(), to = adPic.getBoundingClientRect();
+  gsap.killTweensOf([adPic, adShade, adBody]);
+  if (reduced) { gsap.set(adShade, { opacity: 1 }); gsap.set([adPic, adBody], { clearProps: 'all' }); return; }
+  gsap.to(adShade, { opacity: 1, duration: 0.8, ease: 'power2.out' });
+  if (from) {
+    // it lifts off from where it stood: that one hidden, this one put in its place, then brought here
+    picEl.style.visibility = 'hidden';
+    gsap.fromTo(adPic, { x: from.left - to.left, y: from.top - to.top, scale: from.width / to.width },
+      { x: 0, y: 0, scale: 1, duration: 1.1, ease: 'expo.inOut' });
+  } else {
+    gsap.fromTo(adPic, { autoAlpha: 0, y: 40 }, { autoAlpha: 1, y: 0, duration: 0.9, ease: 'expo.out' });
+  }
+  gsap.fromTo(adBody, { autoAlpha: 0, y: 28 }, { autoAlpha: 1, y: 0, duration: 1.1, ease: 'expo.out', delay: 0.6 });
+}
+// at once, with nothing to see (the index itself is going)
+function dropDetail() {
+  detail = -1;
+  gsap.killTweensOf([adPic, adShade, adBody]);
+  ad.hidden = true;
+  picEl.style.visibility = '';
+  gsap.set([adPic, adBody, adShade], { clearProps: 'all' });
+}
+function closeDetail() {
+  if (detail < 0) return;
+  detail = -1;
+  const done = () => {
+    ad.hidden = true;
+    picEl.style.visibility = '';
+    gsap.set([adPic, adBody, adShade], { clearProps: 'all' });
+    detailFrom?.focus?.({ preventScroll: true });
+  };
+  gsap.killTweensOf([adPic, adShade, adBody]);
+  if (reduced) { done(); return; }
+  const from = besideRect();
+  gsap.to(adBody, { autoAlpha: 0, duration: 0.3, ease: 'power2.in' });
+  gsap.to(adShade, { opacity: 0, duration: 0.8, ease: 'power2.inOut', delay: 0.2 });
+  if (from) {
+    // (measured as it lies in the page, whatever it is doing now, and wherever it is scrolled to)
+    const r = adPic.getBoundingClientRect(), x = gsap.getProperty(adPic, 'x'), y = gsap.getProperty(adPic, 'y'), s = gsap.getProperty(adPic, 'scale') || 1;
+    const left = r.left - x, top = r.top - y, width = r.width / s;
+    gsap.to(adPic, { x: from.left - left, y: from.top - top, scale: from.width / width, duration: 0.95, ease: 'expo.inOut', onComplete: done });
+  } else {
+    gsap.to(adPic, { autoAlpha: 0, y: 30, duration: 0.5, ease: 'power2.in', onComplete: done });
+  }
+}
+adClose.addEventListener('click', closeDetail);
+// (a click beside it, on the dimmed index, closes it too)
+adScroll.addEventListener('click', (e) => { if (e.target === adScroll || e.target === adInner) closeDetail(); });
+archiveList.addEventListener('click', (e) => {
+  const a = e.target.closest('a');
+  if (!a || e.defaultPrevented) return;
+  e.preventDefault();
+  openDetail(rows.indexOf(a.closest('li')));
+});
+// (the picture beside the names opens the one it shows)
+picEl.addEventListener('click', () => { if (drum.shown >= 0) openDetail(drum.shown); });
 // turn it: one notch of the wheel, one name; it comes to rest on a name
 archive.addEventListener('wheel', (e) => {
+  // (a project open over it is scrolled as a page)
+  if (detail >= 0) return;
   e.preventDefault();
   if (yearOpen) return;
   let dy = e.deltaMode === 1 ? e.deltaY * 33 : e.deltaY;
@@ -900,6 +1121,18 @@ archiveList.addEventListener('focusin', (e) => {
 });
 addEventListener('keydown', (e) => {
   if (!archiveOpen) return;
+  // a project open over it: Escape closes that; the focus stays in it; the
+  // arrows and the rest scroll it as a page
+  if (detail >= 0) {
+    if (e.key === 'Escape') closeDetail();
+    if (e.key === 'Tab') {
+      const f = [adClose, ...$$('a', ad).filter((el) => !el.closest('[hidden]'))];
+      const i = f.indexOf(document.activeElement);
+      e.preventDefault();
+      f[(i + (e.shiftKey ? -1 : 1) + f.length) % f.length].focus({ preventScroll: true });
+    }
+    return;
+  }
   // Escape closes the list of years first, then the index
   if (e.key === 'Escape') {
     if (yearOpen) { setYearMenu(false); yearBtn.focus({ preventScroll: true }); } else closeArchive();
@@ -1033,7 +1266,8 @@ gsap.ticker.add((time, dt) => {
   countTo(act);
   // the picture changes once the drum has (nearly) come to rest, or at once for the hand
   const ri = drum.set[act];
-  if (ri !== drum.shown && (hover >= 0 || Math.abs(drum.target - p) < 0.5)) showProject(ri);
+  // (not while one is open over it: its picture is the one that goes back there)
+  if (detail < 0 && ri !== drum.shown && (hover >= 0 || Math.abs(drum.target - p) < 0.5)) showProject(ri);
 });
 
 // band: drifts on its own, scrolling pushes it and leans it -------------------
@@ -1074,15 +1308,20 @@ function liveScene({ host, canvas, create, ahead, end, onShown }) {
     if (!reduced) gsap.ticker.add(() => scene.setPointer(...aim()));
     sync();
   };
-  new IntersectionObserver(([e]) => { seen = e.isIntersecting; if (seen) make(); sync(); }).observe(host);
+  // (seen only with more than its edge: at the very bottom of the page its
+  // lower edge rests on the top of the screen, and that counts as touching)
+  new IntersectionObserver(([e]) => { seen = e.isIntersecting; if (seen) make(); sync(); }, { rootMargin: '-2px 0px' }).observe(host);
   new IntersectionObserver(([e]) => { if (e.isIntersecting) make(); }, { rootMargin: `${ahead} 0px` }).observe(host);
   document.addEventListener('visibilitychange', sync);
-  onEntered.push(() => idle(make));
+  // (built while the page loads, not on the way down: building it takes the
+  // browser a moment, and that moment would be a stutter in the scroll)
+  make();
+  return { get scene() { return scene || null; } };
 }
 
 // about: the cave; its words stand in it, drawn in 3D (cave.js) ---------------
 const caveBox = $('.scene--cave');
-liveScene({
+const caveLive = liveScene({
   host: about, canvas: $('canvas', caveBox), create: createCave,
   ahead: '120%', end: 'bottom top',
   onShown: () => caveBox.classList.add('is-ready'),
@@ -1181,37 +1420,95 @@ function splash(r) {
   return p;
 }
 claim.addEventListener('pointerdown', (e) => {
-  if (e.button !== 0) return;
+  // (on the letters only, not the empty line beside them)
+  if (e.button !== 0 || !e.target.closest('.foot-in > span')) return;
   if (!sized) sizePaint();
   const fill = COLOURS[colour];
   colour = (colour + 1 + Math.floor(Math.random() * (COLOURS.length - 1))) % COLOURS.length;
   nextColour();
   // the pail swings forward as it throws, and back
   if (!reduced) gsap.fromTo(bucket, { rotation: -38, transformOrigin: '50% 90%' }, { rotation: 0, duration: 0.55, ease: 'back.out(2.2)', overwrite: true });
-  const shape = splash(parseFloat(getComputedStyle(claim).fontSize) * 0.42 * (0.85 + Math.random() * 0.3));
-  const turn = Math.random() * Math.PI * 2, at = landing;
+  const size = parseFloat(getComputedStyle(claim).fontSize) * 0.42 * (0.85 + Math.random() * 0.3);
+  const shape = splash(size);
+  const turn = Math.random() * Math.PI * 2;
+  sound.splat(size / parseFloat(getComputedStyle(claim).fontSize));
   words.forEach((w, i) => {
     const c = sheets[i], r = w.getBoundingClientRect(), d = c.width / (r.width || 1), g = c.getContext('2d');
     g.setTransform(d, 0, 0, d, (e.clientX - r.left) * d, (e.clientY - r.top) * d);
     g.rotate(turn);
     g.fillStyle = fill;
     g.fill(shape);
-    // (the new picture laid over the words only once it is ready, so they
-    // never stand bare for a moment in between)
-    c.toBlob((blob) => {
-      if (!blob || at !== landing) return;
-      const url = URL.createObjectURL(blob), img = new Image();
-      img.src = url;
-      img.decode().catch(() => {}).then(() => {
-        if (at !== landing) return URL.revokeObjectURL(url);
+    commit(i);
+  });
+  // and a little of it runs on down the letters, slowly, now and then into the line below
+  if (!reduced) drip(e.clientX, e.clientY + scrollY, size, fill);
+});
+// the painted sheet laid over its word, once it is ready, so the word never
+// stands bare for a moment in between; one at a time for each word, the
+// latest always last
+function commit(i) {
+  const w = words[i], c = sheets[i], at = landing;
+  if (w._busy) { w._again = true; return; }
+  w._busy = true;
+  c.toBlob((blob) => {
+    const url = blob && URL.createObjectURL(blob), img = new Image();
+    if (url) img.src = url;
+    (url ? img.decode().catch(() => {}) : Promise.resolve()).then(() => {
+      w._busy = false;
+      if (url && at === landing) {
         URL.revokeObjectURL(w._paint);
         w._paint = url;
         w.style.backgroundImage = `url(${url})`;
         claim.classList.add('is-painted');
-      });
+      } else if (url) URL.revokeObjectURL(url);
+      if (w._again) { w._again = false; if (at === landing) commit(i); }
     });
   });
-});
+}
+// Runs of paint from the lower edge of a splash: each grows down at a slowing
+// pace, a bead at its end, and is drawn in steps a little apart (each step is
+// a new picture of the words). Kept in page coordinates, so a scroll meanwhile
+// does not move them.
+function drip(x, y, r, fill) {
+  const at = landing, rnd = (a, b) => a + Math.random() * (b - a);
+  const runs = Array.from({ length: 1 + Math.floor(Math.random() * 3) }, () => ({
+    x: x + rnd(-0.55, 0.55) * r, y0: y + r * rnd(0.35, 0.6),
+    w: r * rnd(0.07, 0.13), len: r * rnd(1.2, 3.6), dur: rnd(1600, 2800), was: 0,
+  }));
+  const t0 = performance.now();
+  const step = () => {
+    if (at !== landing) return;
+    const now = performance.now();
+    let going = false;
+    const touched = new Set();
+    for (const run of runs) {
+      const k = Math.min(1, (now - t0) / run.dur), l = run.len * (1 - Math.pow(1 - k, 3));
+      if (k < 1) going = true;
+      // (the last step always drawn: it sets the full bead)
+      if (run.done || (l - run.was < 0.5 && k < 1)) continue;
+      if (k >= 1) run.done = true;
+      words.forEach((w, i) => {
+        const b = w.getBoundingClientRect(), top = run.y0 + run.was - scrollY, end = run.y0 + l - scrollY;
+        if (end < b.top - run.w || top > b.bottom + run.w) return;
+        const g = sheets[i].getContext('2d'), d = sheets[i].width / (b.width || 1);
+        g.setTransform(d, 0, 0, d, -b.left * d, -b.top * d);
+        g.fillStyle = fill;
+        // (the run narrows a little as it goes, its bead at the end)
+        // (on the way, hardly wider than the run, so it leaves no beads behind)
+        const wd = run.w * (1 - 0.25 * (l / run.len));
+        g.fillRect(run.x - wd / 2, top - 1, wd, end - top + 1);
+        g.beginPath();
+        g.arc(run.x, end, wd * (run.done ? 0.85 : 0.56), 0, Math.PI * 2);
+        g.fill();
+        touched.add(i);
+      });
+      run.was = l;
+    }
+    touched.forEach(commit);
+    if (going) setTimeout(step, 90);
+  };
+  setTimeout(step, 260);
+}
 // (the words laid out anew or in another language: a clean page again)
 addEventListener('resize', () => { if (sized) clearPaint(); });
 

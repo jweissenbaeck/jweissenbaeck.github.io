@@ -489,4 +489,118 @@ export function endPrelude(withSound) {
   setTimeout(() => { if (!enabled) mix(); }, 1500);
 }
 
+// The index: a small, soft tick each time another name comes onto the line,
+// like the notch of a wooden dial: a dull knock, low and short, with only a
+// muffled click at its start (nothing high or ringing, which tires the ear).
+// It is heard as it is, not through the muffle the index lays over the rest.
+const TICK = 0.05;   // its peak, about -26 dBFS
+let tickBuf = null, tickOut = null, lastTick = -1;
+function makeTick() {
+  const rate = ctx.sampleRate, len = Math.floor(rate * 0.05);
+  const buf = ctx.createBuffer(1, len, rate), d = buf.getChannelData(0);
+  const a = 1 - Math.exp(-2 * Math.PI * 1800 / rate);
+  let lp = 0, peak = 0;
+  for (let i = 0; i < len; i++) {
+    const t = i / rate;
+    lp += a * ((Math.random() * 2 - 1) - lp);   // (a click with its highs taken off)
+    const knock = Math.sin(2 * Math.PI * 480 * t) * Math.exp(-t / 0.011)
+      + 0.22 * Math.sin(2 * Math.PI * 1130 * t) * Math.exp(-t / 0.004);
+    d[i] = (knock + lp * 1.4 * Math.exp(-t / 0.0012)) * Math.min(1, t / 0.0006);
+    peak = Math.max(peak, Math.abs(d[i]));
+  }
+  for (let i = 0; i < len; i++) d[i] /= peak;
+  return buf;
+}
+export function tick() {
+  if (!enabled || !ctx || ctx.state !== 'running') return;
+  const now = ctx.currentTime;
+  // (a fast turn: no closer than a ratchet allows, and softer)
+  if (now - lastTick < 0.035) return;
+  const fast = now - lastTick < 0.1;
+  lastTick = now;
+  if (!tickBuf) {
+    tickBuf = makeTick();
+    tickOut = ctx.createGain();
+    tickOut.gain.value = TICK;
+    tickOut.connect(ctx.destination);
+  }
+  const src = ctx.createBufferSource(), g = ctx.createGain();
+  src.buffer = tickBuf;
+  src.playbackRate.value = rand(0.97, 1.03);
+  g.gain.value = fast ? 0.65 : 1;
+  src.connect(g).connect(tickOut);
+  src.start();
+}
+
+// Paint thrown at the words: a small, quiet, wet splash. Nothing in it holds a
+// pitch (a tone, however short, makes it sound like a creature, not a liquid):
+// a short wet slap as the paint lands, bright for an instant and closing at
+// once; the crackle of the droplets hitting all round it, each a click of
+// noise far shorter than a millisecond, thick at first, then thinning; and a
+// fine, fizzing spray that fades out after them. Made anew each time, no two
+// alike; k is how big the splash is (about 0.35 to 0.5 of a letter).
+const SPLAT = 0.05;   // its peak, about -26 dBFS
+function makeSplat(k) {
+  const rate = ctx.sampleRate, len = Math.floor(rate * 0.32);
+  const buf = ctx.createBuffer(1, len, rate), d = buf.getChannelData(0);
+  const pole = (hz) => 1 - Math.exp(-2 * Math.PI * hz / rate);
+  const noise = () => Math.random() * 2 - 1;
+  // the slap: bright noise closing fast, a little weight under it
+  let a1 = 0, a2 = 0, lo = 0, hpIn = 0, hpOut = 0;
+  const pLo = pole(380), pHp = 1 - pole(120);
+  for (let i = 0; i < len; i++) {
+    const t = i / rate, n = noise(), p = pole(700 + 6500 * Math.exp(-t / 0.008));
+    a1 += p * (n - a1); a2 += p * (a1 - a2);
+    lo += pLo * (n - lo);
+    const on = Math.min(1, t / 0.0005);
+    const x = on * (a2 * 1.5 * Math.exp(-t / 0.014) + lo * 2.2 * Math.exp(-t / 0.02));
+    // (no rumble under it)
+    hpOut = pHp * (hpOut + x - hpIn); hpIn = x;
+    d[i] = hpOut;
+  }
+  // the droplets: clicks of bright noise, each a fraction of a millisecond
+  const drops = Math.round(60 + 90 * k);
+  for (let j = 0; j < drops; j++) {
+    const u = Math.random(), at = 0.002 + 0.17 * u * u;
+    const i0 = Math.floor(at * rate), n0 = Math.max(4, Math.floor(rand(0.00015, 0.0007) * rate));
+    const amp = rand(0.1, 0.5) * Math.exp(-at / 0.05) * (Math.random() < 0.15 ? 1.8 : 1);
+    let prev = 0;
+    for (let m = 0; m < n0 && i0 + m < len; m++) {
+      const n = noise();
+      d[i0 + m] += (n - prev) * 0.5 * amp * Math.exp(-m / (n0 * 0.35));
+      prev = n;
+    }
+  }
+  // the spray: fine high noise, fizzing (its level flickering), fading
+  let fz = 0, flick = 0, prev = 0;
+  const pFz = pole(9000), pFl = pole(260);
+  for (let i = 0; i < len; i++) {
+    const t = i / rate, n = noise(), hi = n - prev;
+    prev = n;
+    fz += pFz * (hi - fz);
+    flick += pFl * (Math.abs(noise()) - flick);
+    d[i] += fz * 0.32 * Math.min(1, t / 0.004) * Math.exp(-t / 0.055) * (0.2 + 1.6 * flick);
+  }
+  let peak = 0;
+  for (let i = 0; i < len; i++) peak = Math.max(peak, Math.abs(d[i]));
+  for (let i = 0; i < len; i++) d[i] /= peak;
+  return buf;
+}
+export function splat(k = 0.42) {
+  if (!enabled || !ctx || ctx.state !== 'running') return;
+  const src = ctx.createBufferSource(), out = ctx.createGain();
+  src.buffer = makeSplat(k);
+  out.gain.value = SPLAT * clampTo(k / 0.42, 0.85, 1.15);
+  src.connect(out).connect(ctx.destination);
+  src.onended = () => out.disconnect();
+  src.start();
+}
+const clampTo = (v, a, b) => Math.min(b, Math.max(a, v));
+
+// the browser may hold the sound back until the visitor clicks, taps or presses
+// a key (coming back to the page with sound on, before any of those)
+export function wake() {
+  if (enabled && ctx && ctx.state !== 'running') ctx.resume().catch(() => {});
+}
+
 export const isEnabled = () => enabled;

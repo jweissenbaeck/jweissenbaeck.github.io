@@ -2,7 +2,7 @@
 // its wall along a spiral; scrolling turns the tower about its axis and lifts
 // it, so one window after the other comes round to the middle. Everything is
 // real geometry: the curve of the wall gives the perspective of every window.
-import { THREE, url, task, warmUp, clamp, smooth, rect } from './kit.js';
+import { THREE, url, task, warmUp, clamp, smooth, rect, scalable, costOf } from './kit.js';
 import { lancet } from './hero.js';
 import { RoomEnvironment } from '../lib/RoomEnvironment.js';
 import { mergeGeometries } from '../lib/BufferGeometryUtils.js';
@@ -358,6 +358,9 @@ export function createWorks(canvas, images, { onReady } = {}) {
   }
 
   let running = false, raf = 0;
+  // (drawn a step smaller when the machine cannot keep up: kit.js)
+  const scale = scalable(renderer, renderer.getPixelRatio(), resize);
+  scale.running = () => running;
   // warm up while the page is still loading: the tower once at the first window,
   // once halfway round and once at the last, each a picture of its own, so every
   // texture, every material and the shadows are ready before it is ever seen
@@ -379,8 +382,17 @@ export function createWorks(canvas, images, { onReady } = {}) {
   }
 
   let shadowAt = '';
+  // as the earth comes up over the tower, only what is still above it is drawn
+  // (css pixels from the top of the canvas)
+  let seen = Infinity;
   function frame() {
     raf = requestAnimationFrame(frame);
+    const h = canvas.clientHeight;
+    if (seen < h) {
+      if (seen <= 0) return;
+      renderer.setScissor(0, h - seen, canvas.clientWidth, seen);
+      renderer.setScissorTest(true);
+    } else renderer.setScissorTest(false);
     place();
     const at = tower.rotation.y.toFixed(4) + tower.position.y.toFixed(4);
     if (at !== shadowAt) { shadowAt = at; renderer.shadowMap.needsUpdate = true; }
@@ -389,10 +401,28 @@ export function createWorks(canvas, images, { onReady } = {}) {
 
   return {
     count: N,
-    start() { if (running) return; running = true; raf = requestAnimationFrame(frame); },
+    // drawn as large as fits this share of a frame (ms), measured at the first window
+    calibrate(budget) {
+      const was = { ...state };
+      Object.assign(state, { p: 0, sp: 0, a: 1, sa: 1, d: 0, sd: 0 });
+      place();
+      scale.fit(costOf(renderer, scene, camera), budget);
+      Object.assign(state, was);
+    },
+    start() {
+      if (running) return;
+      running = true;
+      // (seen again, it stands where the scroll has it at once: the soft follow
+      // is for the scroll, and would otherwise make up all the way it missed
+      // while unseen, as after a reload further down, turning through every window)
+      state.sp = state.p; state.sd = state.d; state.sa = state.a;
+      last = performance.now();
+      raf = requestAnimationFrame(frame);
+    },
     stop() { running = false; cancelAnimationFrame(raf); },
     setProgress(p) { state.p = p; },
     setDescent(d) { state.d = d; },
+    setSeen(px) { seen = px; },
     // 0 high above the tower, 1 at the first window
     setArrive(a) { state.a = a; },
     setPointer(x, y) { state.mx = x; state.my = y; },
