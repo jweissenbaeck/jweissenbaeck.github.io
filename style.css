@@ -563,6 +563,17 @@ html.i18n-wait [data-i18n], html.i18n-wait [data-i18n-html] { visibility: hidden
   overflow: hidden;
 }
 .about-stage .scene { z-index: 0; }
+/* on a tall screen what I do is set as type round the figure (js/cave.js) */
+.cave-words { position: absolute; inset: 0; pointer-events: none; opacity: 0; }
+.cave-words[hidden] { display: none; }
+.cave-words span {
+  position: absolute; top: 0;
+  font-size: clamp(17px, 4.7vw, 24px); font-weight: 500; line-height: 1; letter-spacing: -.03em;
+  text-transform: uppercase; white-space: nowrap;
+  color: var(--paper);
+  text-shadow: 0 1px 14px rgba(0,0,0,.55);
+  will-change: transform;
+}
 .scene--cave::after {
   background:
     linear-gradient(to bottom, rgba(14,14,13,.6), rgba(14,14,13,0) 30%),
@@ -596,7 +607,8 @@ html.i18n-wait [data-i18n], html.i18n-wait [data-i18n-html] { visibility: hidden
 /* the words, large, each line rising into view from behind its lower edge */
 .foot-claim {
   margin-top: clamp(18px, 3.6vh, 40px);
-  font-size: clamp(44px, 9.4vw, 170px); font-weight: 500; line-height: .86; letter-spacing: -.06em;
+  /* (a word to a line, four of them: never taller than the screen leaves room for) */
+  font-size: min(clamp(44px, 9.4vw, 170px), calc((100svh - 330px) / 3.7)); font-weight: 500; line-height: .86; letter-spacing: -.06em;
   text-transform: uppercase;
   -webkit-user-select: none; user-select: none;
 }
@@ -991,12 +1003,11 @@ i.mark {
 
   .work-head { flex-direction: column; align-items: flex-start; }
   /* the way to all the projects: no pointer to find it with, so it stands out,
-     dark on the tower */
+     drawn round on the tower */
   .work-index {
     margin-top: 6px; padding: 13px 16px 12px; gap: 12px;
-    background: var(--ink); color: var(--paper);
+    border: 1px solid currentColor;
   }
-  .work-index b { color: rgba(238,237,233,.62); }
   .work-now { width: auto; right: var(--gut); }
   .now-hint { display: none; }
 
@@ -1032,14 +1043,9 @@ i.mark {
   .gate-actions { flex-direction: column; align-self: stretch; width: min(100%, 320px); margin-inline: auto; }
   .gate-actions button { justify-content: center; padding: 16px 20px; }
 
-  /* the words fill the dark: a word to a line, as large as the longest word
-     ("COLOUR.", seven letters) allows across the screen, and no larger than
-     the height leaves room for (six lines, the address and the rest below) */
-  .foot-claim { font-size: min(calc((100vw - 2 * var(--gut)) / 3.9), calc((100svh - 330px) / 5.3)); }
-  .foot-in { white-space: normal; }
-  /* (each word a block of its own, so the paint, laid over its box, lands
-     where it was thrown on every line of it) */
-  .foot-in > span { display: inline-block; }
+  /* the words fill the dark: as large as the longest ("OUTSIDE", seven
+     letters) allows across the screen */
+  .foot-claim { font-size: min(calc((100vw - 2 * var(--gut)) / 3.9), calc((100svh - 330px) / 3.7)); }
   .foot-mail { font-size: clamp(22px, 6.4vw, 34px); }
 }
 
@@ -1048,7 +1054,7 @@ i.mark {
 @media (max-height: 500px) and (orientation: landscape) {
   .about { --band: clamp(32px, 11vh, 64px); }
   .foot-inner { padding-top: 64px; }
-  .foot-claim { font-size: 13vh; }
+  .foot-claim { font-size: 10vh; }
   .foot-body { padding-block: 16px; }
 }
 

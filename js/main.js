@@ -1419,7 +1419,9 @@ function splash(r) {
   }
   return p;
 }
-claim.addEventListener('pointerdown', (e) => {
+// (thrown on a click or a tap only: a finger passing over the words on its
+// way up or down the page throws nothing)
+claim.addEventListener('click', (e) => {
   // (on the letters only, not the empty line beside them)
   if (e.button !== 0 || !e.target.closest('.foot-in > span')) return;
   if (!sized) sizePaint();
