@@ -119,25 +119,34 @@ body::after {
   pointer-events: none;
   color: var(--paper);
   opacity: 0;
-  transition: opacity .3s;
-  /* (in difference: dark over the white of the cloud and the lit windows) */
-  mix-blend-mode: difference;
+  transition: opacity .3s, color .4s;
 }
 /* (the pail keeps its own colours) */
-.cursor-pail { z-index: 61; mix-blend-mode: normal; }
+.cursor-pail { z-index: 61; }
 .cursor.is-on { opacity: 1; }
+/* the colour of the header's words, wherever it is: dark only where they are
+   (in the white of the cloud) */
+.cursor.is-dark { color: var(--ink); }
 /* plain and light, no edge */
 .cursor-box {
   position: absolute; left: 0; top: 0;
   width: 8px; height: 8px;
-  border: 1px solid var(--paper);
-  background: var(--paper);
+  border: 1px solid currentColor;
+  background: currentColor;
   transform: translate(-50%, -50%);
-  transition: width .5s var(--ease), height .5s var(--ease), background-color .3s;
+  transition: width .5s var(--ease), height .5s var(--ease), background-color .3s, border-color .3s;
 }
 .cursor.is-link .cursor-box, .cursor.is-view .cursor-box { background: transparent; }
 .cursor.is-link .cursor-box { width: 34px; height: 34px; }
 .cursor.is-view .cursor-box { width: 92px; height: 92px; }
+/* settled on a window: in place of the square, a line round the window as it
+   is seen, its four corners set from main.js frame by frame */
+.cursor-lock { position: absolute; left: 0; top: 0; width: 1px; height: 1px; max-width: none; overflow: visible; opacity: 0; }
+.cursor-lock polygon { fill: none; stroke-linejoin: miter; }
+.cursor-lock .cl-edge { stroke: rgba(14,14,13,.42); stroke-width: 3.5; }
+.cursor-lock .cl-line { stroke: currentColor; stroke-width: 1.5; }
+.cursor.is-lock .cursor-lock { opacity: 1; }
+.cursor.is-lock .cursor-box { opacity: 0; }
 .cursor-label {
   position: absolute; left: 0; top: 0;
   transform: translate(-50%, -50%);
@@ -146,6 +155,10 @@ body::after {
   opacity: 0; transition: opacity .3s;
 }
 .cursor.is-view .cursor-label { opacity: 1; }
+/* over a picture, frame and word could be lost in it: each has a soft dark
+   edge there that holds it apart from what is under it */
+.cursor.is-solid .cursor-box { border-width: 1.5px; box-shadow: 0 0 0 1px rgba(14,14,13,.42), inset 0 0 0 1px rgba(14,14,13,.42), 0 2px 16px rgba(14,14,13,.3); }
+.cursor.is-solid .cursor-label { font-weight: 600; text-shadow: 0 0 1px rgba(14,14,13,.9), 0 0 4px rgba(14,14,13,.6), 0 1px 12px rgba(14,14,13,.5); }
 /* over the words in the dark: a pail of paint, holding the colour that the
    next click throws */
 .cursor-bucket {
@@ -798,8 +811,8 @@ i.mark {
 .archive-pic { position: relative; aspect-ratio: 4 / 5; overflow: hidden; background: var(--paper); }
 /* (the picture opens its project, as its name does) */
 .archive-view .archive-pic { pointer-events: auto; cursor: pointer; }
-.archive-pic img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.archive-pic img:not([src]) { visibility: hidden; }
+/* (each picture a layer, risen over the one before: main.js) */
+.archive-pic i { position: absolute; inset: 0; background: var(--paper) center / cover no-repeat; will-change: clip-path, transform; }
 .archive-info {
   display: flex; flex-wrap: wrap; gap: 4px 16px; justify-content: space-between;
   margin: 16px 0 0;

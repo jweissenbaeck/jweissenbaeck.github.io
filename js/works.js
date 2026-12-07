@@ -17,6 +17,53 @@ const HAZE = [150, 150, 148];  // the air below the clouds, around the tower (sR
 
 // window: three stepped orders around a lancet, a lintel and a sill -----------
 const W = 0.46, HS = 0.02;
+// the picture the hand rests on: the glass before it clears, the room behind
+// it is lit (its tone, linear, at rest and lit), and the picture draws a little
+// nearer, shifting with the hand as a view through a window does
+const TONE = { rest: new THREE.Color(0xb0b0b0).r, lit: new THREE.Color(0xf4f4f4).r };
+const NEARER = 0.07;
+const STILL = matchMedia('(prefers-reduced-motion: reduce)');
+const TOUCH = matchMedia('(hover: none), (pointer: coarse)');
+
+// a picture blurred: drawn very small, then large again, softly (and blurred
+// once more where the browser can, to take out the last of the grain)
+function soften(img) {
+  const ia = img.naturalWidth / img.naturalHeight;
+  const tiny = document.createElement('canvas');
+  tiny.width = 22; tiny.height = Math.max(1, Math.round(22 / ia));
+  const t = tiny.getContext('2d');
+  t.imageSmoothingQuality = 'high';
+  t.drawImage(img, 0, 0, tiny.width, tiny.height);
+  const out = document.createElement('canvas');
+  out.width = 256; out.height = Math.round(256 / ia);
+  const o = out.getContext('2d');
+  o.imageSmoothingQuality = 'high';
+  if ('filter' in o) o.filter = 'blur(6px)';
+  // (drawn a little past the edges, so the blur does not darken them)
+  o.drawImage(tiny, -6, -6, out.width + 12, out.height + 12);
+  return out;
+}
+// a picture that lies blurred and without its colours until its sharpness
+// (userData.sharp, 0..1) is raised: then both come back together
+function softly(mat, soft) {
+  mat.userData.soft = { value: soft };
+  mat.userData.sharp = { value: 0 };
+  mat.onBeforeCompile = softShader;
+  return mat;
+}
+function softShader(shader) {
+  shader.uniforms.softMap = this.userData.soft;
+  shader.uniforms.sharp = this.userData.sharp;
+  shader.fragmentShader = shader.fragmentShader
+    .replace('#include <map_pars_fragment>', '#include <map_pars_fragment>\nuniform sampler2D softMap;\nuniform float sharp;')
+    .replace('#include <map_fragment>', [
+      '#ifdef USE_MAP',
+      'vec4 seen = mix( texture2D( softMap, vMapUv ), texture2D( map, vMapUv ), sharp );',
+      'seen.rgb = mix( vec3( dot( seen.rgb, vec3( 0.2126, 0.7152, 0.0722 ) ) ), seen.rgb, sharp );',
+      'diffuseColor *= seen;',
+      '#endif',
+    ].join('\n'));
+}
 const ORDERS = [{ s: 0.13, sill: -0.56, d: 0.12 }, { s: 0.065, sill: -0.54, d: 0.07 }, { s: 0, sill: -0.52, d: 0.07 }];
 
 function windowGeometry() {
@@ -185,14 +232,12 @@ export function createWorks(canvas, images, { onReady } = {}) {
     crown.add(m);
   }
   // the roof, seen from above as we come down: slabs of stone laid in rings
-  // round an opening in the middle, each slab a little different in height;
-  // round the opening a curb of blocks, and far down in it the warm light of
-  // the rooms inside the tower
-  const EYE_R = 0.46, CURB = 0.64;
+  // round one round stone in the middle, each slab a little different in height
+  const HUB = 0.3;
   const slabs = [];
   let seed = 11;
   const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-  const rings = [CURB, 0.98, 1.34, 1.7, 2.06, R + 0.03];
+  const rings = [HUB, 0.64, 0.98, 1.34, 1.7, 2.06, R + 0.03];
   for (let r = 0; r < rings.length - 1; r++) {
     const r0 = rings[r] + 0.012, r1 = rings[r + 1] - 0.012, n = Math.round((TAU * (r0 + r1) / 2) / 0.52);
     const turn = rnd() * TAU;
@@ -203,33 +248,19 @@ export function createWorks(canvas, images, { onReady } = {}) {
       slabs.push(g);
     }
   }
-  const paving = new THREE.Mesh(mergeGeometries(slabs), concrete(0xb3b1ac, [0.45, 0.45], [0.37, 0.11]));
-  const curb = [];
-  for (let k = 0; k < 12; k++) {
-    const g = segment(EYE_R, CURB, (k / 12) * TAU + 0.006, ((k + 1) / 12) * TAU - 0.006, 0.12, 0.01);
-    g.translate(0, top + 0.2, 0);
-    curb.push(g);
-  }
-  const ring = new THREE.Mesh(mergeGeometries(curb), stone);
-  for (const m of [paving, ring]) { m.castShadow = m.receiveShadow = true; crown.add(m); }
-  const SHAFT = 1.8;
-  const shaft = new THREE.Mesh(new THREE.CylinderGeometry(EYE_R, EYE_R, SHAFT, 48, 1, true), concrete(0x55534f, [2, 0.8]));
-  shaft.material.side = THREE.BackSide;
-  shaft.position.y = top + 0.2 - SHAFT / 2;
-  const deep = new THREE.Mesh(new THREE.CircleGeometry(EYE_R, 48), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.85, 0.52, 0.26), fog: false }));
-  deep.rotation.x = -Math.PI / 2;
-  deep.position.y = top + 0.2 - SHAFT + 0.01;
-  const ember = new THREE.PointLight(0xffa04a, 1.6, 2.4, 2);
-  ember.position.y = top + 0.2 - SHAFT + 0.4;
-  crown.add(shaft, deep, ember);
-  crown.traverse((m) => { if (m.isMesh && m !== deep && m !== shaft) m.castShadow = m.receiveShadow = true; });
+  const pave = concrete(0xb3b1ac, [0.45, 0.45], [0.37, 0.11]);
+  const paving = new THREE.Mesh(mergeGeometries(slabs), pave);
+  const hub = new THREE.Mesh(new THREE.CylinderGeometry(HUB - 0.012, HUB - 0.012, 0.038, 40), pave);
+  hub.position.y = top + 0.2 + 0.019;
+  crown.add(paving, hub);
+  crown.traverse((m) => { if (m.isMesh) m.castShadow = m.receiveShadow = true; });
   tower.add(crown);
 
   // the windows, set into the wall along the spiral
   const geo = windowGeometry();
   const tones = [0xcac8c3, 0xaeaca7, 0x9a9893];
   const glassMat = new THREE.MeshPhysicalMaterial({ color: 0xffffff, transparent: true, opacity: 0.16, roughness: 0.08, envMapIntensity: 1.6, depthWrite: false });
-  const glow = [];
+  const glow = [], views = [];
   const windows = images.map((img, i) => {
     const g = new THREE.Group();
     const s = spots[i];
@@ -248,24 +279,32 @@ export function createWorks(canvas, images, { onReady } = {}) {
     }
     const picTex = new THREE.Texture();
     picTex.colorSpace = THREE.SRGBColorSpace;
+    const softTex = new THREE.Texture();
+    softTex.colorSpace = THREE.SRGBColorSpace;
     const fit = () => {
       if (!img.naturalWidth) return;
       picTex.image = img;
       picTex.needsUpdate = true;
+      softTex.image = soften(img);
+      softTex.needsUpdate = true;
       const ia = img.naturalWidth / img.naturalHeight;
       const sx = Math.min(1, geo.picAspect / ia), sy = Math.min(1, ia / geo.picAspect);
       picTex.repeat.set(sx, sy);
       picTex.offset.set((1 - sx) / 2, (1 - sy) / 2);
+      view.sx = sx; view.sy = sy;
     };
+    const view = { tex: picTex, soft: softTex, sx: 0, sy: 0, k: 0, s: 0 };
     if (img.complete) fit(); else img.addEventListener('load', fit, { once: true });
-    const pic = new THREE.Mesh(geo.pic, new THREE.MeshBasicMaterial({ map: picTex, color: 0xb0b0b0 }));
+    const pic = new THREE.Mesh(geo.pic, softly(new THREE.MeshBasicMaterial({ map: picTex, color: 0xb0b0b0 }), softTex));
     pic.receiveShadow = true;
     g.add(pic);
-    // (each its own glass: the one the hand is on lights up, as if a lamp came on behind it)
+    // (each its own glass: the one coming round to the front lights up, as if a
+    // lamp came on behind it)
     const glass = new THREE.Mesh(geo.pic, glassMat.clone());
     glass.material.emissive.setHex(0xfff2e2);
     glass.material.emissiveIntensity = 0;
     glow.push({ mat: glass.material, k: 0 });
+    views.push(Object.assign(view, { pic: pic.material, glass: glass.material }));
     glass.position.z = 0.012;
     g.add(glass);
     tower.add(g);
@@ -300,14 +339,17 @@ export function createWorks(canvas, images, { onReady } = {}) {
   addEventListener('resize', resize);
   resize();
 
-  const state = { p: 0, sp: 0, mx: 0.5, my: 0.5, sx: 0.5, sy: 0.5, d: 0, sd: 0, a: 0, sa: 0, hover: false };
+  const state = { p: 0, sp: 0, mx: 0.5, my: 0.5, sx: 0.5, sy: 0.5, d: 0, sd: 0, a: 0, sa: 0, hover: false, target: -1 };
   const look = new THREE.Vector3();
   // flying into a window: 0 where the scroll has us, 1 so close that its
   // picture is all there is to see
   const zoom = { i: 0, k: 0 };
   const zc = new THREE.Vector3(), zn = new THREE.Vector3();
   const PIC_Y = (ORDERS[2].sill + HS) / 2, PIC_Z = -ORDERS.reduce((s, o) => s + o.d, 0);
-  const corners = [new THREE.Vector3(), new THREE.Vector3()];
+  // (the window's own corners; and how far a window may have turned from the
+  // front, in windows, and still be pointed at)
+  const OPENING = [[-0.5, H / 2], [0.5, H / 2], [0.5, -H / 2], [-0.5, -H / 2]], REACH = 0.85;
+  const QUAD = [[-0.6, H / 2 + 0.11], [0.6, H / 2 + 0.11], [0.6, -H / 2 - 0.1], [-0.6, -H / 2 - 0.1]], quadV = new THREE.Vector3();
   let last = performance.now();
   function place() {
     // a soft follow, the same at any frame rate: the tower has weight
@@ -344,16 +386,38 @@ export function createWorks(canvas, images, { onReady } = {}) {
     camera.lookAt(look);
     // the window coming round to the front lights up behind its glass as it
     // arrives, while still scrolling, brightest when it faces you square, and
-    // dims again as it turns away; the one the hand rests on glows fully
+    // dims again as it turns away
     const turnAt = tower.rotation.y / -STEP_A, front = clamp(Math.round(turnAt), 0, N - 1), kg = 1 - Math.exp(-dt * 8);
     const facing = 1 - smooth(0.06, 0.45, Math.abs(turnAt - front));
     const arrived = state.a > 0.85 && state.d < 0.1 ? 1 : 0;
     glow.forEach((g, i) => {
-      const to = i !== front ? 0 : state.hover ? 1 : 0.75 * facing * arrived;
+      const to = state.hover && i === state.target ? 0.75 : i !== front ? 0 : 0.75 * facing * arrived;
       if (Math.abs(to - g.k) < 0.001) return;
       g.k += (to - g.k) * kg;
-      g.mat.opacity = 0.16 + 0.2 * g.k;
-      g.mat.emissiveIntensity = 0.85 * g.k;
+    });
+    // the one the cursor has settled on is looked into: its picture comes clear
+    // out of the blur, its glass clears, its room is lit, its picture draws a
+    // little nearer and shifts a little with the hand, inside the window; all
+    // of it eased in and, as the cursor lets go, out again. (Without a cursor,
+    // on a touch screen, the one in front comes clear as it faces you; and
+    // the one flown into is always clear.)
+    const kv = 1 - Math.exp(-dt * 3.2), ks = 1 - Math.exp(-dt * 4), move = STILL.matches ? 0 : 1;
+    views.forEach((v, i) => {
+      const to = state.hover && i === state.target ? 1 : 0;
+      v.k = Math.abs(to - v.k) < 0.0005 ? to : v.k + (to - v.k) * kv;
+      const clear = Math.max(to, i === zoom.i && zoom.k > 0 ? 1 : 0, TOUCH.matches && i === front ? facing * arrived : 0);
+      v.s = Math.abs(clear - v.s) < 0.0005 ? clear : v.s + (clear - v.s) * ks;
+      v.pic.userData.sharp.value = v.s * v.s * (3 - 2 * v.s);
+      const e = v.k * v.k * (3 - 2 * v.k), gk = glow[i].k;
+      v.glass.opacity = (0.16 + 0.2 * gk) * (1 - 0.8 * e);
+      v.glass.emissiveIntensity = 0.85 * gk * (1 - 0.85 * e);
+      v.pic.color.setScalar(TONE.rest + (TONE.lit - TONE.rest) * e);
+      if (!v.sx) return;
+      const near = 1 + NEARER * e * move, rx = v.sx / near, ry = v.sy / near;
+      v.tex.repeat.set(rx, ry);
+      // (the hand across the window moves the picture a little within its margin)
+      const hx = clamp((state.sx - 0.5) * 1.6, -0.5, 0.5), hy = clamp((state.sy - 0.5) * 0.9, -0.5, 0.5);
+      v.tex.offset.set((1 - rx) / 2 - hx * (v.sx - rx), (1 - ry) / 2 + hy * (v.sy - ry));
     });
   }
 
@@ -426,19 +490,50 @@ export function createWorks(canvas, images, { onReady } = {}) {
     // 0 high above the tower, 1 at the first window
     setArrive(a) { state.a = a; },
     setPointer(x, y) { state.mx = x; state.my = y; },
-    setHover(on) { state.hover = on; },
+    // the hand on window i (or on none, -1), the one that is looked into
+    setHover(on, i = -1) { state.hover = on; state.target = i; },
     setZoom(i, k) { zoom.i = i; zoom.k = k; },
-    // which window is in front, and where it is on the screen (css pixels)
+    // which window is in front
     get active() { return clamp(Math.round(tower.rotation.y / -STEP_A), 0, N - 1); },
-    frontRect() {
-      const g = windows[this.active];
+    // the window under the hand (css pixels), or -1: not only the one in front,
+    // but the ones beside it too, until they have turned well away
+    aim(x, y) {
+      const turnAt = tower.rotation.y / -STEP_A, front = this.active;
+      for (const i of [front, front - 1, front + 1]) {
+        if (i < 0 || i >= N || Math.abs(turnAt - i) > REACH) continue;
+        if (inside(this.quadOf(i, OPENING), x, y)) return i;
+      }
+      return -1;
+    },
+    // where window i is on the screen, the box round it (css pixels)
+    rectOf(i) {
+      const q = this.quadOf(i, OPENING), xs = q.map((p) => p[0]), ys = q.map((p) => p[1]);
+      const x0 = Math.min(...xs), y0 = Math.min(...ys);
+      return { x: x0, y: y0, w: Math.max(...xs) - x0, h: Math.max(...ys) - y0 };
+    },
+    // the four corners of window i as they are seen (css pixels: top left, top
+    // right, bottom right, bottom left): of the window itself, or (by default)
+    // with lintel and sill and a little air, for the cursor that settles round it
+    quadOf(i, corners = QUAD) {
+      const g = windows[i];
       g.updateWorldMatrix(true, false);
-      corners[0].set(-0.5, H / 2, 0).applyMatrix4(g.matrixWorld).project(camera);
-      corners[1].set(0.5, -H / 2, 0).applyMatrix4(g.matrixWorld).project(camera);
       const w = canvas.clientWidth, h = canvas.clientHeight;
-      const x0 = (Math.min(corners[0].x, corners[1].x) + 1) / 2 * w, x1 = (Math.max(corners[0].x, corners[1].x) + 1) / 2 * w;
-      const y0 = (1 - Math.max(corners[0].y, corners[1].y)) / 2 * h, y1 = (1 - Math.min(corners[0].y, corners[1].y)) / 2 * h;
-      return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
+      return corners.map(([x, y]) => {
+        quadV.set(x, y, 0.02).applyMatrix4(g.matrixWorld).project(camera);
+        return [(quadV.x + 1) / 2 * w, (1 - quadV.y) / 2 * h];
+      });
     },
   };
+}
+
+// (a point inside a four-cornered shape that bulges nowhere inwards)
+function inside(q, x, y) {
+  let sign = 0;
+  for (let k = 0; k < 4; k++) {
+    const [ax, ay] = q[k], [bx, by] = q[(k + 1) % 4];
+    const s = Math.sign((bx - ax) * (y - ay) - (by - ay) * (x - ax));
+    if (s && sign && s !== sign) return false;
+    if (s) sign = s;
+  }
+  return true;
 }

@@ -68,6 +68,7 @@ Each project is one entry in the `.work-list` in `index.html`:
 
 - `data-selected` puts the project on the tower.
 - The `img` is its cover. It is the picture in the window and the first painting in its room.
+- The twelve projects on the tower are templates for now ("Project 01" to "Project 12"). Their pictures in `img/examples` are only examples. Delete that folder once every project has its own pictures.
 - More pictures for the room go into `data-pictures`, separated by spaces, up to six. They are also shown under the text when the project is opened from "All projects".
 - The text shown when the project is opened from "All projects" goes into `data-text`, with the German version in `data-text-de`. Separate paragraphs with an empty line. Without a text, a short "will follow soon" line is shown.
 - The `href` becomes a "View project" link under the text. With `href="#"` there is no link.
@@ -86,6 +87,7 @@ The second paragraph …" data-text-de="Lumina ist …">
 | What | Source | License |
 |---|---|---|
 | Textures and 3D models (concrete, stone, rock, wood, boulders) | [Poly Haven](https://polyhaven.com/) | CC0 |
+| Example pictures of the template projects (`img/examples`): views cut from the panoramas Lilienstein, Venice Sunset, Spiaggia di Mondello, Kiara 1 Dawn, Shanghai Bund, Rooftop Night, Wide Street 01, Hansaplatz; the app mockups drawn for this site from them | [Poly Haven](https://polyhaven.com/hdris) | CC0 |
 | IBM Plex Mono | IBM | SIL Open Font License 1.1 (`fonts/OFL.txt`) |
 | three.js, Lenis | | MIT |
 | GSAP, ScrollTrigger | GreenSock / Webflow | [Standard "No Charge" license](https://gsap.com/standard-license) |

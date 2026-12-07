@@ -151,15 +151,43 @@ if (!reduced) {
 // cursor ----------------------------------------------------------------------
 // what the cursor shows for the thing under it (set up below on a fine pointer)
 let cursorFrom = () => {};
+// the window of the tower the cursor has settled on, where it is on the screen
+// (set by the tower, frame by frame); and whether the hand is over a window
+let cursorLock = null, cursorOnHit = false;
 if (fine) {
   root.classList.add('has-cursor');
   const [cur, pail] = $$('.cursor'), label = $('.cursor-label', cur);
   const c = { x: -100, y: -100 };
   let scrolledAt = scrollY;
-  gsap.ticker.add(() => {
+  // settled on a window, the frame leaves the hand and lies round the window,
+  // as large as it and turned as it is turned to the eye, each corner on a
+  // corner of it (the word stays with the hand); letting go, it comes back.
+  // (drawn as a line through four points, which begin as the corners of the
+  // square at the hand, so the square in its place is not seen to change)
+  let lockK = 0, lockAt = null;
+  const lockLines = $$('.cursor-lock polygon', cur);
+  const sizeOf = () => (cur.classList.contains('is-view') ? 92 : cur.classList.contains('is-link') ? 34 : 8);
+  const SQUARE = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
+  gsap.ticker.add((time, dt) => {
     c.x += (pointer.x - c.x) * 0.24;
     c.y += (pointer.y - c.y) * 0.24;
     cur.style.transform = pail.style.transform = `translate3d(${c.x.toFixed(1)}px, ${c.y.toFixed(1)}px, 0)`;
+    // (a lock not renewed this moment is gone: the tower is no longer drawn)
+    const lock = cursorLock && performance.now() - cursorLock.t < 120 ? cursorLock : null;
+    if (lock) lockAt = lock;
+    if (lock || lockK) {
+      lockK += ((lock ? 1 : 0) - lockK) * (1 - Math.exp(-dt / 1000 * (lock ? 13 : 11)));
+      if (!lock && lockK < 0.003) lockK = 0;
+      cur.classList.toggle('is-lock', lockK > 0);
+      if (lockK) {
+        const e = lockK * lockK * (3 - 2 * lockK), h = sizeOf() / 2;
+        const pts = SQUARE.map(([sx, sy], k) => {
+          const [qx, qy] = lockAt.quad[k];
+          return `${(sx * h + (qx - c.x - sx * h) * e).toFixed(1)},${(sy * h + (qy - c.y - sy * h) * e).toFixed(1)}`;
+        }).join(' ');
+        lockLines.forEach((l) => l.setAttribute('points', pts));
+      }
+    }
     // the page moving under a resting hand: what is under it now (the browser
     // tells of it only once the hand moves again)
     if (scrollY !== scrolledAt && pointer.moved) {
@@ -174,7 +202,10 @@ if (fine) {
   cursorFrom = (el) => {
     const t = el && el.closest('[data-cursor], a, button');
     const view = t && t.dataset.cursor;
+    cursorOnHit = !!t && t.classList.contains('work-hit');
     cur.classList.toggle('is-view', !!view);
+    // (over a picture: a window of the tower, the one beside the names, a painting)
+    cur.classList.toggle('is-solid', !!view && !!t.closest('.work-hit, .archive-pic, .room-canvas'));
     cur.classList.toggle('is-link', !!t && !view);
     const paint = !t && !!el?.closest('.foot-in > span');
     cur.classList.toggle('is-paint', paint);
@@ -441,7 +472,7 @@ const nowTitle = $('.now-title');
 const nowMeta = $('.now-meta span');
 const nowHint = $('.now-hint');
 const hit = $('.work-hit');
-let hitIn = false, hitCss = '';
+let hitIn = false, hitCss = '', hitAt = 0;   // (hitAt: the window the link lies over)
 let earthTop = Infinity;   // where the earth's surface is on the screen, as it rises
 let warmEarth = null;      // its layers painted ahead, under the loader
 let workAt = null;         // the scroll position of the first window of the tower
@@ -584,9 +615,13 @@ if (works) {
     // to a little under the broken edge of its surface)
     works.setSeen(earthTop + 0.2 * innerHeight - r.top);
     if (!reduced) works.setPointer(eye.x / innerWidth, eye.y / innerHeight);
-    show(works.active);
-    // the link lies over the window in front, for the cursor and the click
-    const f = works.frontRect();
+    // the window meant: the one under the hand, which may be one beside the
+    // front, turning away or coming round; else the one in front
+    const aimed = fine && pointer.moved ? works.aim(pointer.x, pointer.y) : -1;
+    hitAt = aimed >= 0 ? aimed : works.active;
+    show(hitAt);
+    // the link lies over it, for the cursor and the click
+    const f = works.rectOf(hitAt);
     // only as much of it as can be seen: as the earth comes up over the window,
     // the part under the earth can no longer be pointed at (the line is taken
     // through the middle of the broken edge of the surface)
@@ -601,8 +636,14 @@ if (works) {
     // the cursor may be resting on it as the earth passes: let it see what is there now
     const inside = !off && pointer.x > f.x && pointer.x < f.x + f.w && pointer.y > f.y && pointer.y < f.y + h;
     if (inside !== hitIn) { hitIn = inside; cursorFrom(document.elementFromPoint(pointer.x, pointer.y)); }
-    // the window and the words under its name answer each other
-    works.setHover(!off && hitIn);
+    // the cursor settles on the window the hand rests on, a frame round all of
+    // it, the moment the hand comes over it (still or turning), and its picture
+    // comes clear; the hand off it (or the window turned away from under it), it lets go
+    const now = performance.now();
+    const lock = cursorOnHit && hitIn && !off;
+    // (as much of it as stands above the earth)
+    cursorLock = lock ? { quad: works.quadOf(hitAt).map(([x, y]) => [x, Math.min(y, cover)]), t: now } : null;
+    works.setHover(lock, hitAt);
   });
 } else {
   show(0);
@@ -723,7 +764,7 @@ hit.addEventListener('blur', () => hit.classList.remove('is-quiet'));
 hit.addEventListener('pointerdown', () => hit.classList.add('is-quiet'));
 hit.addEventListener('click', (e) => {
   e.preventDefault();
-  if (works) openRoom(works.active);
+  if (works) openRoom(hitAt);
 });
 roomUI.close.addEventListener('click', leaveRoom);
 // looking closer: a painting clicked, the eye goes up to it until it fills
@@ -845,11 +886,18 @@ gsap.ticker.add(() => {
 // the header: light words, dark ones only on the white of the cloud
 const topBar = $('.top');
 let topLight = false;
+// (where the header ends, for the hand)
+// the cursor takes the colour of the header's words wherever it is, light or
+// dark (light over the index, which is dark whatever lies under it)
+let cursorDark = false;
+const cursorEls = $$('.cursor'), indexEl = $('.archive');
 gsap.ticker.add(() => {
   // dark only inside the white of the cloud; on the shaded side of the tower,
   // where the words stand, light reads better
   const light = !menuOpen && where.sky > 0.8 && where.a < 0.38;
   if (light !== topLight) { topLight = light; topBar.classList.toggle('is-light', light); }
+  const dark = light && indexEl.hidden;
+  if (dark !== cursorDark) { cursorDark = dark; cursorEls.forEach((el) => el.classList.toggle('is-dark', dark)); }
 });
 
 // all projects: the names stand round a drum that turns like the tower --------
@@ -861,7 +909,6 @@ const drumEl = $('.archive-drum');
 const bodyEl = $('.archive-body');
 const viewEl = $('.archive-view');
 const picEl = $('.archive-pic');
-const panes = $$('img', picEl);
 const info = { title: $('.ai-title'), cat: $('.ai-cat'), year: $('.ai-year') };
 archiveList.innerHTML = projects.map((p) => `<li data-cat="${p.meta[0]}"><a href="${p.a.getAttribute('href')}" data-cursor="${t('cursor.view')}" data-i18n-cursor="cursor.view">${p.title}<span class="sr">, ${cat(p.meta[0])}, ${p.meta[1]}</span></a></li>`).join('');
 $('.work-index b').textContent = projects.length;
@@ -871,7 +918,7 @@ if (coarse) { const h = $('.af-turn'); h.dataset.i18n = 'turn.swipe'; h.textCont
 const rows = $$('li', archiveList);
 const links = rows.map((r) => $('a', r));
 const STEP = (15 * Math.PI) / 180;           // the angle from one name to the next
-const drum = { pos: 0, target: 0, spin: 0, set: rows.map((_, i) => i), R: 300, lh: 70, shown: -1, drag: null, moved: false, snap: 0 };
+const drum = { pos: 0, target: 0, spin: 0, set: rows.map((_, i) => i), R: 300, lh: 70, shown: -1, shownAt: 0, hover: -1, hoverAt: 0, drag: null, moved: false, snap: 0 };
 const narrow = () => innerWidth <= 760;
 // the distance of the k-th name from the middle line, the shorter way round
 function wrapD(k, n, p) { let d = (((k - p) % n) + n) % n; if (d > n / 2) d -= n; return d; }
@@ -913,13 +960,36 @@ function showProject(ri) {
   info.title.dataset.plain = p.title;
   info.title.textContent = p.title;
   if (!reduced) scramble(info.title, 0.4);
-  // the new picture rises over the old from below, as the index itself came;
-  // a project with no picture of its own yet shows the white ground
-  const [under, over] = panes;
-  const was = over.getAttribute('src');
-  if (was) under.setAttribute('src', was); else under.removeAttribute('src');
-  if (/placeholder\.png$/.test(p.img.src)) over.removeAttribute('src'); else over.setAttribute('src', p.img.src);
-  gsap.fromTo(over, { clipPath: 'inset(100% 0 0 0)' }, { clipPath: 'inset(0% 0 0 0)', duration: reduced ? 0 : 0.8, ease: 'expo.out', overwrite: true });
+  drum.shownAt = performance.now();
+  // the new picture rises over the old from below, as the index itself came,
+  // settling as it rises. Each one is a layer of its own over what is there:
+  // a fast hand, passing name after name, sees each rise over the last just
+  // as that one stood, and nothing jumps. A layer fully risen takes away
+  // those under it. A project with no picture of its own yet shows the white ground.
+  const pane = document.createElement('i');
+  if (!/placeholder\.png$/.test(p.img.src)) pane.style.backgroundImage = `url("${p.img.src}")`;
+  picEl.append(pane);
+  if (reduced) { picEl.replaceChildren(pane); return; }
+  const done = () => { while (pane.previousElementSibling) pane.previousElementSibling.remove(); };
+  // (one change hard on another, as the drum spins, is a quick fade instead:
+  // rises cut off one after the other would leave the picture in strips)
+  const now = performance.now(), quick = now - picAt < 350;
+  picAt = now;
+  if (quick) gsap.fromTo(pane, { opacity: 0 }, { opacity: 1, duration: 0.3, ease: 'power1.out', onComplete: done });
+  else gsap.fromTo(pane, { clipPath: 'inset(100% 0 0 0)', scale: 1.12 }, { clipPath: 'inset(0% 0 0 0)', scale: 1, duration: 0.75, ease: 'expo.out', onComplete: done });
+}
+let picAt = 0;
+// every picture of the index fetched and made ready as it opens, so none has
+// to be waited for when its name comes onto the line
+let picsReady = null;
+function readyPictures() {
+  if (picsReady) return;
+  picsReady = projects.filter((p) => !/placeholder\.png$/.test(p.img.src)).map((p) => {
+    const im = new Image();
+    im.src = p.img.src;
+    im.decode().catch(() => {});
+    return im;
+  });
 }
 let opener = null, archiveOpen = false;
 addEventListener('resize', () => { if (archiveOpen) measureDrum(); });
@@ -928,6 +998,7 @@ function openArchive() {
   archiveOpen = true;
   opener = document.activeElement;
   archive.hidden = false;
+  readyPictures();
   lenis?.stop();
   sound.setMuffled(true);
   measureDrum();
@@ -1264,10 +1335,15 @@ gsap.ticker.add((time, dt) => {
     li.style.pointerEvents = o > 0.06 ? '' : 'none';
   });
   countTo(act);
-  // the picture changes once the drum has (nearly) come to rest, or at once for the hand
-  const ri = drum.set[act];
+  // the picture changes at once for the hand and for a drum come (nearly) to
+  // rest; while it turns fast, it follows the names a few times a second
+  // (the hand has to rest on a name a moment: swept quickly over the names, it
+  // changes the picture only where it stops)
+  const ri = drum.set[act], now = performance.now();
+  if (hover !== drum.hover) { drum.hover = hover; drum.hoverAt = now; }
+  const settled = hover >= 0 ? now - drum.hoverAt > 90 : Math.abs(drum.target - p) < 0.5 || now - drum.shownAt > 110;
   // (not while one is open over it: its picture is the one that goes back there)
-  if (detail < 0 && ri !== drum.shown && (hover >= 0 || Math.abs(drum.target - p) < 0.5)) showProject(ri);
+  if (detail < 0 && ri !== drum.shown && settled) showProject(ri);
 });
 
 // band: drifts on its own, scrolling pushes it and leans it -------------------

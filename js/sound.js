@@ -322,7 +322,7 @@ function ensure() {
   muffle.type = 'lowpass'; muffle.Q.value = 0.6;
   muffle.frequency.value = muffled ? 420 : 20000;
   duck = ctx.createGain();
-  duck.gain.value = muffled ? 0.55 : 1;
+  duck.gain.value = muffled ? 0 : 1;
   master.connect(muffle).connect(duck).connect(ctx.destination);
   hall = ctx.createConvolver();
   hall.buffer = impulse(4.2, 2.6);
@@ -385,19 +385,23 @@ export function setMix(next) {
   mix();
 }
 
-// muffled: dull and quieter, as if through a wall or under water
+// under the index: the rooms go away, growing dull as they fade, until only
+// the ticks of the index are heard (they do not pass through here); closed,
+// the rooms come back, slowly and evenly
 export function setMuffled(on) {
   muffled = on;
   if (!ctx) return;
   const t = ctx.currentTime;
   if (on) {
     muffle.frequency.cancelScheduledValues(t);
-    muffle.frequency.setTargetAtTime(420, t, 0.18);
+    muffle.frequency.setValueAtTime(Math.max(60, muffle.frequency.value), t);
+    muffle.frequency.setTargetAtTime(420, t, 0.3);
     duck.gain.cancelScheduledValues(t);
-    duck.gain.setTargetAtTime(0.55, t, 0.18);
+    duck.gain.setValueAtTime(duck.gain.value, t);
+    duck.gain.setTargetAtTime(0, t, 0.35);
     return;
   }
-  openUp(t, 1.8);
+  openUp(t, 2.2);
 }
 // opening up again slowly and evenly: the filter climbs at an even pace in
 // pitch (exponentially in hertz), the level comes back over the same time,
