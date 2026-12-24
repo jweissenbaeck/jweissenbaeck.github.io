@@ -13,15 +13,18 @@
 <meta name="googlebot" content="noindex, nofollow, noarchive">
 <meta name="theme-color" content="#070707">
 <title>Transformer · Jacob Weissenbäck</title>
-<meta name="description" content="Turn a video into MP4, WebM, GIF or MP3, right in the browser. Nothing is uploaded.">
+<meta name="description" content="Turn a video into MP4, WebM, GIF or MP3, or a photo into JPG, PNG, WebP or ICO, right in the browser.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 44'%3E%3Crect width='30' height='44' fill='%23070707'/%3E%3Cpath d='M6 40V26A19 19 0 0 1 15 9A19 19 0 0 1 24 26V40Z' fill='%23e9e7e2'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="transformer.css?v=2026122401">
-<script type="module" src="transformer.js?v=2026122401"></script>
+<link rel="stylesheet" href="transformer.css?v=2026122404">
+<script type="module" src="transformer.js?v=2026122404"></script>
 </head>
 <body>
 
 <header class="t-top">
   <a class="t-mark" href="../" aria-label="Jacob Weissenbäck, portfolio">JW</a>
+  <div class="t-mode" role="group" aria-label="Video or photo">
+    <button type="button" data-mode="video" data-t="video" aria-pressed="true">Video</button><button type="button" data-mode="photo" data-t="photo" aria-pressed="false">Photo</button>
+  </div>
   <div class="t-lang" role="group" aria-label="Language">
     <button type="button" data-lang="en" aria-pressed="true">EN</button><span aria-hidden="true">/</span><button type="button" data-lang="de" aria-pressed="false">DE</button>
   </div>
@@ -48,10 +51,6 @@
     <!-- 2 · into what -->
     <fieldset class="t-formats" hidden>
       <legend data-t="into">Into</legend>
-      <label><input type="radio" name="format" value="mp4" checked><span>MP4</span></label>
-      <label><input type="radio" name="format" value="webm"><span>WebM</span></label>
-      <label><input type="radio" name="format" value="gif"><span>GIF</span></label>
-      <label><input type="radio" name="format" value="mp3"><span>MP3</span></label>
     </fieldset>
     <p class="t-hint" hidden></p>
     <button class="t-go" type="button" hidden data-t="go">Convert</button>
@@ -73,7 +72,6 @@
     <p class="t-error" role="alert" hidden></p>
   </div>
 
-  <p class="t-note" data-t="private">Everything happens on your own device. Your file is never uploaded anywhere.</p>
 </main>
 
 <footer class="t-foot">
