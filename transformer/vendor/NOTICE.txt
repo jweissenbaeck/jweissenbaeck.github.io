@@ -1,0 +1,26 @@
+Transformer: third-party software
+=================================
+
+The Transformer runs FFmpeg in the browser through ffmpeg.wasm.
+
+ffmpeg.wasm wrapper (vendor/ffmpeg/)
+  @ffmpeg/ffmpeg 0.13.0, MIT License: see vendor/ffmpeg/LICENSE
+  https://github.com/ffmpegwasm/ffmpeg.wasm
+
+ffmpeg.wasm core (vendor/core/)
+  @ffmpeg/core 0.13.0, a WebAssembly build of FFmpeg.
+  Its glue code is under the MIT License: see vendor/core/LICENSE.
+  The compiled core contains FFmpeg built with GPL components (among them
+  x264, x265, libvpx, LAME, Opus, Vorbis, Theora and libwebp), so the core
+  as a whole is distributed under the GNU General Public License,
+  version 2 or later.
+
+  FFmpeg:      https://ffmpeg.org/legal.html
+  Source code of this build, with its build scripts:
+               https://github.com/ffmpegwasm/ffmpeg.wasm
+  GNU GPL v2:  https://www.gnu.org/licenses/old-licenses/gpl-2.0.html
+
+The files in vendor/ are the unmodified published builds of these packages.
+
+The Transformer itself does not use or keep any data. The file you choose
+is processed only in your own browser and is never uploaded.

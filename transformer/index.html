@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Only this page's own files may run or be fetched; nothing from anywhere else.
+     (The converter's engine is a WebAssembly file, hence 'wasm-unsafe-eval'; the
+     results are shown and saved from blob: addresses made on the page itself.) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; connect-src 'self' blob:; img-src 'self' blob: data:; media-src 'self' blob:; style-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<!-- Reachable only by its link: kept out of search results, and nothing on the portfolio points here. -->
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="googlebot" content="noindex, nofollow, noarchive">
+<meta name="theme-color" content="#070707">
+<title>Transformer · Jacob Weissenbäck</title>
+<meta name="description" content="Turn a video into MP4, WebM, GIF or MP3, right in the browser. Nothing is uploaded.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 44'%3E%3Crect width='30' height='44' fill='%23070707'/%3E%3Cpath d='M6 40V26A19 19 0 0 1 15 9A19 19 0 0 1 24 26V40Z' fill='%23e9e7e2'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="transformer.css?v=2026122401">
+<script type="module" src="transformer.js?v=2026122401"></script>
+</head>
+<body>
+
+<header class="t-top">
+  <a class="t-mark" href="../" aria-label="Jacob Weissenbäck, portfolio">JW</a>
+  <div class="t-lang" role="group" aria-label="Language">
+    <button type="button" data-lang="en" aria-pressed="true">EN</button><span aria-hidden="true">/</span><button type="button" data-lang="de" aria-pressed="false">DE</button>
+  </div>
+</header>
+
+<main class="t-main">
+  <h1 class="t-title">Transformer</h1>
+  <p class="t-lead" data-t="lead">Turn a video into MP4, WebM, GIF or MP3.</p>
+
+  <div class="t-card">
+    <!-- 1 · a file -->
+    <label class="t-drop">
+      <input class="t-input" type="file" accept="video/*,audio/*,.mkv,.mov,.m4v,.avi,.wmv,.flv,.3gp,.ts,.mts,.m2ts,.ogv,.mpg,.mpeg,.vob">
+      <span class="t-drop-big" data-t="drop">Drop a video here</span>
+      <span class="t-drop-small" data-t="choose">or click to choose one</span>
+    </label>
+
+    <div class="t-file" hidden>
+      <p class="t-file-name"></p>
+      <p class="t-file-size"></p>
+      <button class="t-link t-change" type="button" data-t="change">Choose another</button>
+    </div>
+
+    <!-- 2 · into what -->
+    <fieldset class="t-formats" hidden>
+      <legend data-t="into">Into</legend>
+      <label><input type="radio" name="format" value="mp4" checked><span>MP4</span></label>
+      <label><input type="radio" name="format" value="webm"><span>WebM</span></label>
+      <label><input type="radio" name="format" value="gif"><span>GIF</span></label>
+      <label><input type="radio" name="format" value="mp3"><span>MP3</span></label>
+    </fieldset>
+    <p class="t-hint" hidden></p>
+    <button class="t-go" type="button" hidden data-t="go">Convert</button>
+
+    <!-- 3 · while it works -->
+    <div class="t-busy" hidden>
+      <div class="t-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div>
+      <p class="t-status" aria-live="polite"><span class="t-status-text"></span><span class="t-pct"></span></p>
+      <button class="t-link t-cancel" type="button" data-t="cancel">Cancel</button>
+    </div>
+
+    <!-- 4 · done -->
+    <div class="t-done" hidden>
+      <div class="t-preview"></div>
+      <a class="t-save" href="#" download><span data-t="save">Download</span> <span class="t-save-meta"></span></a>
+      <button class="t-link t-again" type="button" data-t="again">Convert another file</button>
+    </div>
+
+    <p class="t-error" role="alert" hidden></p>
+  </div>
+
+  <p class="t-note" data-t="private">Everything happens on your own device. Your file is never uploaded anywhere.</p>
+</main>
+
+<footer class="t-foot">
+  <a href="../" data-t="back">Portfolio</a>
+  <a href="vendor/NOTICE.txt" data-t="licences">Licences</a>
+</footer>
+
+<noscript><p class="t-noscript">The Transformer needs JavaScript.</p></noscript>
+</body>
+</html>
