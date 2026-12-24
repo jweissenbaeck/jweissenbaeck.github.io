@@ -200,11 +200,19 @@ export function createCave(canvas, { onReady } = {}) {
     { items: ['skill.4', 'skill.5', 'skill.6', 'skill.7'], indent: [0.9, 0, 1.9, 0.4] },
   ];
   const skillsMat = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthTest: false, depthWrite: false, fog: false, toneMapped: false });
-  const skills = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), skillsMat);
-  skills.renderOrder = 1;
+  // (two halves of the one picture of the list, a column each, so that the
+  // space between them can be kept as wide as the figure on any screen)
+  const halves = [0, 1].map(() => {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), skillsMat);
+    m.renderOrder = 1;
+    return m;
+  });
+  const skills = new THREE.Group();
+  skills.add(...halves);
   skills.visible = false;
   scene.add(skills);
-  let skillsAspect = 0;
+  // (the picture's size in pixels, and where in it, 0..1, the columns part)
+  let skillsAspect = 0, skillsW = 0, skillsH = 0, skillsSplit = 0.5;
   const skillsDone = track.add();
   const px = 130;
   const font = `500 ${px}px "Plex Mono", ui-monospace, monospace`;
@@ -213,7 +221,8 @@ export function createCave(canvas, { onReady } = {}) {
     const c = document.createElement('canvas');
     const ctx = c.getContext('2d');
     ctx.font = font;
-    const tracking = -0.03 * px, lead = 1.34 * px, gap = 0.8 * px;   // narrow: the figure sits across it
+    // (the columns are drawn close; placeSkills sets them apart, round the figure)
+    const tracking = -0.03 * px, lead = 1.34 * px, gap = 0.3 * px;
     const lineW = (l) => [...l].reduce((a, ch) => a + ctx.measureText(ch).width, 0) + tracking * (l.length - 1);
     const colW = COLUMNS.map((col) => Math.max(...col.items.map((it, k) => lineW(t(it).toUpperCase()) + col.indent[k] * px)));
     const asc = ctx.measureText('H').actualBoundingBoxAscent;
@@ -243,6 +252,13 @@ export function createCave(canvas, { onReady } = {}) {
     skillsMat.map = tex;
     skillsMat.needsUpdate = true;
     skillsAspect = c.height / c.width;
+    skillsW = c.width; skillsH = c.height; skillsSplit = (mid + gap / 2) / c.width;
+    // each half shows its own part of the picture
+    halves.forEach((m, i) => {
+      const uv = m.geometry.attributes.uv;
+      for (let k = 0; k < uv.count; k++) uv.setX(k, i ? skillsSplit + (k % 2) * (1 - skillsSplit) : (k % 2) * skillsSplit);
+      uv.needsUpdate = true;
+    });
     skills.visible = !tall;
     placeSkills();
   };
@@ -353,13 +369,22 @@ export function createCave(canvas, { onReady } = {}) {
     const wid = hgt * camera.aspect;
     up.set(0, 1, 0).applyQuaternion(probe.quaternion);
     side.set(1, 0, 0).applyQuaternion(probe.quaternion);
-    // straight ahead, a little above the middle: the figure's head sits in the letters
-    // (a touch to the right, clear of the propped arm, as far as the screen allows)
-    const w = Math.min(wid * 0.92, (hgt * 0.4) / skillsAspect);
-    skills.scale.set(w, w * skillsAspect, 1);
-    skills.position.copy(pv).addScaledVector(lv.sub(pv).normalize(), SKILLS_DIST)
-      .addScaledVector(up, hgt * 0.035).addScaledVector(side, Math.min(wid * 0.025, (wid * 0.96 - w) / 2));
-    skills.quaternion.copy(probe.quaternion);
+    // straight ahead, a little above the middle, a column either side of the
+    // figure: between them a space kept clear, as wide as the figure on its
+    // stone and a little more (its middle a touch right of the screen's, where
+    // the figure sits). The words as large as the height allows, or smaller,
+    // so that each column still fits between the space and the screen's edge.
+    const clear = hgt * 0.46, mid = hgt * 0.03;
+    const widest = Math.max(skillsSplit, 1 - skillsSplit) * skillsW;
+    const u = Math.min((hgt * 0.4) / skillsH, (wid * 0.47 - clear / 2 - mid) / widest);
+    const at = pv.clone().addScaledVector(lv.sub(pv).normalize(), SKILLS_DIST)
+      .addScaledVector(up, hgt * 0.035).addScaledVector(side, mid);
+    halves.forEach((m, i) => {
+      const cw = (i ? 1 - skillsSplit : skillsSplit) * skillsW * u;
+      m.scale.set(cw, skillsH * u, 1);
+      m.position.copy(at).addScaledVector(side, (i ? 1 : -1) * (clear / 2 + cw / 2));
+      m.quaternion.copy(probe.quaternion);
+    });
   }
 
   // On a tall screen the figure is small, and the list drawn into the room

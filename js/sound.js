@@ -187,22 +187,23 @@ function buildSky(r) {
 }
 
 // ------------------------------------------------------------------- tower
-// four chords that move slowly round, strings and breath, under the turning tower
+// four chords that move slowly round, strings and breath, under the turning
+// tower: warm and open, in daylight (F with an added ninth, C major seventh,
+// A minor seventh, G with a suspended second), never sinking
 function buildTower(r) {
-  const out = ctx.createGain(); out.gain.value = 0.042;
-  const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 900; lp.Q.value = 0.5;
-  drift(lp.frequency, 0.05, 260);
+  const out = ctx.createGain(); out.gain.value = 0.034;
+  const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1100; lp.Q.value = 0.4;
+  drift(lp.frequency, 0.05, 220);
   out.connect(lp);
-  send(r, lp, 0.6, 1.1).connect(r.bus);
-  // D minor, B flat major seventh, F major, C with a suspended fourth
-  const CHORDS = [[146.83, 220, 293.66, 349.23, 440], [116.54, 174.61, 293.66, 349.23, 440], [87.31, 174.61, 261.63, 349.23, 440], [130.81, 196, 261.63, 349.23, 392]];
+  send(r, lp, 0.75, 0.6).connect(r.bus);
+  const CHORDS = [[87.31, 174.61, 220, 261.63, 392], [65.41, 196, 246.94, 329.63, 392], [110, 164.81, 261.63, 329.63, 392], [98, 146.83, 220, 293.66, 392]];
   const VOICES = 5;
   const voices = Array.from({ length: VOICES }, () => {
     const g = ctx.createGain(); g.gain.value = 0;
     g.connect(out);
-    // each voice: two slightly detuned saws, so it shimmers like a section
+    // each voice: a saw and a triangle a hair apart, a soft section, not a shimmer
     const osc = [ctx.createOscillator(), ctx.createOscillator()];
-    osc.forEach((o, k) => { o.type = 'sawtooth'; o.detune.value = k ? 7 : -7; o.connect(g); o.start(); });
+    osc.forEach((o, k) => { o.type = k ? 'triangle' : 'sawtooth'; o.detune.value = k ? 3 : -3; o.connect(g); o.start(); });
     return { g, osc };
   });
   let i = 0;
@@ -216,21 +217,19 @@ function buildTower(r) {
     i++;
     r.timer = setTimeout(r.tick, 9000);
   };
-  // the wind round the walls, low and thin
+  // a breeze round the walls: soft and broad, nothing that whistles
   const src = loopNoise(false);
-  const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 520; bp.Q.value = 6;
-  drift(bp.frequency, 0.04, 140);
-  const wg = ctx.createGain(); wg.gain.value = 0.012;
-  src.connect(bp).connect(wg);
-  send(r, wg, 0.5, 0.8).connect(r.bus);
-  // the further down the tower, the lower it all sounds (up to a minor seventh),
-  // and back up again on the way up; it glides, it never steps
-  const DOWN = 10;
+  const wlp = ctx.createBiquadFilter(); wlp.type = 'lowpass'; wlp.frequency.value = 420; wlp.Q.value = 0.3;
+  const whp = ctx.createBiquadFilter(); whp.type = 'highpass'; whp.frequency.value = 120;
+  drift(wlp.frequency, 0.04, 120);
+  const wg = ctx.createGain(); wg.gain.value = 0.018;
+  drift(wg.gain, 0.05, 0.007);
+  src.connect(wlp).connect(whp).connect(wg);
+  send(r, wg, 0.7, 0.3).connect(r.bus);
+  // the further down the tower, the softer the light in it: the strings a
+  // little darker, but the same notes all the way
   r.setDepth = (d) => {
-    const t = ctx.currentTime, cents = -DOWN * 100 * d;
-    voices.forEach((v) => v.osc.forEach((o, k) => o.detune.setTargetAtTime((k ? 7 : -7) + cents, t, 0.3)));
-    bp.frequency.setTargetAtTime(520 * Math.pow(2, cents / 1200), t, 0.3);
-    lp.frequency.setTargetAtTime(900 * Math.pow(2, cents / 2400), t, 0.3);
+    lp.frequency.setTargetAtTime(1100 * Math.pow(2, -0.5 * d), ctx.currentTime, 0.4);
   };
 }
 
@@ -270,31 +269,50 @@ function buildCave(r) {
 }
 
 // -------------------------------------------------------------------- deep
-// the end of the way down, in the dark: A, an octave and a fifth deep, hardly
-// moving; a darker breath of air over it; the whole of it in the long echo of
-// the cave behind
+// the end of the way down: a small fire in the dark, warm and close. Its low
+// breath, flickering; a soft hiss over it; and now and then a crackle, alone
+// or a few together. Only a little of the cave's echo round it.
 function buildDeep(r) {
-  const out = ctx.createGain(); out.gain.value = 0.026;
-  const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 700; lp.Q.value = 0.4;
-  drift(lp.frequency, 0.02, 250);
-  out.connect(lp);
-  send(r, lp, 0.5, 1.3, cavern).connect(r.bus);
-  for (const [f, level] of [[55, 1], [82.41, 0.6], [110, 0.35], [164.81, 0.18]]) {
-    const g = ctx.createGain(); g.gain.value = level * 0.6;
-    drift(g.gain, rand(0.02, 0.045), level * 0.35);
-    for (const det of [-4, 4]) {
-      const o = ctx.createOscillator(); o.type = det < 0 ? 'sine' : 'triangle'; o.frequency.value = f; o.detune.value = det;
-      o.connect(g); o.start();
+  const out = ctx.createGain(); out.gain.value = 1;
+  out.connect(r.bus);
+  // the breath of the flames
+  const roar = loopNoise(true);
+  const rlp = ctx.createBiquadFilter(); rlp.type = 'lowpass'; rlp.frequency.value = 360; rlp.Q.value = 0.4;
+  const rhp = ctx.createBiquadFilter(); rhp.type = 'highpass'; rhp.frequency.value = 45;
+  drift(rlp.frequency, 0.13, 110);
+  const rg = ctx.createGain(); rg.gain.value = 0.06;
+  drift(rg.gain, 0.31, 0.016);
+  drift(rg.gain, 0.07, 0.012);
+  roar.connect(rlp).connect(rhp).connect(rg);
+  send(r, rg, 0.9, 0.2, cavern).connect(out);
+  // the hiss
+  const hiss = loopNoise(false);
+  const hhp = ctx.createBiquadFilter(); hhp.type = 'highpass'; hhp.frequency.value = 2600;
+  const hlp = ctx.createBiquadFilter(); hlp.type = 'lowpass'; hlp.frequency.value = 6500;
+  const hg = ctx.createGain(); hg.gain.value = 0.0022;
+  drift(hg.gain, 0.43, 0.0009);
+  hiss.connect(hhp).connect(hlp).connect(hg);
+  send(r, hg, 0.9, 0.15, cavern).connect(out);
+  // the crackles: a click a few thousandths of a second long, each played a
+  // little higher or lower, brighter or duller, louder or softer
+  const len = Math.floor(ctx.sampleRate * 0.012);
+  const click = ctx.createBuffer(1, len, ctx.sampleRate), cd = click.getChannelData(0);
+  for (let i = 0; i < len; i++) cd[i] = (Math.random() * 2 - 1) * Math.exp(-i / (len * 0.12));
+  const crack = ctx.createGain(); crack.gain.value = 1;
+  send(r, crack, 0.85, 0.3, cavern).connect(out);
+  schedule(r, () => {
+    const n = Math.random() < 0.7 ? 1 : 2 + Math.floor(Math.random() * 3);
+    let t = ctx.currentTime + 0.02;
+    for (let k = 0; k < n; k++) {
+      const s = ctx.createBufferSource(); s.buffer = click; s.playbackRate.value = rand(0.5, 1.5);
+      const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = rand(1100, 4200); bp.Q.value = 0.8;
+      const g = ctx.createGain(); g.gain.value = rand(0.025, 0.09);
+      const pan = ctx.createStereoPanner(); pan.pan.value = rand(-0.35, 0.35);
+      s.connect(bp).connect(g).connect(pan).connect(crack);
+      s.start(t);
+      t += rand(0.03, 0.16);
     }
-    g.connect(out);
-  }
-  const src = loopNoise(false);
-  const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 380; bp.Q.value = 2.5;
-  drift(bp.frequency, 0.03, 120);
-  const ng = ctx.createGain(); ng.gain.value = 0.005;
-  drift(ng.gain, 0.04, 0.003);
-  src.connect(bp).connect(ng);
-  send(r, ng, 0.4, 1.2, cavern).connect(r.bus);
+  }, 0.25, 1.6);
 }
 
 // ----------------------------------------------------------------- gallery

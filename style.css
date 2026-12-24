@@ -17,7 +17,6 @@
   --gut: clamp(16px, 2.8vw, 44px);
   --fs-meta: 11px;
   --fs-body: 15px;
-  --fs-name: clamp(22px, 2.5vw, 40px);
   --fs-title: clamp(28px, 3.6vw, 58px);
   --ease: cubic-bezier(.2, .7, .1, 1);
 
@@ -123,6 +122,7 @@ body::after {
 }
 /* (the pail keeps its own colours) */
 .cursor-pail { z-index: 61; }
+.cursor-word { z-index: 62; }
 .cursor.is-on { opacity: 1; }
 /* the colour of the header's words, wherever it is: dark only where they are
    (in the white of the cloud) */
@@ -143,8 +143,10 @@ body::after {
    is seen, its four corners set from main.js frame by frame */
 .cursor-lock { position: absolute; left: 0; top: 0; width: 1px; height: 1px; max-width: none; overflow: visible; opacity: 0; }
 .cursor-lock polygon { fill: none; stroke-linejoin: miter; }
-.cursor-lock .cl-edge { stroke: rgba(14,14,13,.42); stroke-width: 3.5; }
-.cursor-lock .cl-line { stroke: currentColor; stroke-width: 1.5; }
+/* (dark as the words on the tower, with a faint light edge for where it
+   crosses a dark picture) */
+.cursor-lock .cl-edge { stroke: rgba(238,237,233,.3); stroke-width: 3.5; }
+.cursor-lock .cl-line { stroke: var(--ink); stroke-width: 1.5; }
 .cursor.is-lock .cursor-lock { opacity: 1; }
 .cursor.is-lock .cursor-box { opacity: 0; }
 .cursor-label {
@@ -155,10 +157,13 @@ body::after {
   opacity: 0; transition: opacity .3s;
 }
 .cursor.is-view .cursor-label { opacity: 1; }
-/* over a picture, frame and word could be lost in it: each has a soft dark
+/* over a picture, the frame could be lost in it: it has a soft dark
    edge there that holds it apart from what is under it */
 .cursor.is-solid .cursor-box { border-width: 1.5px; box-shadow: 0 0 0 1px rgba(14,14,13,.42), inset 0 0 0 1px rgba(14,14,13,.42), 0 2px 16px rgba(14,14,13,.3); }
-.cursor.is-solid .cursor-label { font-weight: 600; text-shadow: 0 0 1px rgba(14,14,13,.9), 0 0 4px rgba(14,14,13,.6), 0 1px 12px rgba(14,14,13,.5); }
+/* the word over a picture: in difference with it, light over the dark of it,
+   dark over the light, so it is read on any picture */
+.cursor-word.is-solid { mix-blend-mode: difference; color: #fff; }
+.cursor-word.is-solid .cursor-label { font-weight: 600; }
 /* over the words in the dark: a pail of paint, holding the colour that the
    next click throws */
 .cursor-bucket {
@@ -328,25 +333,37 @@ html.i18n-wait [data-i18n], html.i18n-wait [data-i18n-html] { visibility: hidden
   position: absolute; left: var(--gut); top: clamp(110px, 21vh, 220px);
   will-change: transform;
 }
+/* the name on two lines, large; under it a hairline as wide as the name, and
+   under that what and where, at its two ends. Each line rises into view from
+   behind its own lower edge, its letters drawing together as they come; the
+   hairline is drawn from the left (main.js) */
 .hero-name {
-  font-size: var(--fs-name);
+  font-size: clamp(38px, 5.2vw, 92px);
   font-weight: 500;
-  line-height: 1;
-  letter-spacing: -.035em;
+  line-height: .9;
+  letter-spacing: -.045em;
   text-transform: uppercase;
   white-space: nowrap;
   text-shadow: 0 2px 24px rgba(0,0,0,.35);
 }
-.hero-role { margin-top: 18px; color: rgba(238,237,233,.9); }
+.hn-line, .hr-line { display: block; overflow: hidden; padding: 0 .06em .06em 0; margin-bottom: -.06em; }
+.hn-in, .hr-in { display: block; will-change: transform; }
+.hero-rule {
+  display: block; height: 1px; margin-top: clamp(14px, 2vh, 22px);
+  background: rgba(238,237,233,.55);
+  transform-origin: left;
+}
+.hero-role {
+  display: flex; justify-content: space-between; gap: 32px;
+  margin-top: 12px; color: rgba(238,237,233,.9);
+}
 .hero-foot {
   position: absolute; inset: auto var(--gut) calc(var(--gut) + var(--bar));
   display: flex; justify-content: space-between; align-items: end; gap: 24px;
   color: rgba(238,237,233,.9);
 }
-.hero-foot-r { text-align: right; }
 /* the way on is down: the small lancet of the site sinks, again and again */
 .hero-scroll {
-  position: absolute; left: 50%; bottom: 0; translate: -50% 0;
   display: flex; align-items: center; gap: 12px;
   white-space: nowrap;
 }
@@ -480,11 +497,12 @@ html.i18n-wait [data-i18n], html.i18n-wait [data-i18n-html] { visibility: hidden
 }
 .work-index {
   display: inline-flex; align-items: baseline; gap: 10px;
-  font-size: var(--fs-meta); font-weight: 500; letter-spacing: .1em; text-transform: uppercase;
+  /* (a touch larger and firmer than the other small words: it opens the index) */
+  font-size: calc(var(--fs-meta) * 1.15); font-weight: 600; letter-spacing: .1em; text-transform: uppercase;
   padding: 8px 0;
   position: relative;
 }
-.work-index b { font-weight: 500; color: rgba(14,14,13,.9); }
+.work-index b { font-weight: 600; color: var(--ink); }
 .work-index i { transition: transform .5s var(--ease); }
 .work-index:hover i { transform: translateY(-3px); }
 
@@ -620,8 +638,9 @@ html.i18n-wait [data-i18n], html.i18n-wait [data-i18n-html] { visibility: hidden
 /* the words, large, each line rising into view from behind its lower edge */
 .foot-claim {
   margin-top: clamp(18px, 3.6vh, 40px);
-  /* (a word to a line, four of them: never taller than the screen leaves room for) */
-  font-size: min(clamp(44px, 9.4vw, 170px), calc((100svh - 330px) / 3.7)); font-weight: 500; line-height: .86; letter-spacing: -.06em;
+  /* (two lines, as wide as the longer one lets across the screen, never
+     taller than the screen leaves room for) */
+  font-size: min(calc((100vw - 2 * var(--gut)) / 6.9), calc((100svh - 330px) / 1.9), 300px); font-weight: 500; line-height: .86; letter-spacing: -.06em;
   text-transform: uppercase;
   -webkit-user-select: none; user-select: none;
 }
@@ -1006,7 +1025,6 @@ i.mark {
 
 /* small screens ------------------------------------------------------------ */
 @media (max-width: 760px) {
-  .hero-scroll-more { display: none; }
   /* the name on a line of its own, the legal notes and the way up under it */
   .foot-meta { flex-wrap: wrap; row-gap: 6px; }
   .foot-meta > p:first-child { flex-basis: 100%; }
@@ -1020,7 +1038,9 @@ i.mark {
   .work-index {
     margin-top: 6px; padding: 13px 16px 12px; gap: 12px;
     border: 1px solid currentColor; background: none;
+    font-size: var(--fs-meta); font-weight: 500;
   }
+  .work-index b { font-weight: 500; }
   .work-now { width: auto; right: var(--gut); }
   .now-hint { display: none; }
 
@@ -1056,9 +1076,10 @@ i.mark {
   .gate-actions { flex-direction: column; align-self: stretch; width: min(100%, 320px); margin-inline: auto; }
   .gate-actions button { justify-content: center; padding: 16px 20px; }
 
-  /* the words fill the dark: as large as the longest ("OUTSIDE", seven
-     letters) allows across the screen */
+  /* the words fill the dark, a word to a line: as large as the longest
+     ("COLOUR.", seven letters) allows across the screen */
   .foot-claim { font-size: min(calc((100vw - 2 * var(--gut)) / 3.9), calc((100svh - 330px) / 3.7)); }
+  .foot-claim .foot-in > span { display: block; }
   .foot-mail { font-size: clamp(22px, 6.4vw, 34px); }
 }
 

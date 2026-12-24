@@ -156,7 +156,9 @@ let cursorFrom = () => {};
 let cursorLock = null, cursorOnHit = false;
 if (fine) {
   root.classList.add('has-cursor');
-  const [cur, pail] = $$('.cursor'), label = $('.cursor-label', cur);
+  const [cur, pail, word] = $$('.cursor'), label = $('.cursor-label', word);
+  // (a state of the cursor, set on it and on its word together)
+  const mark = (cls, on) => { cur.classList.toggle(cls, on); word.classList.toggle(cls, on); };
   const c = { x: -100, y: -100 };
   let scrolledAt = scrollY;
   // settled on a window, the frame leaves the hand and lies round the window,
@@ -171,14 +173,14 @@ if (fine) {
   gsap.ticker.add((time, dt) => {
     c.x += (pointer.x - c.x) * 0.24;
     c.y += (pointer.y - c.y) * 0.24;
-    cur.style.transform = pail.style.transform = `translate3d(${c.x.toFixed(1)}px, ${c.y.toFixed(1)}px, 0)`;
+    cur.style.transform = pail.style.transform = word.style.transform = `translate3d(${c.x.toFixed(1)}px, ${c.y.toFixed(1)}px, 0)`;
     // (a lock not renewed this moment is gone: the tower is no longer drawn)
     const lock = cursorLock && performance.now() - cursorLock.t < 120 ? cursorLock : null;
     if (lock) lockAt = lock;
     if (lock || lockK) {
       lockK += ((lock ? 1 : 0) - lockK) * (1 - Math.exp(-dt / 1000 * (lock ? 13 : 11)));
       if (!lock && lockK < 0.003) lockK = 0;
-      cur.classList.toggle('is-lock', lockK > 0);
+      mark('is-lock', lockK > 0);
       if (lockK) {
         const e = lockK * lockK * (3 - 2 * lockK), h = sizeOf() / 2;
         const pts = SQUARE.map(([sx, sy], k) => {
@@ -195,7 +197,7 @@ if (fine) {
       cursorFrom(document.elementFromPoint(pointer.x, pointer.y));
     }
   });
-  const on = (yes) => { cur.classList.toggle('is-on', yes); pail.classList.toggle('is-on', yes); };
+  const on = (yes) => [cur, pail, word].forEach((x) => x.classList.toggle('is-on', yes));
   addEventListener('pointermove', () => on(true), { once: true });
   document.addEventListener('mouseleave', () => on(false));
   document.addEventListener('mouseenter', () => on(true));
@@ -203,9 +205,9 @@ if (fine) {
     const t = el && el.closest('[data-cursor], a, button');
     const view = t && t.dataset.cursor;
     cursorOnHit = !!t && t.classList.contains('work-hit');
-    cur.classList.toggle('is-view', !!view);
+    mark('is-view', !!view);
     // (over a picture: a window of the tower, the one beside the names, a painting)
-    cur.classList.toggle('is-solid', !!view && !!t.closest('.work-hit, .archive-pic, .room-canvas'));
+    mark('is-solid', !!view && !!t.closest('.work-hit, .archive-pic, .room-canvas'));
     cur.classList.toggle('is-link', !!t && !view);
     const paint = !t && !!el?.closest('.foot-in > span');
     cur.classList.toggle('is-paint', paint);
@@ -338,7 +340,7 @@ const drawLoad = () => {
   count.textContent = String(Math.round(load.v * 100)).padStart(3, '0');
   bar.style.transform = `scaleX(${load.v})`;
 };
-gsap.set(['.hero-name', '.hero-role', '.hero-foot > *'], { autoAlpha: 0 });
+gsap.set(['.hero-name', '.hero-rule', '.hero-role', '.hero-foot > *'], { autoAlpha: 0 });
 // The page lets the visitor in only when everything is ready: every file loaded,
 // every scene built and warmed (its materials compiled, its textures on the
 // graphics card), so nothing is left to do in the middle of a scroll. The bar
@@ -396,7 +398,7 @@ function liftLoader() {
       heroLook.k = 1;
       if (resumeSound) sound.setEnabled(true);
       showSound(resumeSound);
-      gsap.set(['.hero-name', '.hero-role', '.hero-foot > *'], { autoAlpha: 1 });
+      gsap.set(['.hero-name', '.hero-rule', '.hero-role', '.hero-foot > *'], { autoAlpha: 1 });
       lenis?.start();
       onEntered.forEach((f) => f());
     }, '-=0.55')
@@ -405,11 +407,19 @@ function liftLoader() {
 // (should a file never answer, the visitor is not kept out for ever)
 setTimeout(enter, 40000);
 
+// the name: each of its lines rises from behind its lower edge, the letters
+// drawing together as they come; the hairline under it is drawn from the left;
+// what and where rise at its ends; last the foot of the screen
 function intro() {
-  gsap.to('.hero-name', { autoAlpha: 1, duration: 0.2 });
-  if (!reduced) scramble($('.hero-name'), 1.1);
-  gsap.fromTo('.hero-role', { autoAlpha: 0, y: 10 }, { autoAlpha: 1, y: 0, duration: 1, ease: 'power3.out', delay: 0.5 });
-  gsap.fromTo('.hero-foot > *', { autoAlpha: 0, y: 10 }, { autoAlpha: 1, y: 0, duration: 1, ease: 'power3.out', stagger: 0.1, delay: 0.7 });
+  gsap.set(['.hero-name', '.hero-rule', '.hero-role'], { autoAlpha: 1 });
+  if (reduced) { gsap.to('.hero-foot > *', { autoAlpha: 1, duration: 0.6 }); return; }
+  gsap.fromTo('.hn-in', { yPercent: 112, letterSpacing: '0.12em' }, {
+    yPercent: 0, letterSpacing: '-0.045em', duration: 1.9, ease: 'expo.out', stagger: 0.14, delay: 0.1,
+    onComplete() { gsap.set('.hn-in', { clearProps: 'letterSpacing' }); },
+  });
+  gsap.fromTo('.hero-rule', { scaleX: 0 }, { scaleX: 1, duration: 1.5, ease: 'expo.inOut', delay: 0.55 });
+  gsap.fromTo('.hr-in', { yPercent: 115 }, { yPercent: 0, duration: 1.2, ease: 'expo.out', stagger: 0.08, delay: 1.25 });
+  gsap.fromTo('.hero-foot > *', { autoAlpha: 0, y: 10 }, { autoAlpha: 1, y: 0, duration: 1, ease: 'power3.out', stagger: 0.1, delay: 1.5 });
 }
 
 // sky -------------------------------------------------------------------------
@@ -918,6 +928,7 @@ if (coarse) { const h = $('.af-turn'); h.dataset.i18n = 'turn.swipe'; h.textCont
 const rows = $$('li', archiveList);
 const links = rows.map((r) => $('a', r));
 const STEP = (15 * Math.PI) / 180;           // the angle from one name to the next
+const LEAD = 5;                               // how far ahead of the drum the wheel may ask it to be
 const drum = { pos: 0, target: 0, spin: 0, set: rows.map((_, i) => i), R: 300, lh: 70, shown: -1, shownAt: 0, hover: -1, hoverAt: 0, drag: null, moved: false, snap: 0 };
 const narrow = () => innerWidth <= 760;
 // the distance of the k-th name from the middle line, the shorter way round
@@ -1156,7 +1167,9 @@ archive.addEventListener('wheel', (e) => {
   if (yearOpen) return;
   let dy = e.deltaMode === 1 ? e.deltaY * 33 : e.deltaY;
   dy = Math.max(-240, Math.min(240, dy));
-  drum.target += dy / 100;
+  // (however hard the wheel is thrown, the drum is never asked to be more than a
+  // few names ahead of where it is: a fast turn stays a turn, not a blur of jumps)
+  drum.target = clamp(drum.target + dy / 100, drum.pos - LEAD, drum.pos + LEAD);
   clearTimeout(drum.snap);
   drum.snap = setTimeout(() => { drum.target = Math.round(drum.target); }, 130);
 }, { passive: false });
@@ -1310,7 +1323,10 @@ addEventListener('pointerdown', (e) => { if (yearOpen && !e.target.closest('.arc
 gsap.ticker.add((time, dt) => {
   if (archive.hidden || !drum.set.length) return;
   const ease = (r) => 1 - Math.pow(1 - r, dt / 16.67);
-  drum.pos += (drum.target - drum.pos) * ease(drum.drag ? 0.45 : 0.11);
+  // (and it turns no faster than a few names a second, so each name is still
+  // seen to pass, however far it has to go)
+  const step = (drum.target - drum.pos) * ease(drum.drag ? 0.45 : 0.11), most = (drum.drag ? 0.6 : 0.22) * dt / 16.67;
+  drum.pos += clamp(step, -most, most);
   const n = drum.set.length, p = drum.pos + drum.spin;
   const reach = n >= 12 ? 5.6 : n / 2;       // how many names show above and below
   // the name the hand rests on, if any
