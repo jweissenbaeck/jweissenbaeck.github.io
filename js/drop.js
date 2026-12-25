@@ -16,7 +16,7 @@ const VERT = `#version 300 es
 in vec2 p; void main() { gl_Position = vec4(p, 0., 1.); }`;
 const FRAG = `#version 300 es
 precision highp float;
-uniform vec2 size; uniform float time, dark, unit; uniform vec4 at; uniform vec3 drops[6]; uniform vec2 pull[6]; uniform sampler2D word, small; uniform vec4 line; uniform float lineInk;
+uniform vec2 size; uniform float time, dark, unit; uniform vec4 at; uniform vec3 drops[6]; uniform vec2 pull[6]; uniform sampler2D word, small; uniform vec4 line;
 out vec4 color;
 // what makes it wobble, -.5 to .5: waves from all sides. (No noise out of squares:
 // their borders wander through the glass as fine lines, the light shows every crease)
@@ -49,7 +49,7 @@ void main() {
   float ink = texture(word, q).r * step(abs(q.x - .5), .5) * step(abs(q.y - .5), .5);
   // and the line above it
   vec2 u = (p - g * steep * .062 * unit - line.xy) / line.zw;
-  ink = max(ink, texture(small, clamp(u, 0., 1.)).r * step(abs(u.x - .5), .5) * step(abs(u.y - .5), .5) * lineInk);
+  ink = max(ink, texture(small, clamp(u, 0., 1.)).r * step(abs(u.x - .5), .5) * step(abs(u.y - .5), .5));
   float over = dot(n, normalize(vec3(-.45, -.75, .5))), under = dot(n, normalize(vec3(.4, .8, .35)));
   float shine = smoothstep(.93, .985, over), glow = smoothstep(.55, 1., under), rim = pow(s, 7.);
   float day = mix(.925 - s * s * .10, .075, ink);
@@ -64,9 +64,10 @@ void main() {
 // [radius, how eagerly it follows, its own way round the others: how far, how fast, where it starts]
 const DROPS = [[0.115, 34, 0.02, 0.5, 0], [0.07, 21, 0.13, 0.62, 1.9], [0.055, 15, 0.17, -0.47, 4.1], [0.038, 11, 0.21, 0.71, 3.1], [0.026, 8, 0.24, -0.58, 0.6], [0.018, 6, 0.27, 0.83, 5.2]];
 
-export function makeDrop(stage, canvas, name, role, { reduced, isDark, seen }) {
+// (hero: what can be touched; stage: the screen the glass is on)
+export function makeDrop(hero, stage, canvas, name, role, { reduced, isDark, seen }) {
   const gl = canvas.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: false });
-  let set = null, W = 1, H = 1, unit = 1, running = false, started = false, last = 0, time = 0, grown = 0, up = 0, finger = null, tilt = { x: 0, y: 0 }, box = [0, 0, 1, 1], sized = '', lineBox = [0, 0, 1, 1], lineUp = 0, lineInk = 1, lineTex = null, written = '', loose = false, back = true, home = null, down = null;
+  let set = null, W = 1, H = 1, unit = 1, running = false, started = false, last = 0, time = 0, grown = 0, up = 0, finger = null, tilt = { x: 0, y: 0 }, box = [0, 0, 1, 1], sized = '', lineBox = [0, 0, 1, 1], lineTex = null, written = '', loose = false, back = true, home = null, down = null;
   const all = DROPS.map(([r, k, far, fast, from]) => ({ r, k, far, fast, from, x: 0.5, y: 1, vx: 0, vy: 0 })), data = new Float32Array(18), pull = new Float32Array(12);
   function setup() {
     const program = gl.createProgram();
@@ -87,7 +88,7 @@ export function makeDrop(stage, canvas, name, role, { reduced, isDark, seen }) {
     gl.generateMipmap(gl.TEXTURE_2D);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
     for (const e of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, e, gl.CLAMP_TO_EDGE);
-    set = Object.fromEntries(['size', 'time', 'dark', 'unit', 'at', 'drops', 'pull', 'word', 'small', 'line', 'lineInk'].map((n) => [n, gl.getUniformLocation(program, n)]));
+    set = Object.fromEntries(['size', 'time', 'dark', 'unit', 'at', 'drops', 'pull', 'word', 'small', 'line'].map((n) => [n, gl.getUniformLocation(program, n)]));
     gl.uniform1i(set.word, 0); gl.uniform1i(set.small, 1);
     lineTex = gl.createTexture(); written = '';
   }
@@ -134,7 +135,7 @@ export function makeDrop(stage, canvas, name, role, { reduced, isDark, seen }) {
     gl.uniform1f(set.time, time); gl.uniform1f(set.dark, isDark() ? 1 : 0); gl.uniform1f(set.unit, unit);
     gl.uniform4f(set.at, box[0], box[1] + up / W, box[2], box[3]);
     gl.uniform3fv(set.drops, data); gl.uniform2fv(set.pull, pull);
-    gl.uniform4f(set.line, lineBox[0], lineBox[1] + lineUp / W, lineBox[2], lineBox[3]); gl.uniform1f(set.lineInk, lineInk);
+    gl.uniform4f(set.line, lineBox[0], lineBox[1] + up / W, lineBox[2], lineBox[3]);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
   // out of the picture, and there again
@@ -179,11 +180,11 @@ export function makeDrop(stage, canvas, name, role, { reduced, isDark, seen }) {
     // (a finger on the glass holds it, and not the page; there is room round it, for a
     // finger is thicker than one thinks)
     const near = (t) => all.some((b) => Math.hypot(b.x * W - t.clientX, b.y * W - t.clientY) < Math.max(46, b.r * unit * W + 32));
-    stage.addEventListener('touchstart', (e) => { if (e.touches.length === 1 && e.cancelable && seen() && !loose && near(e.touches[0])) e.preventDefault(); }, { passive: false });
+    hero.addEventListener('touchstart', (e) => { if (e.touches.length === 1 && e.cancelable && seen() && !loose && near(e.touches[0])) e.preventDefault(); }, { passive: false });
     // (touched somewhere else, it comes; once it is there it is held as well)
-    stage.addEventListener('touchmove', (e) => { if (down && e.touches.length === 1 && e.cancelable && near(e.touches[0])) e.preventDefault(); }, { passive: false });
+    hero.addEventListener('touchmove', (e) => { if (down && e.touches.length === 1 && e.cancelable && near(e.touches[0])) e.preventDefault(); }, { passive: false });
     const place = (e) => ({ x: e.clientX / W, y: e.clientY / W });
-    stage.addEventListener('pointerdown', (e) => { if (!seen() || loose) return; down = { x: e.clientX, y: e.clientY, t: performance.now() }; finger = place(e); wake(); });
+    hero.addEventListener('pointerdown', (e) => { if (!seen() || loose) return; down = { x: e.clientX, y: e.clientY, t: performance.now() }; finger = place(e); wake(); });
     addEventListener('pointermove', (e) => { if (down) finger = place(e); }, { passive: true });
     addEventListener('pointerup', (e) => {
       if (!down) return;
@@ -205,12 +206,12 @@ export function makeDrop(stage, canvas, name, role, { reduced, isDark, seen }) {
       if (reduced) grown = 1;
       draw(); wake();
     },
-    // (y: how far the name has gone up; fast: the page's speed; lineY, ink: the line at the
-    // top; way: how much of the way to the next part is done)
-    scroll(y, fast, lineY, ink, way) {
+    // (y: how far the name has gone up; fast: the page's speed; way: how much of a screen
+    // it has been scrolled)
+    scroll(y, fast, way) {
       back = way < 0.1;
-      if (y === up && lineY === lineUp) return;
-      up = y; lineUp = lineY; lineInk = ink;
+      if (y === up) return;
+      up = y;
       if (reduced) { if (started) { for (const b of all) { [b.x, b.y] = goal(b); b.y += up / W; } draw(); } return; }
       if (way > 0.2 && !loose) {
         loose = true; down = finger = null;
