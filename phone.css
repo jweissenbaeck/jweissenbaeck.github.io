@@ -67,11 +67,24 @@
 /* (white, and laid over as the opposite of what is under them: dark on light ground,
    light on dark, and each letter turns where a round passes) */
 .h-balls { position: absolute; inset: 0; color: #000; mix-blend-mode: difference; pointer-events: none; }
-/* (never a transition here: their size is measured as soon as it is set) */
-.h-balls, .h-balls div { transition: none !important; }
-.h-balls div { position: absolute; left: 0; top: 0; display: flex; align-items: center; gap: .42em; height: 2.348em; padding: 0 1em 0 .82em; border: .11em solid #fff; border-radius: 2em; color: #fff; font-weight: 640; letter-spacing: -.03em; white-space: nowrap; will-change: transform; transform: translate3d(0, -300px, 0); }
-.h-balls .is-full { background: #fff; color: #000; }
-.h-balls svg { flex: none; width: 1.15em; height: 1.15em; }
+/* (white is ink, black a hole: see balls.js) */
+.h-balls svg { position: absolute; left: 0; top: 0; max-width: none; overflow: visible; font-weight: 720; letter-spacing: -.04em; will-change: transform; transform: translate3d(0, -400px, 0); }
+.h-balls text { stroke: none; }
+/* touched, each does what it is there for */
+.o-knob, .o-ui, .o-ux { transition: transform .38s cubic-bezier(.3, 1.5, .5, 1), opacity .2s; }
+.o-ux { opacity: 0; } .is-on .o-ux { opacity: 1; } .is-on .o-ui { opacity: 0; } .is-on .o-knob { transform: translateX(-78px); }
+.o-arm { transform: rotate(-10deg); transform-origin: -56px -22px; } .is-on .o-arm { animation: o-clap .5s; } .is-on .o-head { animation: o-head .7s linear; }
+.is-on .o-body { animation: o-flash .4s; } .is-on .o-lens { animation: o-shut .4s; transform-origin: 0 8px; }
+.o-loud, .o-click { opacity: 0; } .is-on .o-loud, .is-on .o-click { animation: o-loud .55s; }
+.is-on .o-tip { animation: o-press .4s; transform-origin: -78px -56px; }
+.is-on .o-key { animation: o-press .4s; transform-origin: 0 46px; } .is-on .o-page { animation: o-page .7s cubic-bezier(.3, 1.3, .5, 1); transform-origin: 0 -14px; }
+@keyframes o-clap { 0% { transform: rotate(-10deg); } 45% { transform: rotate(-30deg); } 62%, 75% { transform: rotate(0deg); } 100% { transform: rotate(-10deg); } }
+@keyframes o-head { to { transform: translateX(92px); } }
+@keyframes o-flash { 0%, 60% { fill: #fff; } 100% { fill: transparent; } }
+@keyframes o-shut { 0%, 60% { fill: #000; transform: scale(1.5); } }
+@keyframes o-loud { 0% { opacity: 0; } 20%, 45% { opacity: 1; } 55% { opacity: .2; } 70% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes o-press { 40% { transform: scale(.78); } }
+@keyframes o-page { 0% { transform: scale(0); } 100% { transform: none; } }
 .h-stage { touch-action: pan-y pinch-zoom; }
 .h-me { position: absolute; left: var(--gut); right: var(--gut); top: calc(18px + env(safe-area-inset-top, 0px)); bottom: calc(104px + var(--bar)); display: flex; flex-direction: column; justify-content: flex-end; pointer-events: none; }
 /* (it lies over the name: only what is to be seen can be touched) */

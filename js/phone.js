@@ -1,7 +1,7 @@
 // The page on a phone: a version of its own, light where the large one is dark.
 // It is black and white; the only colours are those of the projects' pictures.
-//   hero      the name, and tags with what I do, falling, piling up on the dock,
-//             thrown about (balls.js); over the name they turn it into its opposite.
+//   hero      the name, and the tools of what I do, falling, piling up on the dock,
+//             thrown about, used (balls.js); over the name they turn it into its opposite.
 //             Below it who I am: my picture glides down from above
 //   work      the selected projects, a row of cards with the next one in sight
 //   about     what I do and what I love: the names stand round a drum, as in the

@@ -24,7 +24,7 @@ The portfolio of Jacob Weissenbäck, UI/UX designer from Salzburg. It is one con
 
 A phone gets a version of its own, made from the same words and projects in `index.html`. It has no 3D and loads none of its libraries. It is black and white; the only colours are those of the projects' pictures:
 
-- **Hero:** the name, and tags with what I do (`js/balls.js`). They fall in, can be pushed and thrown, and turn the name into its opposite.
+- **Hero:** the name, and the tools of what I do, a camera, a clapperboard, a switch (`js/balls.js`). They fall in, can be pushed, thrown and tapped, and turn the name into its opposite.
 - **About me:** a portrait that glides down from above, and a few sentences read word by word (`me.text` in `js/i18n.js`; `{kind|words}` marks words, the kinds are the `.m-*` rules in `phone.css`).
 - **Selected Work:** a row of cards, swiped or moved with two arrows.
 - **What I do and love:** names round a drum, as in the project index of the large version. The page turns it from the first to the last, and each name has its picture (`loves` in `js/phone.js`, pictures in `img/loves`).
