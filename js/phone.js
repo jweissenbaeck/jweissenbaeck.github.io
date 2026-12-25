@@ -1,11 +1,10 @@
 // The page on a phone: a version of its own, light where the large one is dark.
-// It is black and white; the one colour is that of the small round with the
-// number of projects.
-//   hero      name, the fortress of Salzburg and its old town, one behind the other.
-//             Scrolling, the name sets behind the fortress, the town goes by, and
-//             I come up from behind the text that says who I am
-//   work      the selected projects, a row of cards with the next one in sight;
-//             the number of all projects stands on the hue of each one
+// It is black and white; the only colours are those of the projects' pictures.
+//   hero      the fortress of Salzburg and its old town, and over them the name, always
+//             the opposite of what is under it. Scrolling, the town rises past the
+//             name and lights go on in its windows; below it I come up over the text
+//             that says who I am
+//   work      the selected projects, a row of cards with the next one in sight
 //   about     what I do and what I love: the names stand round a drum, as in the
 //             index of the large version; the page turns it, and the picture beside
 //             it is that of the name on the line
@@ -31,7 +30,7 @@ const said = (key) => `<span data-i18n="${key}">${t(key)}</span>`;
 const EASE = 'cubic-bezier(.2,.8,.2,1)';
 // light or dark: set by the head of index.html, as chosen before or as the phone is
 const isDark = () => root.dataset.theme === 'dark';
-const town = (layer) => `img/town-${layer}-${isDark() ? 'dark' : 'light'}.webp`;
+const town = (layer) => `img/city-${layer}-${isDark() ? 'dark' : 'light'}.webp`;
 
 // what index.html holds -------------------------------------------------------
 const projects = $$('.work-list .win').map((a) => {
@@ -63,10 +62,10 @@ const loves = [
 const main = make(`<main>
 <section class="h" id="top" aria-label="Introduction"><div class="h-stage">
   <div class="h-role"><p data-i18n="hero.what"></p><p data-i18n="hero.where"></p></div>
-  <h1 class="h-name" aria-label="Jacob Weissenbäck"><span aria-hidden="true">Jacob</span><span aria-hidden="true">Weissenbäck</span></h1>
   <div class="h-far"><img src="${town('far')}" alt=""></div>
-  <div class="h-near"><img src="${town('near')}" alt=""></div>
-  <div class="h-me"><div class="h-jack"><img src="img/portrait-shade.webp" alt="Jacob Weissenbäck"></div><h2 data-i18n="nav.me"></h2><p class="h-say"></p></div>
+  <div class="h-near"><img src="${town('near')}" alt="">${[1, 2, 3].map((k) => `<img class="h-lights" src="img/city-lights-${k}.webp" alt="">`).join('')}</div>
+  <h1 class="h-name" aria-label="Jacob Weissenbäck"><span aria-hidden="true">Jacob</span><span aria-hidden="true">Weissenbäck</span></h1>
+  <div class="h-me"><div class="h-jack"><img src="img/portrait.webp" alt="Jacob Weissenbäck"></div><h2 data-i18n="nav.me"></h2><p class="h-say"></p></div>
 </div></section>
 <section class="w" id="work" aria-labelledby="work-title">
   <div class="w-head"><h2 class="big rise" id="work-title" data-rise="work.title"></h2><p class="w-count" aria-hidden="true"><b>1</b>/${selected.length}</p></div>
@@ -104,7 +103,7 @@ const sheet = make(`<div class="s" role="dialog" aria-labelledby="s-title" hidde
 const dock = make(`<div class="d glass is-away">
   <div class="d-more" id="more" hidden>
     <div class="d-set"><span class="d-lang" role="group" aria-label="Language / Sprache"><button type="button" data-lang="en" lang="en" aria-label="English">EN</button><button type="button" data-lang="de" lang="de" aria-label="Deutsch">DE</button></span>
-      <button class="d-theme" type="button" role="switch"><span data-i18n="dark"></span><i aria-hidden="true"></i></button></div>
+      <button class="d-theme" type="button" role="switch" data-i18n-aria="dark"><svg class="t-light" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 17.5c0-2.2-3-3.6-3-7.5a6 6 0 0 1 12 0c0 3.900-3 5.300-3 7.500ZM9.500 21h5"/></svg><i aria-hidden="true"></i><svg class="t-dark" viewBox="0 0 24 24" aria-hidden="true"><path d="M19.500 14.500A8 8 0 0 1 9.500 4.500a8 8 0 1 0 10 10Z"/></svg></button></div>
     <div class="d-out">${outside}</div>
   </div>
   <nav class="d-row d-main" aria-label="Menu"><i class="d-pill" aria-hidden="true"></i>
@@ -143,7 +142,7 @@ const put = (el, transform, opacity = 1) => {
 const move = (x, y, s = 1) => `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0) scale(${s.toFixed(4)})`;
 const topOf = (el) => { let y = 0; for (let e = el; e; e = e.offsetParent) y += e.offsetTop; return y; };
 
-const hero = $('.h'), stage = $('.h-stage'), role = $('.h-role'), name = $('.h-name'), far = $('.h-far'), near = $('.h-near'), me = $('.h-me h2'), portrait = $('.h-jack img');
+const hero = $('.h'), stage = $('.h-stage'), role = $('.h-role'), name = $('.h-name'), far = $('.h-far'), near = $('.h-near'), lights = $$('.h-lights'), me = $('.h-me h2'), jack = $('.h-jack'), portrait = $('.h-jack img');
 const work = $('.w'), strip = $('.w-strip'), cards = $$('.w-strip li');
 const about = $('.a'), track = $('.a-track'), way = $('.a-way'), drumBox = $('.a-drum'), names = $$('.a-drum li'), print = $('.a-pic'), prints = $$('.a-pic img');
 let vh = 0, at = {};
@@ -176,13 +175,16 @@ function measure() {
 function drawHero(y) {
   if (y > at.way + 2 * vh) return;
   const p = clamp(y / at.way), z = clamp(p / 0.56), k = reduced ? 0 : 1, up = at.up, on = smooth(0.56, 1, p) * vh * 0.42;
-  put(name, move(0, z * vh * 0.2 * k), 1 - smooth(0.75, 1, z));
+  put(name, move(0, -z * up * 0.4 * k), 1 - smooth(0.5, 0.74, z));
   put(role, move(0, -z * vh * 0.1 * k), 1 - smooth(0.1, 0.5, z));
   put(far, move(0, -z * up - on, 1 + z * 0.16 * k));
+  // (the first lights are on, the others follow)
+  lights.forEach((el, i) => { const o = (i ? smooth(0.02 + i * 0.07, 0.1 + i * 0.07, p) : 1).toFixed(2); if (el._o !== o) { el._o = o; el.style.opacity = o; } });
   put(near, move(0, -z * up * 1.2 - on, 1 + z * 0.16 * k));
   put(me, 'none', smooth(0.44, 0.52, p));
   // (I come up from behind the edge the text begins at)
-  put(portrait, reduced ? 'none' : `translate3d(0,${((1 - smooth(0.3, 0.66, p)) * 102).toFixed(2)}%,0)`, p < 0.3 ? 0 : 1);
+  put(portrait, reduced ? 'none' : `translate3d(0,${((1 - smooth(0.42, 0.72, p)) * 102).toFixed(2)}%,0)`);
+  put(jack, 'none', smooth(0.4, 0.46, p));
   const n = sayWords.length;
   sayWords.forEach((w, i) => {
     const f = smooth(0, 1, (p - 0.52 - (i / n) * 0.34) / 0.08), big = w.className ? 0.75 + 0.25 * f : 1;
@@ -200,52 +202,10 @@ function drawRise(y) {
   });
 }
 
-// colours: of each picture only the hue is taken. Lightness and strength are the
-// same for all, so each fits the others and the number on it --------------
-const lin = (v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
-const gam = (v) => Math.round(255 * clamp(v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055));
-function hueOf([r, g, b]) {
-  const [R, G, B] = [lin(r), lin(g), lin(b)];
-  const l = Math.cbrt(0.4122 * R + 0.5363 * G + 0.0815 * B), m = Math.cbrt(0.2119 * R + 0.6807 * G + 0.1074 * B), s = Math.cbrt(0.0883 * R + 0.2817 * G + 0.63 * B);
-  return Math.atan2(0.0259 * l + 0.7828 * m - 0.8087 * s, 1.978 * l - 2.4286 * m + 0.4506 * s);
-}
-function toned(h, L = 0.83, C = 0.13) {
-  const a = Math.cos(h) * C, b = Math.sin(h) * C;
-  const l = (L + 0.3963 * a + 0.2158 * b) ** 3, m = (L - 0.1056 * a - 0.0639 * b) ** 3, s = (L - 0.0895 * a - 1.2915 * b) ** 3;
-  return [gam(4.0767 * l - 3.3077 * m + 0.231 * s), gam(-1.2685 * l + 2.6098 * m - 0.3413 * s), gam(-0.0042 * l - 0.7034 * m + 1.7076 * s)];
-}
-const css = (c) => `rgb(${c.map(Math.round).join(',')})`;
-const hues = new Map(projects.map((p, i) => [p, p.cover ? 5.1 : (i * 2.4) % 6.28])), tint = (p) => toned(hues.get(p));
-const asking = new Map();
-function tintOf(p) {
-  if (!p.cover) return Promise.resolve();
-  if (!asking.has(p)) {
-    asking.set(p, (async () => {
-      const im = new Image();
-      im.src = p.cover;
-      await im.decode();
-      const c = document.createElement('canvas'), g = c.getContext('2d', { willReadFrequently: true });
-      c.width = 12; c.height = 15;
-      g.drawImage(im, 0, 0, 12, 15);
-      const d = g.getImageData(0, 0, 12, 15).data, sum = [0, 0, 0], bins = Array.from({ length: 12 }, () => [0, 0, 0, 0]);
-      for (let i = 0; i < d.length; i += 4) {
-        const rgb = [d[i], d[i + 1], d[i + 2]], c0 = (Math.max(...rgb) - Math.min(...rgb)) / 255;
-        if (c0 < 0.05) continue;
-        const bin = bins[Math.floor((hueOf(rgb) + Math.PI) / 6.2832 * 12) % 12];
-        bin[3] += c0;
-        rgb.forEach((v, k) => { bin[k] += v * c0; sum[k] += v; });
-      }
-      const best = bins.reduce((a, b) => (b[3] > a[3] ? b : a));
-      if (best[3] > 0) hues.set(p, hueOf([0, 1, 2].map((k) => best[k] / best[3])));
-    })().catch(() => {}));
-  }
-  return asking.get(p);
-}
-
 // the selected projects: a row the phone itself scrolls, with the next card always
 // in sight, and two arrows for those who do not swipe ---------------------------
 let step = 1, drawnAtX = -1, card = -1;
-const workNow = $('.w-count b', work), prev = $('.w-prev'), nextCard = $('.w-next'), badge = $('.w-all b'), cardPics = cards.map((li) => $('.w-pic', li).firstElementChild);
+const workNow = $('.w-count b', work), prev = $('.w-prev'), nextCard = $('.w-next'), cardPics = cards.map((li) => $('.w-pic', li).firstElementChild);
 function drawCards() {
   const here = clamp(strip.scrollLeft / step, 0, cards.length - 1);
   if (here === drawnAtX) return;
@@ -256,8 +216,6 @@ function drawCards() {
     put(li, reduced ? 'none' : `scale(${(1 - Math.min(1, Math.abs(d)) * 0.07).toFixed(4)})`);
     put(cardPics[i], reduced ? 'none' : move(-d * step * 0.09, 0));
   });
-  const a = Math.floor(here), k = here - a, from = tint(selected[a]), to = tint(selected[Math.min(a + 1, selected.length - 1)]);
-  badge.style.backgroundColor = css(from.map((v, i) => mixed(v, to[i], smooth(0.1, 0.9, k))));
   const now = Math.round(here);
   if (now === card) return;
   card = now;
@@ -271,13 +229,6 @@ strip.addEventListener('scroll', () => { if (!cardsAsked) { cardsAsked = true; r
 const toCard = (i) => strip.scrollTo({ left: i * step, behavior: reduced ? 'instant' : 'smooth' });
 prev.addEventListener('click', () => toCard(card - 1));
 nextCard.addEventListener('click', () => toCard(card + 1));
-// (the hues are found one after the other, before they are needed)
-new IntersectionObserver(async ([e], seen) => {
-  if (!e.isIntersecting) return;
-  seen.disconnect();
-  for (const p of selected) { await tintOf(p); drawnAtX = -1; drawCards(); }
-}, { rootMargin: '150% 0px' }).observe(work);
-
 // what I do and love: the names round a drum. The page turns it, as evenly as it is
 // scrolled, from the first name to the last; there it ends ------------------------
 const STEP = 15 * Math.PI / 180, drum = { R: 200, len: 1, pos: -1, on: -1 };
@@ -344,7 +295,7 @@ addEventListener('resize', () => {
 const ground = () => (isDark() ? '#141414' : '#f2f2f2');
 const themeEl = $('meta[name="theme-color"]');
 function shadeBar() {
-  const c = layers.length ? ground() : { top: ground(), me: ground(), work: isDark() ? '#1e1e1e' : '#ffffff', about: isDark() ? '#0a0a0a' : '#151515', contact: isDark() ? '#222222' : '#f2f2f2' }[part];
+  const c = layers.length ? (isDark() ? '#1e1e1e' : '#ffffff') : { top: ground(), me: ground(), work: isDark() ? '#1e1e1e' : '#ffffff', about: isDark() ? '#0a0a0a' : '#151515', contact: isDark() ? '#1e1e1e' : '#ffffff' }[part];
   if (c && themeEl.content !== c) themeEl.content = c;
 }
 
@@ -558,18 +509,17 @@ next.addEventListener('click', () => {
 const themeBtn = $('.d-theme');
 const showTheme = () => {
   themeBtn.setAttribute('aria-checked', isDark());
-  drawnAtX = -1;
-  drawCards();
   shadeBar();
 };
 let turning = false;
-themeBtn.addEventListener('click', async () => {
-  if (turning) return;
+// (the bulb is light, the moon is dark; anywhere else, it goes over to the other)
+themeBtn.addEventListener('click', async (e) => {
+  const now = isDark() ? 'dark' : 'light', to = e.target.closest('.t-light') ? 'light' : e.target.closest('.t-dark') ? 'dark' : isDark() ? 'light' : 'dark';
+  if (turning || to === now) return;
   turning = true;
-  const to = isDark() ? 'light' : 'dark';
   try { localStorage.setItem('jw-theme', to); } catch (e) { /* private mode */ }
   // (the town of the other time of day first, so that nothing is seen to load)
-  const imgs = ['far', 'near'].map((k) => { const im = new Image(); im.src = `img/town-${k}-${to}.webp`; return im.decode().catch(() => {}); });
+  const imgs = ['far', 'near'].map((k) => { const im = new Image(); im.src = `img/city-${k}-${to}.webp`; return im.decode().catch(() => {}); });
   await Promise.race([Promise.all(imgs), new Promise((ok) => setTimeout(ok, 1500))]);
   const turn = () => {
     root.dataset.theme = to;
