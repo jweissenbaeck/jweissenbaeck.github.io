@@ -1,5 +1,5 @@
-// Transformer: converts videos, photos and sound files into other formats, and
-// makes videos and photos smaller, inside the browser.
+// Transformer: converts videos, photos and sound files into other formats, makes
+// videos and photos smaller, and trims, turns and evens them out, inside the browser.
 //
 // How it stays safe:
 // - Nothing leaves the device. There is no server and no database, so there is
@@ -63,6 +63,32 @@ const WORDS = {
     bigger: 'With these settings it would get bigger. Try a lower quality or a smaller size.',
     alreadySmall: 'This video is already well compressed. Pick a size to make it smaller still.',
     suffix: 'small',
+    edit: 'Edit',
+    leadEditVideo: 'Trim, turn or mute a video.',
+    leadEditPhoto: 'Turn or mirror a photo.',
+    leadEditAudio: 'Trim a sound file, or make it louder or quieter.',
+    goEdit: 'Apply',
+    editing: 'Applying',
+    saveAs: 'Save as',
+    trim: 'Trim',
+    start: 'Start',
+    end: 'End',
+    playPart: 'Play selection',
+    stopPart: 'Stop',
+    turn: 'Rotate & mirror',
+    left: 'Left',
+    right: 'Right',
+    flipH: 'Mirror',
+    flipV: 'Flip',
+    mute: 'Remove sound',
+    volume: 'Volume',
+    autoLevel: 'Even out automatically',
+    autoNote: 'Quiet and loud recordings are brought to one steady, usual loudness.',
+    nothingYet: 'Nothing has changed yet.',
+    noPictureEdit: 'This file has no picture. Its sound can be trimmed under Audio.',
+    edited: 'edited',
+    paste: 'or paste with {key}',
+    keyV: 'Ctrl+V',
     leadPhoto: 'Change a photo’s ratio, or turn it into JPG, PNG, WebP or ICO.',
     ratio: 'Ratio',
     original: 'Original',
@@ -148,6 +174,32 @@ const WORDS = {
     bigger: 'Mit diesen Einstellungen würde es größer. Versuch eine niedrigere Qualität oder eine kleinere Seite.',
     alreadySmall: 'Dieses Video ist schon gut komprimiert. Wähl eine Größe, um es noch kleiner zu machen.',
     suffix: 'klein',
+    edit: 'Bearbeiten',
+    leadEditVideo: 'Ein Video kürzen, drehen oder stumm schalten.',
+    leadEditPhoto: 'Ein Foto drehen oder spiegeln.',
+    leadEditAudio: 'Eine Audiodatei kürzen, lauter oder leiser machen.',
+    goEdit: 'Übernehmen',
+    editing: 'Wird bearbeitet',
+    saveAs: 'Speichern als',
+    trim: 'Kürzen',
+    start: 'Anfang',
+    end: 'Ende',
+    playPart: 'Auswahl abspielen',
+    stopPart: 'Anhalten',
+    turn: 'Drehen & spiegeln',
+    left: 'Links',
+    right: 'Rechts',
+    flipH: 'Spiegeln',
+    flipV: 'Kippen',
+    mute: 'Ton entfernen',
+    volume: 'Lautstärke',
+    autoLevel: 'Automatisch angleichen',
+    autoNote: 'Leise und laute Aufnahmen werden auf eine gleichmäßige, übliche Lautstärke gebracht.',
+    nothingYet: 'Noch nichts verändert.',
+    noPictureEdit: 'Diese Datei hat kein Bild. Ihren Ton kannst du unter Audio kürzen.',
+    edited: 'bearbeitet',
+    paste: 'oder mit {key} einfügen',
+    keyV: 'Strg+V',
     leadPhoto: 'Ändert das Seitenverhältnis eines Fotos oder macht JPG, PNG, WebP oder ICO daraus.',
     ratio: 'Seitenverhältnis',
     original: 'Original',
@@ -255,6 +307,22 @@ const el = {
   estFrom: $('.t-est-from'),
   estTo: $('.t-est-to'),
   estPct: $('.t-est-pct'),
+  edit: $('.t-edit'),
+  trim: $('.t-trim'),
+  trimValue: $('.t-trim-value'),
+  trimFill: $('.t-trim-fill'),
+  trimFrom: $('.t-trim-from'),
+  trimTo: $('.t-trim-to'),
+  trimA: $('.t-trim-a'),
+  trimB: $('.t-trim-b'),
+  trimPlay: $('.t-trim-play'),
+  turn: $('.t-turn'),
+  mute: $('.t-mute'),
+  muteBox: $('.t-mute input'),
+  volume: $('.t-volume'),
+  vol: $('.t-vol'),
+  volValue: $('.t-vol-value'),
+  autoBox: $('.t-auto input'),
   shape: $('.t-shape'),
   ratios: $('.t-ratios'),
   ways: $('.t-ways'),
@@ -295,8 +363,24 @@ const MODES = {
     formats: [['jpg', 'JPG'], ['webp', 'WebP'], ['png', 'PNG']],
     words: { lead: 'leadSmallPhoto', drop: 'dropPhoto', tap: 'tapPhoto', go: 'goSmall', into: 'format' },
   },
+  'edit/video': {
+    task: 'edit', kind: 'video', accept: VIDEO_ACCEPT,
+    formats: [['mp4', 'MP4'], ['webm', 'WebM'], ['gif', 'GIF']],
+    words: { lead: 'leadEditVideo', drop: 'drop', tap: 'tap', go: 'goEdit', into: 'saveAs' },
+  },
+  'edit/photo': {
+    task: 'edit', kind: 'photo', accept: PHOTO_ACCEPT,
+    formats: [['jpg', 'JPG'], ['png', 'PNG'], ['webp', 'WebP']],
+    words: { lead: 'leadEditPhoto', drop: 'dropPhoto', tap: 'tapPhoto', go: 'goEdit', into: 'saveAs' },
+  },
+  'edit/audio': {
+    task: 'edit', kind: 'audio', accept: AUDIO_ACCEPT,
+    formats: [['mp3', 'MP3'], ['m4a', 'M4A'], ['wav', 'WAV'], ['flac', 'FLAC'], ['ogg', 'OGG']],
+    words: { lead: 'leadEditAudio', drop: 'dropAudio', tap: 'tapAudio', go: 'goEdit', into: 'saveAs' },
+  },
 };
-const KINDS = { convert: ['video', 'photo', 'audio'], compress: ['video', 'photo'] };
+const TASKS = ['convert', 'compress', 'edit'];
+const KINDS = { convert: ['video', 'photo', 'audio'], compress: ['video', 'photo'], edit: ['video', 'photo', 'audio'] };
 // The address keeps the mode, so a link can open one (#compress/photo); '#photo' was the old name.
 function modeFromHash() {
   const h = location.hash.slice(1);
@@ -305,8 +389,9 @@ function modeFromHash() {
 }
 let mode = modeFromHash();
 const M = () => MODES[mode];
-const picked = { 'convert/video': 'mp4', 'convert/photo': 'jpg', 'convert/audio': 'mp3', 'compress/video': '', 'compress/photo': 'jpg' };
-const lastKind = { convert: 'video', compress: 'video' };   // the kind last open under each task
+const picked = { 'convert/video': 'mp4', 'convert/photo': 'jpg', 'convert/audio': 'mp3', 'compress/video': '', 'compress/photo': 'jpg',
+  'edit/video': 'mp4', 'edit/photo': 'jpg', 'edit/audio': 'mp3' };
+const lastKind = { convert: 'video', compress: 'video', edit: 'video' };   // the kind last open under each task
 
 const MAX_BYTES = 2 * 1024 ** 3;
 const MAX_PHOTO_BYTES = 200 * 1024 ** 2;
@@ -333,11 +418,13 @@ let downloaded = false; // the result has been saved: closing it loses nothing
 /* words on the page ----------------------------------------------------------- */
 // On a phone nothing is dragged, so the box simply asks to be tapped.
 const TOUCH = matchMedia('(hover: none) and (pointer: coarse)').matches;
+const MAC = /Mac|iPhone|iPad/.test(navigator.userAgentData?.platform || navigator.platform || '');
 
 function word(k) {
   const own = M().words;
   if (TOUCH && k === 'drop') return t(own.tap);
   if (TOUCH && k === 'choose') return t('tapSmall');
+  if (k === 'choose' && M().kind === 'photo' && !framed) return t('choose') + ' · ' + t('paste').replace('{key}', MAC ? '⌘V' : t('keyV'));
   return t(own[k] || k);
 }
 
@@ -348,6 +435,10 @@ function paint() {
   for (const b of document.querySelectorAll('.t-mode button')) b.setAttribute('aria-pressed', String(b.dataset.task === M().task));
   for (const b of el.sub.querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.kind === M().kind));
   el.frame.setAttribute('aria-label', t('frameLabel'));
+  el.trimFrom.setAttribute('aria-label', t('start'));
+  el.trimTo.setAttribute('aria-label', t('end'));
+  for (const b of el.turn.querySelectorAll('button')) b.title = t(b.dataset.turn);
+  paintPlay();
   if (source) { hint(); if (el.estimate.dataset.on === '1') paintEstimate(); }
 }
 for (const b of document.querySelectorAll('.t-lang button')) {
@@ -412,7 +503,7 @@ el.sub.addEventListener('click', e => {
 });
 for (const b of document.querySelectorAll('.t-mode button')) {
   b.addEventListener('click', () => {
-    const task = b.dataset.task === 'compress' ? 'compress' : 'convert';
+    const task = TASKS.includes(b.dataset.task) ? b.dataset.task : 'convert';
     if (task !== M().task) goTo(task + '/' + lastKind[task]);
   });
 }
@@ -625,7 +716,13 @@ function show(step) {
   el.preview.hidden = step !== 'done';
   el.change.hidden = step !== 'ready';
   const small = M().task === 'compress';
-  el.shape.hidden = !(photo && step === 'ready' && !small);
+  const editing = M().task === 'edit' && step === 'ready' && !!source?.info;
+  el.shape.hidden = !(photo && step === 'ready' && M().task === 'convert');
+  el.edit.hidden = !editing;
+  el.trim.hidden = !(editing && !photo && source.info.duration >= 1);
+  el.turn.hidden = !(editing && source.kind !== 'audio');
+  el.mute.hidden = !(editing && source.kind === 'video' && !!source.info.audio);
+  el.volume.hidden = !(editing && source.kind === 'audio');
   el.smallVideo.hidden = !(step === 'ready' && small && !photo);
   el.smallPhoto.hidden = !(step === 'ready' && small && photo);
   el.formats.hidden = !(step === 'ready' && M().formats.length);
@@ -634,6 +731,7 @@ function show(step) {
   el.busy.hidden = step !== 'busy';
   el.done.hidden = step !== 'done';
   if (step !== 'ready') { el.hint.hidden = true; el.drag.hidden = true; pauseMedia(); }
+  turnPreview();
   if (!el.frame.hidden) requestAnimationFrame(drawFrame);
 }
 function fail(key) {
@@ -671,6 +769,7 @@ function setMedia(what) {
     audio.controls = true;
     audio.preload = 'metadata';
     audio.src = sourceURL;
+    hookMedia(audio);
     el.media.append(blank(), audio);
     return;
   }
@@ -683,6 +782,8 @@ function setMedia(what) {
     view.preload = 'metadata';
   } else view.alt = '';
   view.addEventListener('error', () => el.media.replaceChildren(blank()), { once: true });
+  if (!still) hookMedia(view);
+  else view.addEventListener('load', turnPreview);
   view.src = sourceURL;
   el.media.append(view);
 }
@@ -715,16 +816,25 @@ function hint() {
     if (format() === 'jpg' && info.clear) lines.push(t('jpgClear'));
     if (estimated?.key === smallPhotoKey() && estimated.blob.size >= source.file.size) lines.push(t('bigger'));
   }
-  if (!small && source?.kind === 'audio' && info) {
+  const editing = source?.task === 'edit';
+  if (editing && info) {
+    if (!edited()) lines.push(t('nothingYet'));
+    if (source.kind === 'video' && format() === 'gif' && edit.to - edit.from > GIF_SECONDS) lines.push(t('gifLong'));
+    if (source.kind === 'photo' && format() === 'jpg' && info.clear) lines.push(t('jpgClear'));
+    if (source.kind === 'audio' && edit.auto) lines.push(t('autoNote'));
+    if (source.kind === 'audio' && format() === 'wav') lines.push(t('wavBig'));
+  }
+  el.go.disabled = editing && !!info && !edited();
+  if (!small && !editing && source?.kind === 'audio' && info) {
     if (format() === 'wav') lines.push(t('wavBig'));
   }
-  if (!small && source?.kind === 'video' && info) {
+  if (!small && !editing && source?.kind === 'video' && info) {
     if (!info.video) lines.push(t('noVideo'));
     else if (!info.audio) lines.push(t('noAudio'));
     if (format() === 'gif' && info.duration > GIF_SECONDS) lines.push(t('gifLong'));
     if (source.file.size > BIG_BYTES) lines.push(t('big'));
   }
-  if (!small && source?.kind === 'photo' && info) {
+  if (!small && !editing && source?.kind === 'photo' && info) {
     const filled = shape.ratio && shape.way === 'fit';
     if (format() === 'jpg' && info.clear && !filled) lines.push(t('jpgClear'));
     const out = plan(source.image);
@@ -759,7 +869,7 @@ async function choose(file) {
   let next = mode;
   if (kind === 'photo' && M().kind !== 'photo') next = task + '/photo';
   else if (kind === 'video' && M().kind === 'photo') next = task + '/video';
-  else if (kind === 'audio' && M().kind !== 'audio') next = 'convert/audio';
+  else if (kind === 'audio' && M().kind !== 'audio') next = (task === 'edit' ? 'edit' : 'convert') + '/audio';
   if (next !== mode) setMode(next, { keep: true });
   if (M().kind === 'photo') return choosePhoto(file, ext, kind);
   return chooseVideo(file, ext, kind);
@@ -813,12 +923,14 @@ async function chooseVideo(file, ext, kind) {
     if (!info.video && !info.audio) { chooseFailed(null, 'unreadable'); return; }
     if (M().kind === 'audio' && !info.audio) { chooseFailed(null, 'noSound'); return; }
     if (M().task === 'compress' && !info.video) { chooseFailed(null, 'noPicture'); return; }
+    if (M().task === 'edit' && M().kind === 'video' && !info.video) { chooseFailed(null, 'noPictureEdit'); return; }
     source.info = info;
 
     for (const input of el.formats.querySelectorAll('input')) {
       input.disabled = M().kind === 'video' && (input.value === 'mp3' ? !info.audio : !info.video);
     }
     if (M().task === 'compress') setupSmallVideo();
+    if (M().task === 'edit') setupEdit();
     const on = el.formats.querySelector('input:checked');
     if (on?.disabled) (el.formats.querySelector('input:not(:disabled)') || {}).checked = true;
     setMedia('source');
@@ -898,6 +1010,7 @@ async function choosePhoto(file, ext, kind) {
     source.info = { w: got.w, h: got.h, clear: hasClear(got.image, got.w, got.h) };
     shape.fx = shape.fy = 0.5;
     if (M().task === 'compress') setupSmallPhoto();
+    if (M().task === 'edit') setupEdit();
     for (const input of el.formats.querySelectorAll('input')) input.disabled = false;
     readyWith([bytes(file.size), dims(got.w, got.h)].join(' · '));
   } catch (e) {
@@ -1032,6 +1145,7 @@ const WIDE = matchMedia('(min-width: 920px)');
 let view = { k: 1 };
 function drawFrame() {
   if (!source?.thumb || el.frame.hidden) return;
+  if (source.task === 'edit') { drawTurned(); return; }
   const { w, h } = source.info;
   const fitted = ratioOn() && shape.way === 'fit';
   const out = fitted ? plan(source.thumb) : null;
@@ -1128,6 +1242,7 @@ const canvasBlob = (c, type, quality) => new Promise(res => c.toBlob(res, type, 
 
 // Draws the photo at w × h (smaller if the browser can't hold that many pixels).
 async function drawPhoto(fmt) {
+  if (source.task === 'edit') return turnedCanvas(source.image, source.info.w, source.info.h, fmt);
   const out = plan(source.image);
   let w = out.W, h = out.H;
   if (fmt === 'ico') {
@@ -1352,6 +1467,243 @@ function estimate() {
   }, 220);
 }
 
+/* editing ------------------------------------------------------------------------------- */
+// Trim (video, sound), turn and mirror (video, photo), remove the sound, change the volume.
+const edit = { from: 0, to: 0, turn: 0, flipH: false, flipV: false, mute: false, db: 0, auto: false };
+const GAP = 0.2;   // the shortest piece that can be kept, in seconds
+
+// A new file: nothing changed, the whole length kept, saved in the format it came in.
+function setupEdit() {
+  const d = Math.floor((source.info.duration || 0) * 10) / 10;
+  Object.assign(edit, { from: 0, to: d, turn: 0, flipH: false, flipV: false, mute: false, db: 0, auto: false });
+  for (const input of [el.trimFrom, el.trimTo]) input.max = String(d);
+  el.trimFrom.value = '0';
+  el.trimTo.value = String(d);
+  el.muteBox.checked = false;
+  el.autoBox.checked = false;
+  el.vol.value = '0';
+  el.vol.disabled = false;
+  const own = sameFormat();
+  for (const input of el.formats.querySelectorAll('input')) input.checked = input.value === own;
+  paintTrim();
+  paintTurn();
+  paintVolume();
+}
+// The format a file came in, if it is one on offer here.
+function sameFormat() {
+  const e = { jpeg: 'jpg', jfif: 'jpg', aac: 'm4a', oga: 'ogg', opus: 'ogg' }[source.ext] || source.ext;
+  if (M().formats.some(([v]) => v === e)) return e;
+  if (source.kind === 'photo') return source.info.clear ? 'png' : 'jpg';
+  return M().formats[0][0];
+}
+function edited() {
+  const d = Math.floor((source.info.duration || 0) * 10) / 10;
+  const cut = d > 0 && (edit.from > 0 || edit.to < d);
+  if (source.kind === 'photo') return !!(edit.turn || edit.flipH || edit.flipV) || format() !== sameFormat();
+  if (source.kind === 'audio') return cut || !!edit.db || edit.auto || format() !== sameFormat();
+  return cut || !!(edit.turn || edit.flipH || edit.flipV) || edit.mute || format() !== sameFormat();
+}
+
+const clockTenths = s => {
+  const m = Math.floor(s / 60), r = s - m * 60;
+  return `${m}:${r.toFixed(1).padStart(4, '0')}`.replace('.', lang === 'de' ? ',' : '.');
+};
+function paintTrim() {
+  const d = +el.trimTo.max || 1;
+  const a = edit.from / d, b = edit.to / d;
+  // the thumbs are 14 px wide, so their centres run from 7 px to the width less 7 px
+  el.trimFill.style.left = `calc(7px + (100% - 14px) * ${a})`;
+  el.trimFill.style.right = `calc(7px + (100% - 14px) * ${1 - b})`;
+  el.trimFrom.classList.toggle('is-top', a > 0.5);
+  el.trimA.textContent = clockTenths(edit.from);
+  el.trimB.textContent = clockTenths(edit.to);
+  const len = edit.to - edit.from;
+  el.trimValue.textContent = len >= 60 ? clockTenths(len) : len.toFixed(1).replace('.', lang === 'de' ? ',' : '.') + ' s';
+}
+function trimMoved(which) {
+  const d = +el.trimTo.max || 0;
+  if (which === 'from') {
+    edit.from = Math.max(0, Math.min(+el.trimFrom.value || 0, edit.to - GAP));
+    el.trimFrom.value = String(edit.from);
+  } else {
+    edit.to = Math.min(d, Math.max(+el.trimTo.value || 0, edit.from + GAP));
+    el.trimTo.value = String(edit.to);
+  }
+  const m = mediaEl();
+  if (m) { m.pause(); m.currentTime = which === 'from' ? edit.from : edit.to; }
+  paintTrim();
+  hint();
+}
+
+// The chosen video or sound plays only the kept part.
+const mediaEl = () => el.media.querySelector('video, audio');
+function hookMedia(m) {
+  const watch = () => {
+    if (m.paused || source?.task !== 'edit' || el.trim.hidden) return;
+    if (m.currentTime >= edit.to - 0.02) { m.pause(); m.currentTime = edit.from; return; }
+    requestAnimationFrame(watch);
+  };
+  m.addEventListener('play', () => {
+    if (source?.task === 'edit' && !el.trim.hidden && (m.currentTime < edit.from || m.currentTime >= edit.to - 0.05)) m.currentTime = edit.from;
+    if (source?.kind === 'audio' && source.task === 'edit') hearGain(m);
+    requestAnimationFrame(watch);
+    paintPlay();
+  });
+  m.addEventListener('pause', paintPlay);
+  m.addEventListener('loadedmetadata', turnPreview);
+}
+function paintPlay() {
+  const m = mediaEl();
+  el.trimPlay.textContent = t(m && !m.paused ? 'stopPart' : 'playPart');
+}
+
+// What the volume will sound like, while it plays here.
+let ac = null, gain = null, heard = null;
+function hearGain(m) {
+  try {
+    ac ||= new AudioContext();
+    if (heard !== m) {
+      gain = ac.createGain();
+      ac.createMediaElementSource(m).connect(gain).connect(ac.destination);
+      heard = m;
+    }
+    if (ac.state === 'suspended') ac.resume();
+    paintVolume();
+  } catch { /* no preview of the volume then */ }
+}
+function paintVolume() {
+  el.volValue.textContent = edit.auto ? 'Auto' : (edit.db > 0 ? '+' : edit.db < 0 ? '−' : '') + Math.abs(edit.db) + ' dB';
+  el.vol.disabled = edit.auto;
+  if (gain) gain.gain.value = edit.auto ? 1 : 10 ** (edit.db / 20);
+}
+
+// Turning: right is clockwise. The picture is turned first, then mirrored.
+function paintTurn() {
+  for (const b of el.turn.querySelectorAll('[aria-pressed]')) b.setAttribute('aria-pressed', String(!!edit[b.dataset.turn]));
+  if (source?.kind === 'photo') redraw();
+  else turnPreview();
+}
+function turnPreview() {
+  const v = el.media.querySelector('video, img');
+  if (!v) return;
+  const on = source?.task === 'edit' && !!source.info && !el.edit.hidden;
+  const turned = on && (edit.turn || edit.flipH || edit.flipV);
+  if (v.tagName === 'VIDEO') v.controls = !turned;     // controls would turn with it
+  el.media.classList.toggle('is-turned', !!turned && edit.turn % 180 !== 0);
+  if (!turned) { v.style.transform = ''; return; }
+  // the picture's own size inside its box, then as large as the box allows once turned
+  const bw = v.clientWidth, bh = v.clientHeight;
+  const nw = v.videoWidth || v.naturalWidth || bw, nh = v.videoHeight || v.naturalHeight || bh;
+  const s = Math.min(bw / nw, bh / nh) || 1;
+  const pw = nw * s, ph = nh * s;
+  const side = edit.turn % 180 !== 0;
+  const W = el.media.clientWidth || bw, H = Math.max(el.media.clientHeight, bh) || bh;
+  const k = side ? Math.min(W / ph, H / pw, 1) : 1;
+  v.style.transform = `scale(${(edit.flipH ? -1 : 1) * k}, ${(edit.flipV ? -1 : 1) * k}) rotate(${edit.turn}deg)`;
+}
+
+// A photo turned and mirrored, on a canvas: for the preview (small) and the result (full).
+function turnedCanvas(image, w, h, fmt) {
+  const side = edit.turn % 180 !== 0;
+  let W = side ? h : w, H = side ? w : h;
+  const fit = Math.min(1, IMAGE_SIDE / Math.max(W, H), Math.sqrt(IMAGE_PIXELS / (W * H)));
+  if (fit < 1) { W = Math.floor(W * fit); H = Math.floor(H * fit); }
+  const c = document.createElement('canvas');
+  c.width = W;
+  c.height = H;
+  const g = c.getContext('2d');
+  if (fmt === 'jpg') { g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); }
+  g.imageSmoothingEnabled = true;
+  g.imageSmoothingQuality = 'high';
+  paintTurned(g, image, W, H);
+  return c;
+}
+function paintTurned(g, image, W, H) {
+  const side = edit.turn % 180 !== 0;
+  const dw = side ? H : W, dh = side ? W : H;
+  g.save();
+  g.translate(W / 2, H / 2);
+  g.scale(edit.flipH ? -1 : 1, edit.flipV ? -1 : 1);
+  g.rotate(edit.turn * Math.PI / 180);
+  g.drawImage(image, -dw / 2, -dh / 2, dw, dh);
+  g.restore();
+}
+function drawTurned() {
+  const { w, h } = source.info;
+  const side = edit.turn % 180 !== 0;
+  const W0 = side ? h : w, H0 = side ? w : h;
+  const pad = parseFloat(getComputedStyle(el.stage).paddingLeft) || 0;
+  const roomW = Math.max(80, el.stage.clientWidth - 2 * pad);
+  const roomH = WIDE.matches ? Math.max(80, el.stage.clientHeight - 2 * pad) : Math.min(innerHeight * 0.56, 520);
+  const k = Math.min(roomW / W0, roomH / H0);
+  const cw = Math.max(1, Math.round(W0 * k)), ch = Math.max(1, Math.round(H0 * k));
+  const dpr = Math.min(devicePixelRatio || 1, 2);
+  const c = el.frame;
+  c.width = Math.round(cw * dpr);
+  c.height = Math.round(ch * dpr);
+  c.style.width = cw + 'px';
+  c.style.height = ch + 'px';
+  const g = c.getContext('2d');
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g.imageSmoothingQuality = 'high';
+  paintTurned(g, source.thumb, cw, ch);
+  c.classList.remove('is-movable');
+  c.tabIndex = -1;
+  el.drag.hidden = true;
+}
+
+// The ffmpeg commands for an edited video or sound. All numbers come from the settings above.
+const AUDIO_CODEC = {
+  mp3: ['-c:a', 'libmp3lame', '-q:a', '2'],
+  m4a: ['-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart'],
+  wav: ['-c:a', 'pcm_s16le'],
+  flac: ['-c:a', 'flac'],
+  ogg: ['-c:a', 'libvorbis', '-q:a', '5'],
+};
+function editCommands(fmt, info, src, out) {
+  const d = info.duration || 0;
+  const cut = d > 0 && (edit.from > 0 || edit.to < Math.floor(d * 10) / 10);
+  const from = edit.from.toFixed(2);
+  let len = Math.max(GAP, edit.to - edit.from);
+  if (fmt === 'gif') len = Math.min(len, GIF_SECONDS);
+  const take = cut || fmt === 'gif' ? ['-ss', from, '-t', len.toFixed(2)] : [];
+  const head = ['-hide_banner', ...take, '-i', src];
+
+  if (source.kind === 'audio') {
+    const codec = AUDIO_CODEC[fmt];
+    if (!codec) return [];
+    const base = [...head, '-map', '0:a:0', '-vn', '-sn', '-dn'];
+    // (loudnorm hands out short pieces in one block, too large for FLAC: cut it into usual ones)
+    if (edit.auto) {
+      return [[...base, '-af', 'loudnorm=I=-16:TP=-1.5:LRA=11,aresample=48000,asetnsamples=n=4096:p=0',
+        ...(fmt === 'flac' ? ['-sample_fmt', 's16'] : []), ...codec, out]];
+    }
+    if (!edit.db) return [[...base, ...codec, out]];
+    const vol = `volume=${edit.db}dB`;
+    // louder: peaks are held back rather than clipped (if this build can, else just louder)
+    return edit.db > 0
+      ? [[...base, '-af', vol + ',alimiter=limit=0.97:level=0', ...codec, out], [...base, '-af', vol, ...codec, out]]
+      : [[...base, '-af', vol, ...codec, out]];
+  }
+
+  const turn = [{ 90: 'transpose=1', 180: 'hflip,vflip', 270: 'transpose=2' }[edit.turn], edit.flipH && 'hflip', edit.flipV && 'vflip'].filter(Boolean);
+  const sound = edit.mute || !info.audio ? ['-an'] : null;
+  if (fmt === 'gif') {
+    return [[...head, '-map', '0:v:0', '-an', '-sn', '-dn', '-vf',
+      [...turn, 'fps=12', 'scale=\'min(480,iw)\':-2:flags=lanczos', 'split[a][b];[a]palettegen=stats_mode=diff[p];[b][p]paletteuse=dither=bayer:bayer_scale=4'].join(','),
+      '-loop', '0', out]];
+  }
+  const vf = ['-vf', [...turn, FIT].join(',')];
+  if (fmt === 'webm') {
+    return [[...head, '-map', '0:v:0', ...(sound ? [] : ['-map', '0:a:0']), '-sn', '-dn', ...vf,
+      '-c:v', 'libvpx', '-deadline', 'realtime', '-cpu-used', '8', '-b:v', '2M', '-crf', '10',
+      ...(sound || ['-c:a', 'libopus', '-b:a', '128k', '-ac', '2']), out]];
+  }
+  return [[...head, '-map', '0:v:0', ...(sound ? [] : ['-map', '0:a:0']), '-sn', '-dn', ...vf,
+    '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '20', '-pix_fmt', 'yuv420p',
+    ...(sound || ['-c:a', 'aac', '-b:a', '160k', '-ac', '2']), '-movflags', '+faststart', out]];
+}
+
 /* converting ---------------------------------------------------------------------------- */
 async function convert() {
   if (!source?.info) return;
@@ -1364,7 +1716,7 @@ async function convert() {
   show('busy');
 
   const shrink = source.task === 'compress';
-  const verb = shrink ? 'compressing' : 'working';
+  const verb = shrink ? 'compressing' : source.task === 'edit' ? 'editing' : 'working';
 
   if (source.kind === 'photo') {
     el.cancel.hidden = true;
@@ -1391,7 +1743,8 @@ async function convert() {
   const vfmt = shrink ? 'mp4' : fmt;
   const out = '/output.' + vfmt;
   const { info } = source;
-  const span = vfmt === 'gif' ? Math.min(info.duration || GIF_SECONDS, GIF_SECONDS) : info.duration;
+  const whole = source.task === 'edit' && info.duration > 0 ? edit.to - edit.from : info.duration;
+  const span = vfmt === 'gif' ? Math.min(whole || GIF_SECONDS, GIF_SECONDS) : whole;
   el.cancel.hidden = false;
   let say = verb;
   progress(span > 0 ? 0 : -1, say);
@@ -1419,6 +1772,7 @@ async function convert() {
     };
     const p = shrink ? videoPlan() : null;
     await run(shrink ? [smallCommands(p, info, src, out)]
+      : source.task === 'edit' ? editCommands(fmt, info, src, out)
       : source.kind === 'audio' ? audioCommands(fmt, info, src, out)
         : commands(fmt, info, src, out));
     if (mine !== job) return;
@@ -1478,7 +1832,11 @@ function finish(blob, fmt, extra = '') {
   el.preview.replaceChildren(view);
   el.save.href = resultURL;
   const shrink = source.task === 'compress';
-  el.save.download = outName(source.file.name, fmt, shrink ? t('suffix') : '');
+  if (source.task === 'edit' && !extra && source.info.duration > 0) {
+    const len = edit.to - edit.from;
+    extra = len < 60 ? len.toFixed(1).replace('.', lang === 'de' ? ',' : '.') + ' s' : length(len);
+  }
+  el.save.download = outName(source.file.name, fmt, shrink ? t('suffix') : source.task === 'edit' ? t('edited') : '');
   el.saveMeta.textContent = [fmt.toUpperCase(), extra, bytes(blob.size), shrink ? pct(source.file.size, blob.size) : '']
     .filter(Boolean).join(' · ');
   show('done');
@@ -1561,6 +1919,29 @@ el.formats.addEventListener('change', () => { picked[mode] = format(); hint(); e
 el.targets.addEventListener('change', e => { if (e.target.name === 'target') { small.target = e.target.value; paintEstimate(); hint(); } });
 el.reses.addEventListener('change', e => { if (e.target.name === 'res') { small.res = e.target.value; paintEstimate(); hint(); } });
 el.sides.addEventListener('change', e => { if (e.target.name === 'side') { small.side = e.target.value; estimate(); } });
+el.trimFrom.addEventListener('input', () => trimMoved('from'));
+el.trimTo.addEventListener('input', () => trimMoved('to'));
+el.trimPlay.addEventListener('click', () => {
+  const m = mediaEl();
+  if (!m) return;
+  if (!m.paused) { m.pause(); return; }
+  m.currentTime = edit.from;
+  m.play().catch(() => {});
+});
+el.turn.addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (!b || !source?.info) return;
+  const k = b.dataset.turn;
+  if (k === 'left') edit.turn = (edit.turn + 270) % 360;
+  else if (k === 'right') edit.turn = (edit.turn + 90) % 360;
+  else if (k === 'flipH' || k === 'flipV') edit[k] = !edit[k];
+  else return;
+  paintTurn();
+  hint();
+});
+el.muteBox.addEventListener('change', () => { edit.mute = el.muteBox.checked; hint(); });
+el.vol.addEventListener('input', () => { edit.db = Math.max(-20, Math.min(20, Math.round(+el.vol.value) || 0)); paintVolume(); hint(); });
+el.autoBox.addEventListener('change', () => { edit.auto = el.autoBox.checked; paintVolume(); hint(); });
 el.range.addEventListener('input', () => {
   small.q = Math.max(10, Math.min(95, Math.round(+el.range.value) || 75));
   el.qValue.textContent = String(small.q);
@@ -1583,6 +1964,17 @@ if (!framed) {
     if (f) choose(f);
   });
   addEventListener('hashchange', () => setMode(modeFromHash()));
+  // A screenshot (or a copied file) pasted anywhere on the page.
+  addEventListener('paste', async e => {
+    const f = e.clipboardData?.files?.[0];
+    if (!f || el.ask.open || !el.busy.hidden) return;
+    e.preventDefault();
+    if (holding() && !(await ask())) return;
+    const plain = !f.name || /^image\.\w+$/i.test(f.name);
+    const d = new Date(), two = n => String(n).padStart(2, '0');
+    const name = `screenshot ${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())} ${two(d.getHours())}.${two(d.getMinutes())}.${extOf(f.name) === 'bin' ? 'png' : extOf(f.name)}`;
+    choose(plain ? new File([f], name, { type: f.type, lastModified: f.lastModified }) : f);
+  });
 }
 addEventListener('pagehide', forget);
 
@@ -1618,7 +2010,7 @@ el.frame.addEventListener('keydown', e => {
   nudge(...move);
   redraw();
 });
-new ResizeObserver(redraw).observe(el.stage);
+new ResizeObserver(() => { redraw(); turnPreview(); }).observe(el.stage);
 
 buildRatios();
 buildChips(el.targets, 'target', TARGETS, k => k + ' MB');

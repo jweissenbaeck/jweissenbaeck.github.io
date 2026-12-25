@@ -13,17 +13,17 @@
 <meta name="googlebot" content="noindex, nofollow, noarchive">
 <meta name="theme-color" content="#070707">
 <title>Transformer · Jacob Weissenbäck</title>
-<meta name="description" content="Convert or compress videos, photos and sound files, right in the browser.">
+<meta name="description" content="Convert, compress or edit videos, photos and sound files, right in the browser.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 44'%3E%3Crect width='30' height='44' fill='%23070707'/%3E%3Cpath d='M6 40V26A19 19 0 0 1 15 9A19 19 0 0 1 24 26V40Z' fill='%23e9e7e2'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="transformer.css?v=2026122504">
-<script type="module" src="transformer.js?v=2026122504"></script>
+<link rel="stylesheet" href="transformer.css?v=2026122601">
+<script type="module" src="transformer.js?v=2026122601"></script>
 </head>
 <body>
 
 <header class="t-top">
   <a class="t-mark" href="../" aria-label="Jacob Weissenbäck, portfolio">JW</a>
   <div class="t-mode" role="group" aria-label="Task">
-    <button type="button" data-task="convert" data-t="convert" aria-pressed="true">Convert</button><button type="button" data-task="compress" data-t="compress" aria-pressed="false">Compress</button>
+    <button type="button" data-task="convert" data-t="convert" aria-pressed="true">Convert</button><button type="button" data-task="compress" data-t="compress" aria-pressed="false">Compress</button><button type="button" data-task="edit" data-t="edit" aria-pressed="false">Edit</button>
   </div>
   <div class="t-lang" role="group" aria-label="Language">
     <button type="button" data-lang="en" aria-pressed="true">EN</button><span aria-hidden="true">/</span><button type="button" data-lang="de" aria-pressed="false">DE</button>
@@ -95,6 +95,35 @@
           <input class="t-range" id="t-q" type="range" min="10" max="95" step="1" value="75">
         </div>
         <fieldset class="t-chips t-sides"><legend data-t="side">Longest side</legend></fieldset>
+      </div>
+
+      <!-- editing: trim, turn, mute, volume -->
+      <div class="t-edit" hidden>
+        <div class="t-trim" hidden>
+          <p class="t-label t-trim-label"><span data-t="trim">Trim</span><output class="t-trim-value"></output></p>
+          <div class="t-trim-bar">
+            <i class="t-trim-fill"></i>
+            <input class="t-trim-from" type="range" min="0" max="1" step="0.1" value="0">
+            <input class="t-trim-to" type="range" min="0" max="1" step="0.1" value="1">
+          </div>
+          <p class="t-trim-ends"><span class="t-trim-a"></span><button class="t-link t-trim-play" type="button" data-t="playPart">Play selection</button><span class="t-trim-b"></span></p>
+        </div>
+
+        <fieldset class="t-turn" hidden>
+          <legend data-t="turn">Rotate &amp; mirror</legend>
+          <button type="button" data-turn="left"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 13a7.5 7.5 0 1 0 2.2-5.3L4 10.4"/><path d="M4 5v5.4h5.4"/></svg><span data-t="left">Left</span></button>
+          <button type="button" data-turn="right"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 13a7.5 7.5 0 1 1-2.2-5.3l2.7 2.7"/><path d="M20 5v5.4h-5.4"/></svg><span data-t="right">Right</span></button>
+          <button type="button" data-turn="flipH" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18" stroke-dasharray="2 2.5"/><path d="M9 6 3.5 18H9z"/><path d="M15 6l5.5 12H15z"/></svg><span data-t="flipH">Mirror</span></button>
+          <button type="button" data-turn="flipV" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h18" stroke-dasharray="2 2.5"/><path d="M6 9 18 3.5V9z"/><path d="M6 15l12 5.5V15z"/></svg><span data-t="flipV">Flip</span></button>
+        </fieldset>
+
+        <label class="t-switch t-mute" hidden><input type="checkbox"><span data-t="mute">Remove sound</span></label>
+
+        <div class="t-volume" hidden>
+          <label class="t-label t-q-label" for="t-vol"><span data-t="volume">Volume</span><output class="t-vol-value" for="t-vol">0 dB</output></label>
+          <input class="t-range t-vol" id="t-vol" type="range" min="-20" max="20" step="1" value="0">
+          <label class="t-switch t-auto"><input type="checkbox"><span data-t="autoLevel">Even out automatically</span></label>
+        </div>
       </div>
 
       <fieldset class="t-formats" hidden>
