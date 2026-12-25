@@ -69,11 +69,8 @@ void main() {
   // its shadow on the paper, only outside
   float shade = smoothstep(.09, -.05, shape(p - vec2(.012, .034) * unit) / unit) * mix(.17, .5, dark) * (1. - a) * pow(1. - turn, 4.);
   vec3 seen = vec3(mix(day, night, dark));
-  if (show > 0.) {
-    vec3 me = texture(photo, clamp((p - g * steep * .062 * unit - shot.xy) / shot.zw, 0., 1.)).rgb;
-    me = mix(me, vec3(.45), rim * .4 * flatter); me = mix(me, vec3(1.), clamp(shine + glow * .35, 0., 1.) * flatter);
-    seen = mix(seen, me, show);
-  }
+  // (my picture is never bent, nor does anything shine on it: to it the drop is only a mask)
+  if (show > 0.) seen = mix(seen, texture(photo, clamp((p - shot.xy) / shot.zw, 0., 1.)).rgb, show);
   color = vec4(seen * a, a + shade);
 }`;
 // [radius, how eagerly it follows, its own way round the others: how far, how fast, where it starts]
