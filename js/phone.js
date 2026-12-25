@@ -7,7 +7,7 @@
 //   about     what I do and what I love: the names stand round a drum, as in the
 //             index of the large version; the page turns it, and the picture beside
 //             it is that of the name on the line
-//   contact   one button, three links, and the small print in the water the page ends in
+//   contact   one button, three links, and the small print in the calm sea the page ends in
 //             (water.js)
 //   projects  a page of its own (#projects): every project, in two columns
 // All of it in light and in dark (data-theme on the root, chosen in the menu).
@@ -87,7 +87,7 @@ const foot = make(`<footer class="c" id="contact">
   <h2 class="c-title rise" data-rise="hello.title"></h2>
   <a class="c-write" href="${mail}">${said('hello.write')}<i class="ar" aria-hidden="true"></i></a>
   <div class="c-links">${outside}</div>
-  <div class="c-water"><svg><path class="w-back"/><path class="w-front"/><path id="c-arc" fill="none"/><text text-anchor="middle"><textPath href="#c-arc" startOffset="50%">${rights}<tspan dx="1em"><a href="legal.html#imprint" data-i18n="imprint"></a></tspan><tspan dx="1em"><a href="legal.html#privacy" data-i18n="privacy"></a></tspan></textPath></text></svg></div>
+  <div class="c-water"><svg><path class="w-row"/><path class="w-row"/><path class="w-row"/><path id="c-arc" fill="none"/><text text-anchor="middle"><textPath href="#c-arc" startOffset="50%">${rights}<tspan dx="1em"><a href="legal.html#imprint" data-i18n="imprint"></a></tspan><tspan dx="1em"><a href="legal.html#privacy" data-i18n="privacy"></a></tspan></textPath></text></svg></div>
 </footer>`);
 const all = make(`<div class="g" role="dialog" aria-modal="true" aria-labelledby="all-title" hidden>
   <button class="g-back glass" type="button"><i class="ar ar-back" aria-hidden="true"></i>${said('room.back')}</button>
@@ -179,7 +179,7 @@ function measure() {
 
 // hero: the name goes up with the page, then the picture and the text come
 const drop = makeDrop(stage, $('.h-drop'), name, role, { reduced, isDark: () => isDark(), seen: () => scrollY < at.way + vh * 0.5 && !layers.length });
-const water = makeWater(foot, $('.c-water'), { reduced, seen: () => scrollY > at.end - vh && !layers.length });
+const water = makeWater($('.c-water'), { reduced, seen: () => scrollY > at.end - vh && !layers.length });
 let wasY = Math.max(0, scrollY);
 function drawHero(y) {
   if (y > at.way + 2 * vh) return;
@@ -187,7 +187,7 @@ function drawHero(y) {
   put(name, move(0, up));
   const f = clamp((p - 0.05) / 0.17);
   put(role, move(0, -40 * f), 1 - f);
-  drop.scroll(up, y - wasY, -40 * f, 1 - f, p > 0.2);
+  drop.scroll(up, y - wasY, -40 * f, 1 - f, p);
   // (they have their own pace, however the page is scrolled: see phone.css)
   who.classList.toggle('is-here', p > 0.56);
 }
@@ -285,7 +285,7 @@ function onFrame() {
   asked = false;
   const y = Math.max(0, scrollY);
   drawHero(y);
-  water.scroll(y - wasY);
+  water.wake();
   wasY = y;
   drawRise(y);
   drawDrum(y);

@@ -24,12 +24,12 @@ The portfolio of Jacob Weissenbäck, UI/UX designer from Salzburg. It is one con
 
 A phone gets a version of its own, made from the same words and projects in `index.html`. It has no 3D scenes and loads none of its libraries. It is black and white; the only colours are those of the projects' pictures:
 
-- **Hero:** the name, and liquid glass that bends its letters (`js/drop.js`, one WebGL 2 shader). It follows the finger, bursts when tapped and runs together again; scrolled on, it lets go and falls.
+- **Hero:** the name, and liquid glass that bends its letters (`js/drop.js`, one WebGL 2 shader). It follows the finger, bursts when tapped and runs together again, and stays where it is put; scrolled on, it lets go and falls.
 - **About me:** a portrait that glides down from above, and a few sentences that come in line by line (`me.text` in `js/i18n.js`; `{kind|words}` marks the words that count).
 - **Selected Work:** a row of cards, swiped or moved with two arrows.
 - **What I do and love:** names round a drum, as in the project index of the large version. The page turns it from the first to the last, and each name has its picture (`loves` in `js/phone.js`, pictures in `img/loves`).
 - **Light and dark:** as the phone is set, until chosen in the menu. There is no sound on a phone.
-- **Contact:** one button, the profiles, and the small print in the water the page ends in (`js/water.js`): it is stirred by scrolling and by the finger.
+- **Contact:** one button, the profiles, and the small print in the calm sea the page ends in (`js/water.js`).
 - **All projects:** a page of its own (`/#projects`), two columns, filtered by discipline.
 - **The dock:** the glass bar at the lower edge is the navigation. It opens into the menu (language, dark mode, profiles), and over a project it holds the way out.
 

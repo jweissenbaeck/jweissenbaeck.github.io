@@ -1,10 +1,9 @@
 // The first screen of the version for phones: nothing but the name, and some liquid
 // glass that bends the letters under it. It is a few drops that run into one another
 // and come apart again. It follows the finger, the small ones after the large one; a
-// tap makes it burst, and it finds together again; left alone it wanders slowly over
-// the name. It has a weight: the page moves, and it comes after, drawn out by its own
-// speed. Scrolled on, it lets go of the name and falls; it is found again in the
-// water at the end of the page (water.js).
+// tap makes it burst, and it finds together again. At first it wanders slowly over the
+// name; once it has been put somewhere it stays there. Scrolled on, it lets go and
+// falls out of the picture, never upwards; back at the top it forms anew.
 //
 // One shader (WebGL 2), drawing only the glass and its shadow, everything else stays
 // see-through. Without it there is the name.
@@ -67,7 +66,7 @@ const DROPS = [[0.115, 34, 0.02, 0.5, 0], [0.07, 21, 0.13, 0.62, 1.9], [0.055, 1
 
 export function makeDrop(stage, canvas, name, role, { reduced, isDark, seen }) {
   const gl = canvas.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: false });
-  let set = null, W = 1, H = 1, unit = 1, running = false, started = false, last = 0, time = 0, grown = 0, up = 0, finger = null, tilt = { x: 0, y: 0 }, box = [0, 0, 1, 1], sized = '', lineBox = [0, 0, 1, 1], lineUp = 0, lineInk = 1, lineTex = null, written = '', loose = false;
+  let set = null, W = 1, H = 1, unit = 1, running = false, started = false, last = 0, time = 0, grown = 0, up = 0, finger = null, tilt = { x: 0, y: 0 }, box = [0, 0, 1, 1], sized = '', lineBox = [0, 0, 1, 1], lineUp = 0, lineInk = 1, lineTex = null, written = '', loose = false, back = true, home = null, down = null;
   const all = DROPS.map(([r, k, far, fast, from]) => ({ r, k, far, fast, from, x: 0.5, y: 1, vx: 0, vy: 0 })), data = new Float32Array(18), pull = new Float32Array(12);
   function setup() {
     const program = gl.createProgram();
@@ -122,7 +121,9 @@ export function makeDrop(stage, canvas, name, role, { reduced, isDark, seen }) {
   // where a drop wants to be: round the finger, or round a point wandering over the name
   function goal(b) {
     const f = finger, a = b.from + time * b.fast, far = b.far * unit * (f ? 0.45 : 1);
-    const x = f ? f.x : 0.5 + 0.3 * Math.sin(time * 0.31 + 1.1) + tilt.x, y = f ? f.y : up / W + box[1] + box[3] * (0.5 + 1.05 * Math.sin(time * 0.37 + 0.75)) + tilt.y;
+    // (put down by a finger: there it stays, only breathing a little)
+    const h = f || (home && { x: home.x + 0.018 * Math.sin(time * 0.5), y: Math.min(home.y, H / W - 0.1) + 0.014 * Math.sin(time * 0.63) });
+    const x = h ? h.x : 0.5 + 0.3 * Math.sin(time * 0.31 + 1.1) + tilt.x, y = h ? h.y : box[1] + box[3] * (0.5 + 1.05 * Math.sin(time * 0.37 + 0.75)) + tilt.y;
     return [x + Math.cos(a) * far, y + Math.sin(a) * far * 0.8];
   }
   function draw() {
@@ -136,25 +137,28 @@ export function makeDrop(stage, canvas, name, role, { reduced, isDark, seen }) {
     gl.uniform4f(set.line, lineBox[0], lineBox[1] + lineUp / W, lineBox[2], lineBox[3]); gl.uniform1f(set.lineInk, lineInk);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
+  // out of the picture, and there again
+  const below = () => H / W + 0.35, sink = () => all.forEach((b) => { b.vx = b.vy = 0; b.y = below(); });
+  function form() { loose = false; grown = 0; for (const b of all) { [b.x, b.y] = goal(b); b.vx = b.vy = 0; } }
   function frame(now) {
     if (!running) return;
-    if (!seen()) { running = false; return; }
+    if (!seen()) { running = false; if (loose) sink(); return; }
     const dt = Math.min(0.033, Math.max(0.001, (now - last) / 1000));
     last = now; time += dt;
     grown += (1 - grown) * (1 - Math.exp(-dt * 2.2));
-    let gone = loose && !finger;
+    let gone = loose;
     for (const b of all) {
-      if (loose && !finger) {
+      if (loose) {
         // (let go: it falls, the large ones first)
         b.vy += (5.2 + b.r * 22) * dt; b.vx *= 1 - 0.8 * dt;
-        if (b.y > H / W + 0.35) { b.vy = b.vx = 0; b.y = H / W + 0.35; } else gone = false;
+        if (b.y >= below()) { b.vy = b.vx = 0; b.y = below(); } else gone = false;
       } else {
         const [x, y] = goal(b), k = b.k * (finger ? 2.4 : 0.5), c = (finger ? 1.35 : 0.95) * Math.sqrt(k);
         b.vx += ((x - b.x) * k - b.vx * c) * dt; b.vy += ((y - b.y) * k - b.vy * c) * dt;
       }
       b.x += b.vx * dt; b.y += b.vy * dt;
     }
-    if (gone) running = false;
+    if (gone) { if (back) form(); else running = false; }
     draw();
     requestAnimationFrame(frame);
   }
@@ -172,21 +176,23 @@ export function makeDrop(stage, canvas, name, role, { reduced, isDark, seen }) {
   }
   canvas.hidden = !set;
   if (set && !reduced) {
-    let down = null;
     // (a finger on the glass holds it, and not the page; there is room round it, for a
     // finger is thicker than one thinks)
     const near = (t) => all.some((b) => Math.hypot(b.x * W - t.clientX, b.y * W - t.clientY) < Math.max(46, b.r * unit * W + 32));
     stage.addEventListener('touchstart', (e) => { if (e.touches.length === 1 && e.cancelable && seen() && !loose && near(e.touches[0])) e.preventDefault(); }, { passive: false });
+    // (touched somewhere else, it comes; once it is there it is held as well)
+    stage.addEventListener('touchmove', (e) => { if (down && e.touches.length === 1 && e.cancelable && near(e.touches[0])) e.preventDefault(); }, { passive: false });
     const place = (e) => ({ x: e.clientX / W, y: e.clientY / W });
-    stage.addEventListener('pointerdown', (e) => { if (!seen()) return; down = { x: e.clientX, y: e.clientY, t: performance.now() }; finger = place(e); wake(); });
+    stage.addEventListener('pointerdown', (e) => { if (!seen() || loose) return; down = { x: e.clientX, y: e.clientY, t: performance.now() }; finger = place(e); wake(); });
     addEventListener('pointermove', (e) => { if (down) finger = place(e); }, { passive: true });
     addEventListener('pointerup', (e) => {
       if (!down) return;
+      if (finger) home = { x: Math.max(0.08, Math.min(0.92, finger.x)), y: Math.max(0.08, finger.y) };
       // (a tap, not a drag: it bursts)
       if (Math.hypot(e.clientX - down.x, e.clientY - down.y) < 8 && performance.now() - down.t < 350) all.forEach((b, i) => { const a = i * 2.4 + time, v = (i ? 2.1 : 0.5) * unit; b.vx += Math.cos(a) * v; b.vy += Math.sin(a) * v; });
       down = finger = null;
     });
-    addEventListener('pointercancel', () => { down = finger = null; });
+    addEventListener('pointercancel', () => { if (down && !loose && performance.now() - down.t > 350) home = { x: all[0].x, y: all[0].y }; down = finger = null; });
     // (only where the phone tells it without being asked: it runs to the lower side)
     addEventListener('deviceorientation', (e) => { if (e.gamma !== null && innerWidth < innerHeight) tilt = { x: Math.max(-0.25, Math.min(0.25, e.gamma / 110)), y: Math.max(-0.2, Math.min(0.2, ((e.beta || 45) - 45) / 160)) }; });
   }
@@ -195,21 +201,25 @@ export function makeDrop(stage, canvas, name, role, { reduced, isDark, seen }) {
     paint() { if (started) draw(); },
     start() {
       size(); write(); started = true;
-      for (const b of all) [b.x, b.y] = goal(b);
+      if (!loose) for (const b of all) [b.x, b.y] = goal(b);
       if (reduced) grown = 1;
       draw(); wake();
     },
     // (y: how far the name has gone up; fast: the page's speed; lineY, ink: the line at the
-    // top; free: the name is let go)
-    scroll(y, fast, lineY, ink, free) {
-      if (y === up && lineY === lineUp && free === loose) return;
+    // top; way: how much of the way to the next part is done)
+    scroll(y, fast, lineY, ink, way) {
+      back = way < 0.1;
+      if (y === up && lineY === lineUp) return;
       up = y; lineUp = lineY; lineInk = ink;
-      if (reduced) { if (started) { for (const b of all) [b.x, b.y] = goal(b); draw(); } return; }
-      if (free && !loose) all.forEach((b, i) => { b.vx += (i % 2 ? 1 : -1) * (0.1 + 0.05 * i); });
-      loose = free;
-      // (a jolt goes through it, to both sides)
-      const f = Math.max(-50, Math.min(50, fast));
-      all.forEach((b, i) => { b.vx += (i % 2 ? 1 : -1) * f * 0.0022 * (0.5 + i * 0.25); });
+      if (reduced) { if (started) { for (const b of all) { [b.x, b.y] = goal(b); b.y += up / W; } draw(); } return; }
+      if (way > 0.2 && !loose) {
+        loose = true; down = finger = null;
+        all.forEach((b, i) => { b.vx += (i % 2 ? 1 : -1) * (0.1 + 0.05 * i); b.vy = Math.max(0, b.vy); });
+        if (!started) sink();
+      }
+      // (a jolt goes through it, to both sides and downwards)
+      const f = Math.min(50, Math.abs(fast));
+      if (!loose) all.forEach((b, i) => { b.vx += (i % 2 ? 1 : -1) * f * 0.0022 * (0.5 + i * 0.25); b.vy += f * 0.0035; });
       wake();
     },
     resize() { if (!started) return; size(); write(); if (reduced) for (const b of all) [b.x, b.y] = goal(b); draw(); },
