@@ -431,6 +431,7 @@ function word(k) {
 function paint() {
   document.documentElement.lang = lang;
   for (const node of document.querySelectorAll('[data-t]')) node.textContent = word(node.dataset.t);
+  $('.t-title').textContent = t(M().task);   // the heading names the task: Convert, Compress, Edit
   for (const b of document.querySelectorAll('.t-lang button')) b.setAttribute('aria-pressed', String(b.dataset.lang === lang));
   for (const b of document.querySelectorAll('.t-mode button')) b.setAttribute('aria-pressed', String(b.dataset.task === M().task));
   for (const b of el.sub.querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.kind === M().kind));
