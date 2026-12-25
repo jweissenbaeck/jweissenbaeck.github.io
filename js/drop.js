@@ -1,9 +1,10 @@
 // The first screen of the version for phones: nothing but the name, and some liquid
 // glass that bends the letters under it. It is a few drops that run into one another
-// and come apart again. It follows the finger, the small ones after the large one; a
-// tap makes it burst, and it finds together again. At first it wanders slowly over the
-// name; once it has been put somewhere it stays there. Scrolled on, it lets go and
-// falls out of the picture, never upwards; back at the top it forms anew.
+// and come apart again. It wanders slowly over the name; taken hold of, it is pulled
+// along, the small ones after the large one, and stays where it is put. Scrolled on, it
+// turns into my picture: it flows to the place of it, the picture comes up inside, and at
+// the end the picture of the page takes over. All of that hangs on the way scrolled, so
+// it goes back the same way.
 //
 // One shader (WebGL 2), drawing only the glass and its shadow, everything else stays
 // see-through. Without it there is the name.
@@ -16,7 +17,7 @@ const VERT = `#version 300 es
 in vec2 p; void main() { gl_Position = vec4(p, 0., 1.); }`;
 const FRAG = `#version 300 es
 precision highp float;
-uniform vec2 size; uniform float time, dark, unit; uniform vec4 at; uniform vec3 drops[6]; uniform vec2 pull[6]; uniform sampler2D word, small; uniform vec4 line; uniform float lineInk, wordInk;
+uniform vec2 size; uniform float time, dark, unit; uniform vec4 at; uniform vec3 drops[6]; uniform vec2 pull[6]; uniform sampler2D word, small; uniform vec4 line; uniform float lineInk, wordInk, turn, show, corner; uniform vec4 place, shot; uniform sampler2D photo;
 out vec4 color;
 // what makes it wobble, -.5 to .5: waves from all sides. (No noise out of squares:
 // their borders wander through the glass as fine lines, the light shows every crease)
@@ -36,13 +37,21 @@ float liquid(vec2 p) {
   for (int i = 0; i < 6; i++) sum += exp((m - e[i]) / .034);
   return (m - .034 * log(sum) + wave(p * 5.5) * .026) * unit;
 }
+// on the way to the picture: its frame, very round at first (so that no crease of it is
+// seen in the glass), at the end as round as on the page
+float shape(vec2 p) {
+  float d = liquid(p); if (turn <= 0.) return d;
+  vec2 h = place.zw * .5; float r = mix(min(h.x, h.y), corner, turn * turn * turn);
+  vec2 c = abs(p - place.xy - h) - h + r;
+  return mix(d, length(max(c, 0.)) + min(max(c.x, c.y), 0.) - r, turn);
+}
 void main() {
   // (everything in widths of the screen, y downwards)
   vec2 p = vec2(gl_FragCoord.x, size.y - gl_FragCoord.y) / size.x; float one = 1.2 / size.x, e = .004;
-  float d = liquid(p);
-  vec2 g = vec2(liquid(p + vec2(e, 0.)) - liquid(p - vec2(e, 0.)), liquid(p + vec2(0., e)) - liquid(p - vec2(0., e))) / (2. * e);
+  float d = shape(p);
+  vec2 g = vec2(shape(p + vec2(e, 0.)) - shape(p - vec2(e, 0.)), shape(p + vec2(0., e)) - shape(p - vec2(0., e))) / (2. * e);
   // a round back: steep at the edge, flat in the middle
-  float s = 1. - clamp(-d / (.115 * unit), 0., 1.), steep = s * s * (1.6 - .6 * s);
+  float s = 1. - clamp(-d / (.115 * unit), 0., 1.), flatter = 1. - turn * turn, steep = s * s * (1.6 - .6 * s) * flatter;
   vec3 n = vec3(g * steep, sqrt(max(.02, 1. - steep * steep)));
   // the name, seen through it
   vec2 q = (p - g * steep * .062 * unit - at.xy) / at.zw;
@@ -58,15 +67,24 @@ void main() {
   night = mix(night, .62, rim * .55); night = mix(night, 1., clamp(shine * .95 + glow * .28, 0., 1.));
   float a = smoothstep(one, -one, d);
   // its shadow on the paper, only outside
-  float shade = smoothstep(.09, -.05, liquid(p - vec2(.012, .034) * unit) / unit) * mix(.17, .5, dark) * (1. - a);
-  color = vec4(vec3(mix(day, night, dark)) * a, a + shade);
+  float shade = smoothstep(.09, -.05, shape(p - vec2(.012, .034) * unit) / unit) * mix(.17, .5, dark) * (1. - a) * pow(1. - turn, 4.);
+  vec3 seen = vec3(mix(day, night, dark));
+  if (show > 0.) {
+    vec3 me = texture(photo, clamp((p - g * steep * .062 * unit - shot.xy) / shot.zw, 0., 1.)).rgb;
+    me = mix(me, vec3(.45), rim * .4 * flatter); me = mix(me, vec3(1.), clamp(shine + glow * .35, 0., 1.) * flatter);
+    seen = mix(seen, me, show);
+  }
+  color = vec4(seen * a, a + shade);
 }`;
 // [radius, how eagerly it follows, its own way round the others: how far, how fast, where it starts]
 const DROPS = [[0.115, 34, 0.02, 0.5, 0], [0.07, 21, 0.13, 0.62, 1.9], [0.055, 15, 0.17, -0.47, 4.1], [0.038, 11, 0.21, 0.71, 3.1], [0.026, 8, 0.24, -0.58, 0.6], [0.018, 6, 0.27, 0.83, 5.2]];
 
-export function makeDrop(stage, canvas, name, role, { reduced, isDark, seen }) {
+// (picture: the frame of it on the page; before: called ahead of every frame, so that glass
+// and page are never apart)
+export function makeDrop(stage, canvas, name, role, picture, { reduced, isDark, seen, before }) {
   const gl = canvas.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: false });
-  let set = null, W = 1, H = 1, unit = 1, running = false, started = false, last = 0, time = 0, grown = 0, up = 0, finger = null, tilt = { x: 0, y: 0 }, box = [0, 0, 1, 1], sized = '', lineBox = [0, 0, 1, 1], lineUp = 0, lineInk = 1, wordInk = 1, lineTex = null, written = '', loose = false, back = true, home = null, down = null;
+  let set = null, W = 1, H = 1, unit = 1, running = false, started = false, last = 0, time = 0, grown = 0, up = 0, finger = null, tilt = { x: 0, y: 0 }, box = [0, 0, 1, 1], sized = '', lineBox = [0, 0, 1, 1], lineUp = 0, lineInk = 1, wordInk = 1, lineTex = null, written = '', home = null, down = null, turn = 0, show = 0, drift = 0, zoom = 1, ready = false, frameBox = [0, 0, 1, 1], shotBox = [0, 0, 1, 1], round = 0;
+  const img = picture.querySelector('img');
   const all = DROPS.map(([r, k, far, fast, from]) => ({ r, k, far, fast, from, x: 0.5, y: 1, vx: 0, vy: 0 })), data = new Float32Array(18), pull = new Float32Array(12);
   function setup() {
     const program = gl.createProgram();
@@ -87,14 +105,28 @@ export function makeDrop(stage, canvas, name, role, { reduced, isDark, seen }) {
     gl.generateMipmap(gl.TEXTURE_2D);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
     for (const e of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, e, gl.CLAMP_TO_EDGE);
-    set = Object.fromEntries(['size', 'time', 'dark', 'unit', 'at', 'drops', 'pull', 'word', 'small', 'line', 'lineInk', 'wordInk'].map((n) => [n, gl.getUniformLocation(program, n)]));
-    gl.uniform1i(set.word, 0); gl.uniform1i(set.small, 1);
-    lineTex = gl.createTexture(); written = '';
+    set = Object.fromEntries(['size', 'time', 'dark', 'unit', 'at', 'drops', 'pull', 'word', 'small', 'line', 'lineInk', 'wordInk', 'turn', 'show', 'corner', 'place', 'shot', 'photo'].map((n) => [n, gl.getUniformLocation(program, n)]));
+    gl.uniform1i(set.word, 0); gl.uniform1i(set.small, 1); gl.uniform1i(set.photo, 2);
+    lineTex = gl.createTexture(); written = ''; ready = false; load();
+  }
+  // my picture, as soon as it is there
+  function load() {
+    if (!set || ready || !img.complete || !img.naturalWidth) return;
+    gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img); gl.generateMipmap(gl.TEXTURE_2D);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+    for (const e of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, e, gl.CLAMP_TO_EDGE);
+    gl.activeTexture(gl.TEXTURE0); ready = true;
   }
   function size() {
     W = stage.clientWidth; H = stage.clientHeight;
     unit = Math.min(1, Math.max(0.3, H / W / 1.7));
     box = [name.offsetLeft / W, name.offsetTop / W, name.offsetWidth / W, name.offsetHeight / W];
+    // (the picture lies in its frame as phone.css has it: filling it, at 50% 30%)
+    const w = picture.offsetWidth, h = picture.offsetHeight, fill = Math.max(w / (img.naturalWidth || 1), h / (img.naturalHeight || 1)), iw = (img.naturalWidth || 1) * fill, ih = (img.naturalHeight || 1) * fill;
+    frameBox = [(picture.offsetParent.offsetLeft + picture.offsetLeft) / W, (picture.offsetParent.offsetTop + picture.offsetTop) / W, w / W, h / W];
+    shotBox = [(w - iw) * 0.5 / W, (h - ih) * 0.3 / W, iw / W, ih / W];
+    round = parseFloat(getComputedStyle(picture).borderTopLeftRadius) / W || 0;
     const k = Math.min(2, devicePixelRatio || 1), is = [W, H, k].join();
     if (is === sized) return;
     sized = is; canvas.width = Math.round(W * k); canvas.height = Math.round(H * k);
@@ -128,8 +160,15 @@ export function makeDrop(stage, canvas, name, role, { reduced, isDark, seen }) {
   }
   function draw() {
     if (!set || gl.isContextLost()) return;
-    all.forEach((b, i) => { data[i * 3] = b.x; data[i * 3 + 1] = b.y; data[i * 3 + 2] = b.r * unit * grown - (1 - grown) * 0.12; const v = Math.hypot(b.vx, b.vy) || 1, a = 0.75 * Math.tanh(v * 0.3) / v; pull[i * 2] = b.vx * a; pull[i * 2 + 1] = b.vy * a; });
     gl.viewport(0, 0, canvas.width, canvas.height);
+    // (it is the picture now, and that is on the page)
+    if (turn >= 1) { gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); return; }
+    const [fx, , fw, fh] = frameBox, fy = frameBox[1] + drift / W, cx = fx + fw / 2, cy = fy + fh / 2, stay = 1 - turn;
+    all.forEach((b, i) => { data[i * 3] = b.x + (cx - b.x) * turn; data[i * 3 + 1] = b.y + (cy - b.y) * turn; data[i * 3 + 2] = b.r * unit * grown - (1 - grown) * 0.12; const v = Math.hypot(b.vx, b.vy) || 1, a = 0.75 * Math.tanh(v * 0.3) / v; pull[i * 2] = b.vx * a * stay; pull[i * 2 + 1] = b.vy * a * stay; });
+    // (the picture comes up small in the drop, and grows with it into its frame)
+    const small = 0.5 + 0.5 * turn, z = small * zoom, px = 0.5 * fw, py = 0.35 * fh, mx = (data[0] - cx) * stay, my = (data[1] - cy) * stay;
+    gl.uniform4f(set.shot, fx + px + (shotBox[0] - px) * z + mx, fy + py + (shotBox[1] - py) * z + my, shotBox[2] * z, shotBox[3] * z);
+    gl.uniform4f(set.place, fx, fy, fw, fh); gl.uniform1f(set.corner, round); gl.uniform1f(set.turn, turn); gl.uniform1f(set.show, show);
     gl.uniform2f(set.size, canvas.width, canvas.height);
     gl.uniform1f(set.time, time); gl.uniform1f(set.dark, isDark() ? 1 : 0); gl.uniform1f(set.unit, unit);
     gl.uniform4f(set.at, box[0], box[1] + up / W, box[2], box[3]);
@@ -137,89 +176,80 @@ export function makeDrop(stage, canvas, name, role, { reduced, isDark, seen }) {
     gl.uniform4f(set.line, lineBox[0], lineBox[1] + lineUp / W, lineBox[2], lineBox[3]); gl.uniform1f(set.lineInk, lineInk); gl.uniform1f(set.wordInk, wordInk);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
-  // out of the picture, and there again
-  const below = () => H / W + 0.35, sink = () => all.forEach((b) => { b.vx = b.vy = 0; b.y = below(); });
-  function form() { loose = false; grown = 0; for (const b of all) { [b.x, b.y] = goal(b); b.vx = b.vy = 0; } }
   function frame(now) {
     if (!running) return;
-    if (!seen()) { running = false; if (loose) sink(); return; }
+    if (!seen()) { running = false; return; }
+    before();
     const dt = Math.min(0.033, Math.max(0.001, (now - last) / 1000));
     last = now; time += dt;
     grown += (1 - grown) * (1 - Math.exp(-dt * 2.2));
-    let gone = loose;
     for (const b of all) {
-      if (loose) {
-        // (let go: it falls, the large ones first)
-        b.vy += (8 + b.r * 30) * dt; b.vx *= 1 - 0.8 * dt;
-        if (b.y >= below()) { b.vy = b.vx = 0; b.y = below(); } else gone = false;
-      } else {
-        const [x, y] = goal(b), k = b.k * (finger ? 2.4 : 0.5), c = (finger ? 1.35 : 0.95) * Math.sqrt(k);
-        b.vx += ((x - b.x) * k - b.vx * c) * dt; b.vy += ((y - b.y) * k - b.vy * c) * dt;
-      }
+      const [x, y] = goal(b), k = b.k * (finger ? 2.4 : 0.5), c = (finger ? 1.35 : 0.95) * Math.sqrt(k);
+      b.vx += ((x - b.x) * k - b.vx * c) * dt; b.vy += ((y - b.y) * k - b.vy * c) * dt;
       b.x += b.vx * dt; b.y += b.vy * dt;
     }
-    if (gone) { if (back) form(); else running = false; }
     draw();
+    if (turn >= 1) { running = false; return; }
     requestAnimationFrame(frame);
   }
   function wake() {
     if (!started || !set) return;
     if (reduced) { draw(); return; }
-    if (running || !seen()) return;
+    if (running || turn >= 1 || !seen()) return;
     running = true; last = performance.now();
     requestAnimationFrame(frame);
   }
   if (gl) {
     setup();
+    if (!ready) img.addEventListener('load', () => { load(); size(); wake(); });
     canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); running = false; });
     canvas.addEventListener('webglcontextrestored', () => { setup(); wake(); });
   }
   canvas.hidden = !set;
   if (set && !reduced) {
-    // (a finger on the glass holds it, and not the page; there is room round it, for a
-    // finger is thicker than one thinks)
-    const near = (t) => all.some((b) => Math.hypot(b.x * W - t.clientX, b.y * W - t.clientY) < Math.max(46, b.r * unit * W + 32));
-    stage.addEventListener('touchstart', (e) => { if (e.touches.length === 1 && e.cancelable && seen() && !loose && near(e.touches[0])) e.preventDefault(); }, { passive: false });
-    // (touched somewhere else, it comes; once it is there it is held as well)
-    stage.addEventListener('touchmove', (e) => { if (down && e.touches.length === 1 && e.cancelable && near(e.touches[0])) e.preventDefault(); }, { passive: false });
-    const place = (e) => ({ x: e.clientX / W, y: e.clientY / W });
-    stage.addEventListener('pointerdown', (e) => { if (!seen() || loose) return; down = { x: e.clientX, y: e.clientY, t: performance.now() }; finger = place(e); wake(); });
-    addEventListener('pointermove', (e) => { if (down) finger = place(e); }, { passive: true });
-    addEventListener('pointerup', (e) => {
-      if (!down) return;
-      if (finger) home = { x: Math.max(0.08, Math.min(0.92, finger.x)), y: Math.max(0.08, finger.y) };
-      // (a tap, not a drag: it bursts)
-      if (Math.hypot(e.clientX - down.x, e.clientY - down.y) < 8 && performance.now() - down.t < 350) all.forEach((b, i) => { const a = i * 2.4 + time, v = (i ? 2.1 : 0.5) * unit; b.vx += Math.cos(a) * v; b.vy += Math.sin(a) * v; });
+    // (only who touches the glass has it, and then not the page; there is room round it, for
+    // a finger is thicker than one thinks)
+    const near = (t) => turn < 0.05 && all.some((b) => Math.hypot(b.x * W - t.clientX, b.y * W - t.clientY) < Math.max(46, b.r * unit * W + 32));
+    stage.addEventListener('touchstart', (e) => { if (e.touches.length === 1 && e.cancelable && seen() && near(e.touches[0])) e.preventDefault(); }, { passive: false });
+    stage.addEventListener('touchmove', (e) => { if (down && e.touches.length === 1 && e.cancelable) e.preventDefault(); }, { passive: false });
+    // (held where it was touched: it does not jump under the finger)
+    const place = (e) => ({ x: e.clientX / W + down.x, y: e.clientY / W + down.y });
+    stage.addEventListener('pointerdown', (e) => { if (!e.isPrimary || !seen() || !near(e)) return; down = { id: e.pointerId, x: all[0].x - e.clientX / W, y: all[0].y - e.clientY / W }; finger = place(e); wake(); });
+    addEventListener('pointermove', (e) => { if (down && e.pointerId === down.id) finger = place(e); }, { passive: true });
+    const letGo = (e) => {
+      if (!down || e.pointerId !== down.id) return;
+      home = { x: Math.max(0.08, Math.min(0.92, finger.x)), y: Math.max(0.08, finger.y) };
       down = finger = null;
-    });
-    addEventListener('pointercancel', () => { if (down && !loose && performance.now() - down.t > 350) home = { x: all[0].x, y: all[0].y }; down = finger = null; });
+    };
+    addEventListener('pointerup', letGo); addEventListener('pointercancel', letGo);
     // (only where the phone tells it without being asked: it runs to the lower side)
     addEventListener('deviceorientation', (e) => { if (e.gamma !== null && innerWidth < innerHeight) tilt = { x: Math.max(-0.25, Math.min(0.25, e.gamma / 110)), y: Math.max(-0.2, Math.min(0.2, ((e.beta || 45) - 45) / 160)) }; });
   }
   return {
     wake,
+    // (whether it can turn into the picture; if not, that is simply there)
+    turns: () => !!set && ready && started && !reduced && !gl.isContextLost(),
     paint() { if (started) draw(); },
     start() {
-      size(); write(); started = true;
-      if (!loose) for (const b of all) [b.x, b.y] = goal(b);
+      load(); size(); write(); started = true;
+      for (const b of all) [b.x, b.y] = goal(b);
       if (reduced) grown = 1;
       draw(); wake();
     },
     // (y: how far the name has gone up; fast: the page's speed; lineY, ink: the line at the
-    // top; way: how much of the way to the next part is done; name: how much of the name is left)
-    scroll(y, fast, lineY, ink, way, name) {
-      back = way < 0.1;
-      if (y === up && lineY === lineUp) return;
-      up = y; lineUp = lineY; lineInk = ink; wordInk = name;
-      if (reduced) { if (started) { for (const b of all) { [b.x, b.y] = goal(b); b.y += up / W; } draw(); } return; }
-      if (way > 0.2 && !loose) {
-        loose = true; down = finger = null;
-        all.forEach((b, i) => { b.vx += (i % 2 ? 1 : -1) * (0.1 + 0.05 * i); b.vy = Math.max(0, b.vy); });
-        if (!started) sink();
-      }
+    // top; name: how much of the name is left; to: how far it is the picture, and how much
+    // of that is seen; at: where the frame is and
+    // how much larger the picture in it)
+    scroll(y, fast, lineY, ink, name, to, at) {
+      if (y === up && lineY === lineUp && at[0] === drift) return;
+      up = y; lineUp = lineY; lineInk = ink; wordInk = name; [turn, show] = to; [drift, zoom] = at;
+      if (turn > 0.05) down = finger = null;
+      if (reduced) { if (started) { for (const b of all) { [b.x, b.y] = goal(b); b.y += up / W; } grown = name; draw(); } return; }
       // (a jolt goes through it, to both sides and downwards)
       const f = Math.min(50, Math.abs(fast));
-      if (!loose) all.forEach((b, i) => { b.vx += (i % 2 ? 1 : -1) * f * 0.0022 * (0.5 + i * 0.25); b.vy += f * 0.0035; });
+      if (turn < 0.05) all.forEach((b, i) => { b.vx += (i % 2 ? 1 : -1) * f * 0.0022 * (0.5 + i * 0.25); b.vy += f * 0.0035; });
+      if (running) return;
+      if (started) draw();
       wake();
     },
     resize() { if (!started) return; size(); write(); if (reduced) for (const b of all) [b.x, b.y] = goal(b); draw(); },

@@ -1,8 +1,9 @@
 // The page on a phone: a version of its own, light where the large one is dark.
 // It is black and white; the only colours are those of the projects' pictures.
-//   hero      the name, and liquid glass that bends its letters and follows the
+//   hero      the name, and liquid glass that bends its letters and can be pulled about with the
 //             finger (drop.js). Scrolled on, it goes up and fades, and who I am,
-//             picture and text as one, comes after it in the same movement
+//             picture and text as one, comes after it in the same
+//             movement; the glass turns into the picture
 //   work      the selected projects, a row of cards with the next one in sight
 //   about     what I do and what I love: the names stand round a drum, as in the
 //             index of the large version; the page turns it, and the picture beside
@@ -175,7 +176,7 @@ function measure() {
 // hero: one movement, all of it by the finger and nothing by the clock. The name goes up as
 // fast as the page and fades; who I am comes after it, at first just as fast, then slower
 // and slower until it stands. It stays for a while before the work comes over it
-const drop = makeDrop(stage, $('.h-drop'), name, role, { reduced, isDark: () => isDark(), seen: () => scrollY < at.way + vh * 0.5 && !layers.length });
+const drop = makeDrop(stage, $('.h-drop'), name, role, jack, { reduced, before: () => drawHero(Math.max(0, scrollY)), isDark: () => isDark(), seen: () => scrollY < at.way + vh * 0.5 && !layers.length });
 const water = makeWater($('.c-water'), { reduced, seen: () => scrollY > at.end - vh && !layers.length });
 let wasY = Math.max(0, scrollY);
 const FROM = 0.25, COME = 0.4, SEEN = 0.34, face = $('img', jack);
@@ -185,11 +186,14 @@ function drawHero(y) {
   put(name, move(0, up), ink);
   const f = clamp((p - 0.05) / 0.17);
   put(role, move(0, -40 * f), 1 - f);
-  drop.scroll(up, y - wasY, -40 * f, 1 - f, p, ink);
-  // (over COME of a screen; half of that is the way it makes: so it starts at the page's speed)
+    // (over COME of a screen; half of that is the way it makes: so it starts at the page's speed)
   const left = 1 - clamp((s - FROM) / COME);
-  put(who, reduced ? 'none' : `translate3d(0,${(left * left * COME / 2 * vh).toFixed(1)}px,0)`, smooth(FROM, FROM + 0.17, s));
-  put(face, reduced ? 'none' : `scale(${(1 + left * left * 0.14).toFixed(4)})`);
+  const far = left * left * COME / 2 * vh, near = 1 + left * left * 0.14, turn = clamp((s - 0.05) / 0.45), to = smooth(0, 1, turn);
+  put(who, reduced ? 'none' : `translate3d(0,${far.toFixed(1)}px,0)`, smooth(FROM, FROM + 0.17, s));
+  put(face, reduced ? 'none' : `scale(${near.toFixed(4)})`);
+  put(jack, 'none', drop.turns() && to < 1 ? 0 : 1);
+  drop.scroll(up, y - wasY, -40 * f, 1 - f, ink, [to, smooth(0.15, 0.34, s)], [far, near]);
+  wasY = y;
   who.classList.toggle('is-here', s > SEEN);
 }
 
@@ -287,7 +291,6 @@ function onFrame() {
   const y = Math.max(0, scrollY);
   drawHero(y);
   water.wake();
-  wasY = y;
   drawRise(y);
   drawDrum(y);
   const mid = y + vh * 0.5, is = y > at.page - vh * 1.4 && mid > at.end ? 'contact' : mid > at.about ? 'about' : mid > at.work ? 'work' : y > vh * SEEN ? 'me' : 'top';
@@ -606,5 +609,6 @@ Promise.race([Promise.allSettled([document.fonts.load('700 40px Archivo'), docum
   root.classList.add('is-in');
   dock.classList.remove('is-away');
   drop.start();
+  drawHero(Math.max(0, scrollY));
   setTimeout(() => $('.loader')?.remove(), 900);
 });
