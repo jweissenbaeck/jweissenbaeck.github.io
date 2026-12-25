@@ -22,11 +22,11 @@ The portfolio of Jacob Weissenbäck, UI/UX designer from Salzburg. It is one con
 
 ## On a phone
 
-A phone gets a version of its own, made from the same words and projects in `index.html`. It has no 3D and loads none of its libraries. It is black and white; the one colour is the ground of the selected projects:
+A phone gets a version of its own, made from the same words and projects in `index.html`. It has no 3D and loads none of its libraries. It is black and white; the one colour is the small round with the number of projects:
 
 - **Hero:** name, the fortress of Salzburg and its old town lie one behind the other. Scrolling, the name sets behind the fortress.
-- **About me:** a portrait that comes up in a round, and a few sentences read word by word (`me.text` in `js/i18n.js`; `{kind|words}` marks words, the kinds are the `.m-*` rules in `phone.css`).
-- **Selected Work:** a row of cards, swiped or moved with two arrows. The ground takes the hue of each cover, always equally light.
+- **About me:** a portrait that comes up from behind the text, and a few sentences read word by word (`me.text` in `js/i18n.js`; `{kind|words}` marks words, the kinds are the `.m-*` rules in `phone.css`).
+- **Selected Work:** a row of cards, swiped or moved with two arrows. The number on the button to all projects takes the hue of each cover.
 - **What I do and love:** names round a drum, as in the project index of the large version. The page turns it from the first to the last, and each name has its picture (`loves` in `js/phone.js`, pictures in `img/loves`).
 - **Light and dark:** as the phone is set, until chosen in the menu. There is no sound on a phone.
 - **Contact:** one button, the profiles, and the small print round a hill.
@@ -109,7 +109,7 @@ The second paragraph …" data-text-de="Lumina ist …">
 | Chess in the phone version (`img/loves/chess.webp`), in greys | [The People's Internet, Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Gold-Silver_Chess_Set.jpg) | CC0 |
 | Dumbbells in the phone version (`img/loves/gym.webp`), in greys | [Singlespeedfahrer, Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Kurzhanteln_2_x_15_kg_1v2.jpg) | CC0 |
 | The other pictures in `img/loves`: drawn for this site, or made from `img/examples` | | |
-| Portrait (`img/portrait.webp`) | Jacob Weissenbäck | All rights reserved |
+| Portrait (`img/portrait-shade.webp`) | Jacob Weissenbäck | All rights reserved |
 | IBM Plex Mono | IBM | SIL Open Font License 1.1 (`fonts/OFL.txt`) |
 | Archivo (phone version) | The Archivo Project Authors | SIL Open Font License 1.1 (`fonts/OFL-Archivo.txt`) |
 | three.js, Lenis | | MIT |

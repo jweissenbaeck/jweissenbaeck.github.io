@@ -1,6 +1,6 @@
 /* The page on a phone (js/phone.js), laid over style.css. Only on a phone is it
-   loaded at all. Black and white; only the ground of the selected
-   projects has a colour. What moves is moved by
+   loaded at all. Black and white; only the number of projects stands
+   on a colour. What moves is moved by
    transform and opacity. */
 @font-face { font-family: 'Archivo'; src: url(fonts/archivo.woff2) format('woff2'); font-weight: 100 900; font-stretch: 62% 125%; font-display: swap; }
 .phone {
@@ -10,7 +10,7 @@
   --cave: var(--night);
   --day: #f2f2f2;
   --grey: #d0d0d0;       /* what lies between the two */
-  --foot-bg: var(--paper);
+  --foot-bg: var(--paper); --work: #fff;
   --glass: rgba(255,255,255,.64); --glass-more: rgba(255,255,255,.82); --edge: rgba(255,255,255,.38); --shine: rgba(255,255,255,.75);
   --wash: rgba(0,0,0,.09); --veil: rgba(255,255,255,.5);
   --gut: 20px;
@@ -19,7 +19,7 @@
   scrollbar-gutter: auto; color-scheme: light; -webkit-tap-highlight-color: transparent;
 }
 .phone[data-theme="dark"] {
-  --ink: #f2f2f2; --paper: #141414; --cave: #0a0a0a; --foot-bg: #222; --grey: #dedede;
+  --ink: #f2f2f2; --paper: #141414; --cave: #0a0a0a; --foot-bg: #222; --work: #1e1e1e; --grey: #dedede;
   --glass: rgba(36,36,36,.66); --glass-more: rgba(36,36,36,.86); --edge: rgba(255,255,255,.12); --shine: rgba(255,255,255,.18);
   --wash: rgba(255,255,255,.13); --veil: rgba(255,255,255,.1);
   color-scheme: dark;
@@ -70,7 +70,7 @@
 .h-far::after, .h-near::after { content: ''; position: absolute; left: 0; right: 0; top: calc(100% - 2px); height: 220vh; background: var(--paper); }
 .h-me { position: absolute; left: var(--gut); right: var(--gut); bottom: calc(104px + var(--bar)); }
 .h-me h2 { font-size: min(12.4vw, 8svh); font-weight: 680; font-stretch: 112%; line-height: 1; letter-spacing: -.05em; }
-.h-say { margin-top: 14px; font-size: min(6.3vw, 3.55svh); font-weight: 560; line-height: 1.42; letter-spacing: -.03em; }
+.h-say { margin-top: 20px; font-size: min(6.3vw, 3.55svh); font-weight: 560; line-height: 1.58; letter-spacing: -.03em; }
 /* the words that count, each marked in the manner of what it names */
 .h-say mark { position: relative; display: inline-block; padding: 0 .38em; border-radius: .36em; background: none; color: inherit; line-height: 1.26; white-space: nowrap; }
 .h-say .m-who { background: var(--ink); color: var(--paper); border-radius: 1em; padding: 0 .55em; }
@@ -87,12 +87,12 @@
 .m-photo::before, .m-photo::after { content: ''; position: absolute; top: 0; bottom: 0; width: .4em; border: solid var(--ink); border-width: 2.5px 0 2.5px 2.5px; border-radius: .22em 0 0 .22em; left: 0; }
 .m-photo::after { left: auto; right: 0; transform: scaleX(-1); }
 .h-say .m-ads { margin-right: 5px; background: var(--paper); transform: rotate(-4deg); box-shadow: inset 0 0 0 2px var(--ink), 3px 3px 0 var(--ink); }
-/* and I: a round rolls in, and I come up in it */
-.h-jack { position: relative; width: min(54vw, 25svh); aspect-ratio: 1; margin: 0 0 14px auto; }
-.h-disc { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; fill: var(--grey); }
-.h-pop { position: absolute; left: 7%; right: 7%; bottom: 7%; height: 118%; overflow: hidden; border-radius: 0 0 50vw 50vw; }
-.h-pop img { position: absolute; left: -4%; bottom: -5%; width: 108%; max-width: none; transform: translate3d(0, 104%, 0); transition: transform .3s cubic-bezier(.5, 0, .9, .4); }
-.is-up .h-pop img { transform: none; transition: transform .75s cubic-bezier(.3, 1.55, .45, 1) .06s; }
+/* and I, cut off where the text begins; the title goes over it in the opposite of
+   what is under it (so nothing around it may be a layer of its own) */
+.h-stage > .h-me { will-change: auto; }
+.h-jack { height: 38svh; overflow: hidden; }
+.h-jack img { display: block; height: 100%; width: auto; max-width: none; margin-left: auto; will-change: transform; }
+.h-me h2 { position: relative; width: max-content; margin-top: -.86em; color: #f2f2f2; mix-blend-mode: difference; white-space: nowrap; }
 
 .h-say i { display: inline-block; font-style: normal; will-change: transform, opacity; }
 /* in: the name rises from behind the fortress */
@@ -109,7 +109,7 @@
   --ch: min(53svh, 100vw); --cw: calc(var(--ch) * .8);
   position: relative; z-index: 2; margin-top: -100vh; margin-top: -100lvh; min-height: 100vh; min-height: 100lvh;
   display: flex; flex-direction: column; justify-content: center; padding: 40px 0 calc(108px + var(--bar)); overflow: hidden;
-  border-radius: 36px 36px 0 0; background: var(--grey);
+  border-radius: 36px 36px 0 0; background: var(--work);
 }
 .w-head, .g-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 14px; padding: 0 var(--gut); }
 .w-head h2, .g-head h1 { flex: 1; min-width: 0; }
@@ -132,7 +132,7 @@
 .w-prev { border-radius: 30px 12px 12px 30px !important; } .w-next { border-radius: 12px 30px 30px 12px !important; }
 .w-steer .ar { transition: opacity .3s; } .w-steer button:disabled .ar { opacity: .3; }
 .w-all { flex: 1; gap: 9px; text-decoration: none; font-size: 17px; font-weight: 640; letter-spacing: -.02em; white-space: nowrap; }
-.w-all b { display: grid; place-items: center; min-width: 28px; height: 28px; padding: 0 6px; border-radius: 14px; color: var(--ink); font-size: 14px; font-weight: 700; letter-spacing: 0; }
+.w-all b { display: grid; place-items: center; min-width: 28px; height: 28px; padding: 0 6px; border-radius: 14px; color: var(--night); font-size: 14px; font-weight: 700; letter-spacing: 0; }
 
 /* what I do and love: names round a drum, the picture of the one on the line ------- */
 .a { position: relative; z-index: 3; margin-top: -36px; border-radius: 36px 36px 0 0; background: var(--cave); color: var(--day); }
@@ -264,13 +264,13 @@
 .s-to b { display: block; margin-top: 4px; font-size: min(9vw, 40px); font-weight: 700; font-stretch: 110%; line-height: 1; letter-spacing: -.05em; }
 
 @media (max-width: 359px) { .d-row a { padding: 0 11px; font-size: 15px; } .w-cap { padding: 10px 14px; min-height: 62px; } .w-cap b { font-size: 19px; } .w-cap small { font-size: 13px; } .w-cap .ar { display: none; } .w-steer button { width: 52px; } .w-all { font-size: 15px; gap: 7px; } .c-write { font-size: 16px; } .c-links { gap: 5px; } .c-links a { font-size: 13px; gap: 4px; } .d-out a { font-size: 13.5px; gap: 4px; } .d-out { margin-left: 4px; margin-right: 4px; } }
-@media (max-height: 640px) and (orientation: portrait) { .w { --ch: 45svh; padding-top: 28px; padding-bottom: calc(96px + var(--bar)); } .w-strip { margin-top: 14px; } .w-steer { height: 52px; margin-top: 12px; } .c { padding-top: 34px; } .c-write { min-height: 56px; } .c > .c-write { margin-top: 22px; } .h-me { bottom: calc(92px + var(--bar)); } }
+@media (max-height: 640px) and (orientation: portrait) { .h-jack { height: 33svh; } .w { --ch: 45svh; padding-top: 28px; padding-bottom: calc(96px + var(--bar)); } .w-strip { margin-top: 14px; } .w-steer { height: 52px; margin-top: 12px; } .c { padding-top: 34px; } .c-write { min-height: 56px; } .c > .c-write { margin-top: 22px; } .h-me { bottom: calc(92px + var(--bar)); } }
 
 /* on its side: words beside the pictures */
 @media (orientation: landscape) {
   .h-stage { --ridge: 54svh; --w: min(100vw - 2 * var(--gut), 76svh); }
   .h-name { left: 13vw; bottom: calc(100% - var(--ridge) - 4vw); }
-  .h-me { bottom: calc(92px + var(--bar)); padding-right: 32vw; } .h-say { font-size: 5.6svh; } .h-jack { position: absolute; right: 2vw; bottom: 0; width: 44svh; margin: 0; }
+  .h-me { bottom: calc(92px + var(--bar)); padding-right: 32vw; } .h-say { font-size: 5.6svh; } .h-jack { position: absolute; right: 0; bottom: calc(-92px - var(--bar)); height: 84svh; } .h-me h2 { margin-top: 0; }
   .big { font-size: 13vh; }
   .w { --ch: 56svh; padding: 22px 0 calc(100px + var(--bar)); min-height: 0; }
   .w-strip { margin-top: 12px; }

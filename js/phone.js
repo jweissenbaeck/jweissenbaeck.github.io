@@ -1,10 +1,11 @@
 // The page on a phone: a version of its own, light where the large one is dark.
-// It is black and white; the one colour is the ground of the selected projects.
+// It is black and white; the one colour is that of the small round with the
+// number of projects.
 //   hero      name, the fortress of Salzburg and its old town, one behind the other.
 //             Scrolling, the name sets behind the fortress, the town goes by, and
-//             below it stands who I am, with me coming up beside it
+//             I come up from behind the text that says who I am
 //   work      the selected projects, a row of cards with the next one in sight;
-//             the ground takes the hue of each one, always equally light
+//             the number of all projects stands on the hue of each one
 //   about     what I do and what I love: the names stand round a drum, as in the
 //             index of the large version; the page turns it, and the picture beside
 //             it is that of the name on the line
@@ -59,15 +60,13 @@ const loves = [
 ];
 
 // the page --------------------------------------------------------------------
-// (a round with a wavy edge: one sees it roll)
-const scallop = (n, r, d) => `M${Array.from({ length: 180 }, (_, i) => { const a = i / 90 * Math.PI, q = r + d * Math.cos(a * n); return `${(Math.cos(a) * q).toFixed(1)} ${(Math.sin(a) * q).toFixed(1)}`; }).join('L')}Z`;
 const main = make(`<main>
 <section class="h" id="top" aria-label="Introduction"><div class="h-stage">
   <div class="h-role"><p data-i18n="hero.what"></p><p data-i18n="hero.where"></p></div>
   <h1 class="h-name" aria-label="Jacob Weissenbäck"><span aria-hidden="true">Jacob</span><span aria-hidden="true">Weissenbäck</span></h1>
   <div class="h-far"><img src="${town('far')}" alt=""></div>
   <div class="h-near"><img src="${town('near')}" alt=""></div>
-  <div class="h-me"><div class="h-jack"><svg class="h-disc" viewBox="-54 -54 108 108" aria-hidden="true"><path d="${scallop(14, 48, 4)}"/></svg><span class="h-pop"><img src="img/portrait.webp" alt="Jacob Weissenbäck"></span></div><h2 data-i18n="nav.me"></h2><p class="h-say"></p></div>
+  <div class="h-me"><div class="h-jack"><img src="img/portrait-shade.webp" alt="Jacob Weissenbäck"></div><h2 data-i18n="nav.me"></h2><p class="h-say"></p></div>
 </div></section>
 <section class="w" id="work" aria-labelledby="work-title">
   <div class="w-head"><h2 class="big rise" id="work-title" data-rise="work.title"></h2><p class="w-count" aria-hidden="true"><b>1</b>/${selected.length}</p></div>
@@ -144,7 +143,7 @@ const put = (el, transform, opacity = 1) => {
 const move = (x, y, s = 1) => `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0) scale(${s.toFixed(4)})`;
 const topOf = (el) => { let y = 0; for (let e = el; e; e = e.offsetParent) y += e.offsetTop; return y; };
 
-const hero = $('.h'), stage = $('.h-stage'), role = $('.h-role'), name = $('.h-name'), far = $('.h-far'), near = $('.h-near'), me = $('.h-me h2'), jack = $('.h-jack'), disc = $('.h-disc');
+const hero = $('.h'), stage = $('.h-stage'), role = $('.h-role'), name = $('.h-name'), far = $('.h-far'), near = $('.h-near'), me = $('.h-me h2'), portrait = $('.h-jack img');
 const work = $('.w'), strip = $('.w-strip'), cards = $$('.w-strip li');
 const about = $('.a'), track = $('.a-track'), way = $('.a-way'), drumBox = $('.a-drum'), names = $$('.a-drum li'), print = $('.a-pic'), prints = $$('.a-pic img');
 let vh = 0, at = {};
@@ -160,6 +159,7 @@ function measure() {
   $$('span', name).forEach((el) => fit(el, name.clientWidth));
   const words = $$('.c-title > span');
   // (as wide as the screen, whatever its width)
+  fit(me, $('.h-me').clientWidth - parseFloat(getComputedStyle($('.h-me')).paddingRight), vh * 0.15);
   fit(words[0], (foot.clientWidth - 40) * 1.035);
   at = { way: hero.offsetHeight - 2 * vh, work: topOf(work), about: topOf(about), end: topOf(foot), page: root.scrollHeight };
   // (always the same speed, whatever the length of the words)
@@ -172,9 +172,6 @@ function measure() {
   drawnAtX = -1;
 }
 
-let jackUp = false;
-// (touched, I duck and come up again)
-jack.addEventListener('click', () => { jack.classList.remove('is-up'); setTimeout(() => jack.classList.toggle('is-up', jackUp), 420); });
 // hero: the land comes up faster the nearer it is, the name goes down behind it
 function drawHero(y) {
   if (y > at.way + 2 * vh) return;
@@ -184,11 +181,8 @@ function drawHero(y) {
   put(far, move(0, -z * up - on, 1 + z * 0.16 * k));
   put(near, move(0, -z * up * 1.2 - on, 1 + z * 0.16 * k));
   put(me, 'none', smooth(0.44, 0.52, p));
-  // (the round rolls in from the side, as far as it turns; there, I come up in it)
-  const roll = 1 - smooth(0.36, 0.6, p), from = innerWidth * 1.05;
-  put(jack, move(roll * from * k, 0), p < 0.34 ? 0 : 1);
-  put(disc, `rotate(${(roll * from / (disc.clientWidth / 2) * k).toFixed(3)}rad)`);
-  if (p > 0.58 !== jackUp && (p > 0.58 || p < 0.5)) { jackUp = !jackUp; jack.classList.toggle('is-up', jackUp); }
+  // (I come up from behind the edge the text begins at)
+  put(portrait, reduced ? 'none' : `translate3d(0,${((1 - smooth(0.3, 0.66, p)) * 102).toFixed(2)}%,0)`, p < 0.3 ? 0 : 1);
   const n = sayWords.length;
   sayWords.forEach((w, i) => {
     const f = smooth(0, 1, (p - 0.52 - (i / n) * 0.34) / 0.08), big = w.className ? 0.75 + 0.25 * f : 1;
@@ -207,7 +201,7 @@ function drawRise(y) {
 }
 
 // colours: of each picture only the hue is taken. Lightness and strength are the
-// same for all, so every ground fits the others and the words on it --------------
+// same for all, so each fits the others and the number on it --------------
 const lin = (v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
 const gam = (v) => Math.round(255 * clamp(v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055));
 function hueOf([r, g, b]) {
@@ -215,7 +209,7 @@ function hueOf([r, g, b]) {
   const l = Math.cbrt(0.4122 * R + 0.5363 * G + 0.0815 * B), m = Math.cbrt(0.2119 * R + 0.6807 * G + 0.1074 * B), s = Math.cbrt(0.0883 * R + 0.2817 * G + 0.63 * B);
   return Math.atan2(0.0259 * l + 0.7828 * m - 0.8087 * s, 1.978 * l - 2.4286 * m + 0.4506 * s);
 }
-function toned(h, L = isDark() ? 0.31 : 0.87, C = isDark() ? 0.034 : 0.09) {
+function toned(h, L = 0.83, C = 0.13) {
   const a = Math.cos(h) * C, b = Math.sin(h) * C;
   const l = (L + 0.3963 * a + 0.2158 * b) ** 3, m = (L - 0.1056 * a - 0.0639 * b) ** 3, s = (L - 0.0895 * a - 1.2915 * b) ** 3;
   return [gam(4.0767 * l - 3.3077 * m + 0.231 * s), gam(-1.2685 * l + 2.6098 * m - 0.3413 * s), gam(-0.0042 * l - 0.7034 * m + 1.7076 * s)];
@@ -263,7 +257,7 @@ function drawCards() {
     put(cardPics[i], reduced ? 'none' : move(-d * step * 0.09, 0));
   });
   const a = Math.floor(here), k = here - a, from = tint(selected[a]), to = tint(selected[Math.min(a + 1, selected.length - 1)]);
-  work.style.backgroundColor = badge.style.backgroundColor = css(from.map((v, i) => mixed(v, to[i], smooth(0.1, 0.9, k))));
+  badge.style.backgroundColor = css(from.map((v, i) => mixed(v, to[i], smooth(0.1, 0.9, k))));
   const now = Math.round(here);
   if (now === card) return;
   card = now;
@@ -350,7 +344,7 @@ addEventListener('resize', () => {
 const ground = () => (isDark() ? '#141414' : '#f2f2f2');
 const themeEl = $('meta[name="theme-color"]');
 function shadeBar() {
-  const c = layers.length ? ground() : { top: ground(), me: ground(), work: css(tint(selected[Math.max(0, card)])), about: isDark() ? '#0a0a0a' : '#151515', contact: isDark() ? '#222222' : '#f2f2f2' }[part];
+  const c = layers.length ? ground() : { top: ground(), me: ground(), work: isDark() ? '#1e1e1e' : '#ffffff', about: isDark() ? '#0a0a0a' : '#151515', contact: isDark() ? '#222222' : '#f2f2f2' }[part];
   if (c && themeEl.content !== c) themeEl.content = c;
 }
 
