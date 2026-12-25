@@ -54,29 +54,36 @@
 .ar-up { width: 15px; transform: rotate(-45deg); }
 .letter { position: absolute; inset: 0; display: grid; place-items: center; font-size: 150px; font-weight: 700; font-stretch: 125%; line-height: 1; letter-spacing: 0; opacity: .85; }
 
-/* hero: the name on the first screen, right under it who I am; it all goes up with the
-   page. Only the glass (.h-stage) stays with the screen, behind the picture and the text */
-.h { position: relative; display: grid; background: var(--paper); touch-action: pan-y pinch-zoom; --at: 47svh; --w: min(100vw - 2 * var(--gut), 62svh); }
-.h-stage, .h-me { grid-area: 1 / 1; min-width: 0; }
-.h-stage { position: sticky; top: 0; align-self: start; height: 100vh; height: 100lvh; overflow: hidden; pointer-events: none; }
+/* hero: the name, and who I am ------------------------------------------------------ */
+.h { height: 300vh; height: 300lvh; }
+.h-stage { position: sticky; top: 0; height: 100vh; height: 100lvh; overflow: hidden; background: var(--paper); touch-action: pan-y pinch-zoom; --at: 47svh; --w: min(100vw - 2 * var(--gut), 62svh); }
+.h-stage > * { will-change: transform; }
 .h-role { position: absolute; left: var(--gut); right: var(--gut); top: calc(20px + env(safe-area-inset-top, 0px)); display: flex; justify-content: space-between; font-size: 16px; font-weight: 560; }
 /* (the glass is drawn in drop.js, and the name once more in it) */
-.h-drop { position: absolute; inset: 0; width: 100%; height: 100%; }
+.h-drop { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .h-drop[hidden] { display: none; }
 .h-name { position: absolute; left: calc(50% - var(--w) / 2); width: var(--w); top: calc(var(--at) - var(--w) * .23); color: var(--ink); }
 .h-name svg { display: block; width: 100%; height: auto; fill: currentColor; }
-/* (at most one screen high: the picture gives way to the text. Nothing sticks out of it,
-   not even while the title is measured: the page would become wider, and measure again) */
-.h-me { position: relative; display: flex; flex-direction: column; max-height: 100vh; max-height: 100svh; margin-top: 100vh; margin-top: 100svh; overflow: hidden; padding: calc(18px + env(safe-area-inset-top, 0px)) var(--gut) calc(104px + var(--bar)); }
+.h-me { position: absolute; left: var(--gut); right: var(--gut); top: calc(18px + env(safe-area-inset-top, 0px)); bottom: calc(104px + var(--bar)); display: flex; flex-direction: column; justify-content: flex-end; pointer-events: none; }
+/* (it lies over the name: only what is to be seen can be touched) */
+.h-me.is-here h2, .h-me.is-here i, .is-seen .h-jack { pointer-events: auto; }
 .h-me h2 { font-size: min(12.4vw, 8svh); font-weight: 680; font-stretch: 112%; line-height: 1; letter-spacing: -.05em; }
 .h-say { margin-top: 20px; font-size: min(7.3vw, 4svh); font-weight: 560; line-height: 1.24; letter-spacing: -.04em; color: var(--soft); }
 /* the words that count: only darker and heavier */
 .h-say .is-marked { color: var(--ink); font-weight: 780; }
 .h-say b { display: inline-block; font-weight: inherit; transform-origin: 50% 90%; }
-.h-jack { flex: 0 1 34svh; min-height: 0; overflow: hidden; border-radius: 26px; }
-.h-jack img { display: block; width: 100%; height: 100%; max-width: none; object-fit: cover; object-position: 50% 30%; }
+/* and I: gliding down from above, slower and slower, the picture settling in its frame */
+.h-jack { flex: 0 1 34svh; min-height: 0; overflow: hidden; border-radius: 26px; opacity: 0; transform: translate3d(0, -125%, 0); transition: transform .5s cubic-bezier(.5, 0, .9, .5), opacity .4s; will-change: transform; }
+.h-jack img { display: block; width: 100%; height: 100%; max-width: none; object-fit: cover; object-position: 50% 30%; transform: scale(1.35); transform-origin: 50% 35%; transition: transform .5s; will-change: transform; }
+.is-seen .h-jack { opacity: 1; transform: none; transition: transform 1.2s cubic-bezier(.16, 1, .3, 1), opacity .5s ease; }
+.is-seen .h-jack img { transform: none; transition: transform 1.6s cubic-bezier(.16, 1, .3, 1); }
 .h-me h2 { width: max-content; margin-top: .3em; white-space: nowrap; }
+
+/* (all of a line at once, the lines one after the other; away again all together) */
 .h-say i { display: inline-block; font-style: normal; }
+.h-me h2, .h-say i { opacity: 0; transform: translate3d(0, .7em, 0); transition: opacity .3s, transform 0s .3s; }
+.h-me.is-here h2, .h-me.is-here .h-say i { opacity: 1; transform: none; transition: opacity .45s ease, transform .7s cubic-bezier(.16, 1, .3, 1); transition-delay: calc(.1s + var(--line, 0) * .09s); }
+.h-me.is-here h2 { transition-delay: 0s; }
 .h-role p, .h-name svg { opacity: 0; }
 .h-name svg { transform: translate3d(0, 26px, 0); }
 .is-in .h-name svg { opacity: 1; transform: none; transition: transform 1.5s cubic-bezier(.16, 1, .3, 1), opacity 1.1s ease; }
@@ -85,7 +92,7 @@
 /* selected work: a row of cards, the next one in sight -------------------------- */
 .w {
   --ch: min(53svh, 100vw); --cw: calc(var(--ch) * .8);
-  position: relative; z-index: 2; margin-top: -36px; min-height: 100vh; min-height: 100lvh;
+  position: relative; z-index: 2; margin-top: -100vh; margin-top: -100lvh; min-height: 100vh; min-height: 100lvh;
   display: flex; flex-direction: column; justify-content: center; padding: 40px 0 calc(108px + var(--bar)); overflow: hidden;
   border-radius: 36px 36px 0 0; background: var(--work);
 }
@@ -245,12 +252,12 @@
 .s-to b { display: block; margin-top: 4px; font-size: min(9vw, 40px); font-weight: 700; font-stretch: 110%; line-height: 1; letter-spacing: -.05em; }
 
 @media (max-width: 359px) { .d-row a { padding: 0 11px; font-size: 15px; } .w-cap { padding: 10px 14px; min-height: 62px; } .w-cap b { font-size: 19px; } .w-cap small { font-size: 13px; } .w-cap .ar { display: none; } .w-steer button { width: 52px; } .w-all { font-size: 15px; gap: 7px; } .c-write { font-size: 16px; } .c-links { gap: 5px; } .c-links a { font-size: 13px; gap: 4px; } .d-out a { font-size: 13.5px; gap: 4px; } .d-out { margin-left: 4px; margin-right: 4px; } }
-@media (max-height: 640px) and (orientation: portrait) { .h-jack { border-radius: 20px; } .w { --ch: 45svh; padding-top: 28px; padding-bottom: calc(96px + var(--bar)); } .w-strip { margin-top: 14px; } .w-steer { height: 52px; margin-top: 12px; } .c { padding-top: 34px; } .c-write { min-height: 56px; } .c > .c-write { margin-top: 22px; } .h-me { padding-bottom: calc(92px + var(--bar)); } }
+@media (max-height: 640px) and (orientation: portrait) { .h-jack { border-radius: 20px; } .w { --ch: 45svh; padding-top: 28px; padding-bottom: calc(96px + var(--bar)); } .w-strip { margin-top: 14px; } .w-steer { height: 52px; margin-top: 12px; } .c { padding-top: 34px; } .c-write { min-height: 56px; } .c > .c-write { margin-top: 22px; } .h-me { bottom: calc(92px + var(--bar)); } }
 
 /* on its side: words beside the pictures */
 @media (orientation: landscape) {
-  .h { --at: 45svh; --w: min(46vw, 90svh); }
-  .h-me { display: block; max-height: none; padding-bottom: calc(92px + var(--bar)); padding-right: calc(32vw + var(--gut)); } .h-say { font-size: 6.6svh; } .h-jack { position: absolute; right: var(--gut); top: calc(18px + env(safe-area-inset-top, 0px)); width: 29vw; height: 66svh; } .h-me h2 { margin-top: 0; }
+  .h-stage { --at: 45svh; --w: min(46vw, 90svh); }
+  .h-me { display: block; top: auto; bottom: calc(92px + var(--bar)); padding-right: 32vw; } .h-say { font-size: 6.6svh; } .h-jack { position: absolute; right: 0; bottom: 0; width: 29vw; height: 66svh; } .h-me h2 { margin-top: 0; }
   .big { font-size: 13vh; }
   .w { --ch: 56svh; padding: 22px 0 calc(100px + var(--bar)); min-height: 0; }
   .w-strip { margin-top: 12px; }
