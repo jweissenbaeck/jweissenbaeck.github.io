@@ -56,8 +56,8 @@
 <link rel="preload" href="fonts/plex-mono-500.woff2" as="font" type="font/woff2" crossorigin>
 <!-- (?v=: the version of the code, raised with every change to it, so a
      browser that kept the last one fetches all of the new one, never half) -->
-<script type="importmap">{ "imports": { "three": "./lib/three.module.min.js", "./js/cave.js": "./js/cave.js?v=2026122502", "./js/gallery.js": "./js/gallery.js?v=2026122502", "./js/hero.js": "./js/hero.js?v=2026122502", "./js/i18n.js": "./js/i18n.js?v=2026122502", "./js/kit.js": "./js/kit.js?v=2026122502", "./js/paint.js": "./js/paint.js?v=2026122502", "./js/sky.js": "./js/sky.js?v=2026122502", "./js/sound.js": "./js/sound.js?v=2026122502", "./js/works.js": "./js/works.js?v=2026122502" } }</script>
-<link rel="stylesheet" href="style.css?v=2026122502">
+<script type="importmap">{ "imports": { "three": "./lib/three.module.min.js", "./js/cave.js": "./js/cave.js?v=2026122503", "./js/gallery.js": "./js/gallery.js?v=2026122503", "./js/hero.js": "./js/hero.js?v=2026122503", "./js/i18n.js": "./js/i18n.js?v=2026122503", "./js/kit.js": "./js/kit.js?v=2026122503", "./js/paint.js": "./js/paint.js?v=2026122503", "./js/sky.js": "./js/sky.js?v=2026122503", "./js/sound.js": "./js/sound.js?v=2026122503", "./js/works.js": "./js/works.js?v=2026122503" } }</script>
+<link rel="stylesheet" href="style.css?v=2026122503">
 <script>
 document.documentElement.classList.add('js', 'is-loading');
 // (the page will be German: its words wait for i18n.js, instead of showing in English first)
@@ -68,9 +68,9 @@ try { if (localStorage.getItem('jw-lang') === 'de') document.documentElement.cla
 (function (phone) {
   if (phone) {
     document.documentElement.classList.add('phone');
-    document.write('<link rel="stylesheet" href="phone.css?v=2026122502"><script type="module" src="js/phone.js?v=2026122502"><\/script>');
+    document.write('<link rel="stylesheet" href="phone.css?v=2026122503"><script type="module" src="js/phone.js?v=2026122503"><\/script>');
   } else {
-    document.write('<link rel="modulepreload" href="lib/three.module.min.js"><script src="lib/gsap.min.js" defer><\/script><script src="lib/ScrollTrigger.min.js" defer><\/script><script src="lib/lenis.min.js" defer><\/script><script type="module" src="js/main.js?v=2026122502"><\/script>');
+    document.write('<link rel="modulepreload" href="lib/three.module.min.js"><script src="lib/gsap.min.js" defer><\/script><script src="lib/ScrollTrigger.min.js" defer><\/script><script src="lib/lenis.min.js" defer><\/script><script type="module" src="js/main.js?v=2026122503"><\/script>');
   }
 })(matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) <= 600);
 </script>

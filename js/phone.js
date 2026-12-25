@@ -1,17 +1,17 @@
 // The page on a phone: a version of its own. No 3D and no picture of it: a
-// poster of type, pictures and depth, after the words at its end, "Dark first.
-// Then colour." It begins in black; the colour comes from the projects.
-//   hero     the name, and between its lines a window that grows over the screen
-//   work     the selected projects, swiped through, the page taking their colour
-//   index    every project in one list; the one in the middle shows its picture
-//   about    what I do, line by line, from both sides
-//   contact  lies under the page and is uncovered at its end
+// poster of type, pictures and depth. It begins in black; the colour comes from
+// the projects.
+//   hero      the name, and between its lines a window that grows over the screen
+//   work      the selected projects, swiped through, the page taking their colour
+//   about     what I do, line by line, from both sides, under the moving band
+//   contact   light and plain: how to reach me
+//   projects  a page of its own (#projects): every project in one list; the one
+//             read shows its picture
 // The page scrolls as the phone itself scrolls. What moves is only moved or
 // faded, by one function a frame (onFrame), never laid out or painted anew.
 // The words, the projects and the footer are those of index.html.
 import * as sound from './sound.js';
 import { t, cat, apply as applyLang, setLang, onLang, getLang } from './i18n.js';
-import { createPaint } from './paint.js';
 
 applyLang();
 
@@ -56,24 +56,37 @@ const work = make(`<section class="q-work" id="work" aria-labelledby="work-title
   <div class="q-head"><h2 class="title" id="work-title" data-i18n="work.title">${t('work.title')}</h2><p class="q-count"><b>1</b> / ${selected.length}</p></div>
   <ol class="q-cards">${selected.map((p) => `<li><button type="button" data-project="${projects.indexOf(p)}">
     <span class="q-pic">${picture(p.cover)}</span><span class="q-name">${p.title}</span><span class="q-kind"></span></button></li>`).join('')}
-    <li class="q-all"><a href="#index"><b>${projects.length}</b>${said('projects.all')}<i class="mark" aria-hidden="true"></i></a></li></ol>
+    <li class="q-all"><a href="#projects"><b>${projects.length}</b>${said('projects.all')}<i class="mark" aria-hidden="true"></i></a></li></ol>
   <div class="q-bar" aria-hidden="true"><i></i></div>
+  <a class="q-more" href="#projects">${said('projects.all')}<b>${projects.length}</b><i aria-hidden="true"></i></a>
 </section>`);
 const band = $('.band');
-const index = make(`<section class="q-index" id="index" aria-labelledby="index-title">
-  <div class="q-head"><h2 class="title" id="index-title" data-i18n="projects.all">${t('projects.all')}</h2><p class="q-count"><b></b></p></div>
+// (three plain words of it are enough here)
+$$('.band-set', band).forEach((set) => [...set.children].slice(6).forEach((el) => el.remove()));
+const index = make(`<div class="q-index" role="dialog" aria-modal="true" aria-labelledby="index-title" hidden>
+  <button class="q-back" type="button"><i aria-hidden="true"></i>${said('room.back')}</button>
+  <div class="q-head"><h1 class="title" id="index-title" data-i18n="projects.all">${t('projects.all')}</h1><p class="q-count"><b></b></p></div>
   <div class="q-filter"><div class="q-kinds" role="group"></div>
     <label class="q-year"><span class="sr" data-i18n="year">${t('year')}</span><select></select><i aria-hidden="true"></i></label></div>
   <div class="q-body"><ol class="q-list">${projects.map((p, i) => `<li><button type="button" data-project="${i}"><b>${p.title}</b><span></span></button></li>`).join('')}</ol>
     <div class="q-side" aria-hidden="true"><div class="q-look"></div></div></div>
-</section>`);
+</div>`);
 const about = make(`<section class="q-about" id="about" aria-labelledby="about-title">
-  <h2 class="q-small" id="about-title" data-i18n="whatido">${t('whatido')}</h2>
+  <h2 class="sr" id="about-title" data-i18n="whatido">${t('whatido')}</h2>
   <ul>${[0, 1, 2, 3, 4, 5, 6, 7].map((k) => `<li data-i18n="skill.${k}">${t(`skill.${k}`)}</li>`).join('')}</ul>
 </section>`);
 const kindsBox = $('.q-kinds', index);
 kindsBox.append(...$$('.archive-filter button').map((b) => b.cloneNode(true)));
-main.replaceChildren(hero, work, band, index, about);
+main.replaceChildren(hero, work, band, about);
+document.body.append(index);
+$('.foot-inner').replaceChildren(make(`<div class="f-hello">
+  <h2><span data-i18n="hello.1">${t('hello.1')}</span><span data-i18n="hello.2">${t('hello.2')}</span></h2>
+  <div class="f-window" aria-hidden="true"><img src="${reel[Math.min(2, reel.length - 1)]}" alt="" loading="lazy" decoding="async"></div></div>`),
+make(`<p class="f-text" data-i18n="hello.text">${t('hello.text')}</p>`),
+make(`<div class="f-write"><a href="${$('.foot-mail').href}">${said('hello.write')}<i aria-hidden="true"></i></a><button type="button"><span aria-live="polite"></span><i class="f-copy" aria-hidden="true"></i></button></div>`),
+make(`<ul class="f-links">${$$('.foot-links a').map((a) => `<li><a href="${a.href}" target="_blank" rel="noopener">${a.textContent.trim()}<i aria-hidden="true"></i></a></li>`).join('')}</ul>`),
+$('.foot-meta'));
+$('.foot').removeAttribute('style');
 for (const s of ['.archive', '.room', '.gate', '.sky', '.cursor', '.cursor', '.cursor']) $(s)?.remove();
 $('.skip').href = '#work';
 
@@ -81,7 +94,7 @@ const sayEl = $('.q-say');
 let sayWords = [];
 // (the sentence of the page, one word after the other coming to light)
 const writeSay = () => {
-  sayEl.replaceChildren(...t('words').map((line) => make(`<span>${line.split(' ').map((w) => `<i>${w}</i>`).join(' ')}</span>`)));
+  sayEl.replaceChildren(...t('hello').map((line) => make(`<span>${line.split(' ').map((w) => `<i>${w}</i>`).join(' ')}</span>`)));
   sayWords = $$('i', sayEl);
 };
 writeSay();
@@ -96,7 +109,7 @@ const move = (x, y, s = 1) => `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0
 const topOf = (el) => { let y = 0; for (let e = el; e; e = e.offsetParent) y += e.offsetTop; return y; };
 
 const stage = $('.q-stage'), first = $('.q-first'), last = $('.q-last'), windowEl = $('.q-window'), reelEl = $('.q-reel');
-const dim = $('.q-dim'), role = $('.q-role'), hint = $('.q-scroll'), foot = $('.foot'), claim = $$('.foot-line');
+const dim = $('.q-dim'), role = $('.q-role'), hint = $('.q-scroll'), foot = $('.foot'), footPic = $('.f-window img');
 const lines = $$('li', about), rows = $$('.q-list li', index), look = $('.q-look');
 const cardsEl = $('.q-cards'), cards = $$('.q-cards li', work), bandTrack = $('.band-track');
 let vw = 0, vh = 0, at = {}, grown = 6;
@@ -107,9 +120,8 @@ function measure() {
   // how far the window has to grow until its straight sides and its point have left the screen
   const w = windowEl.offsetWidth, h = windowEl.offsetHeight;
   grown = Math.max(vw / w * 1.5, vh / h * 2.1);
-  at = { ww: w, wh: h, near: at.near, mid: at.mid, way: hero.offsetHeight - 2 * vh, work: topOf(work), index: topOf(index), about: topOf(about), end: topOf(about) + about.offsetHeight, band: topOf(band), page: root.scrollHeight };
+  at = { ww: w, wh: h, near: at.near, mid: at.mid, way: hero.offsetHeight - 2 * vh, work: topOf(work), about: topOf(about), end: topOf(foot), band: topOf(band), page: root.scrollHeight };
   at.lines = lines.map((el) => topOf(el) + el.offsetHeight / 2);
-  at.rows = rows.map((el) => (el.hidden ? -1e6 : topOf(el) + el.offsetHeight / 2));
   at.set = $('.band-set').offsetWidth;
   measureCards();
 }
@@ -152,25 +164,25 @@ function drawAbout(y) {
 // the band drifts with the page
 function drawBand(y) {
   if (reduced || y + vh < at.band || y > at.band + 300 || !at.set) return;
-  put(bandTrack, move(-(((y - at.band + vh) * 0.7) % at.set), 0));
+  put(bandTrack, move(-(((y - at.band + vh) * 1.15) % at.set), 0));
 }
 
-// the end, uncovered: its words come from both sides as the page goes up
+// the end: the picture in its window moves against the page
 function drawFoot(y) {
-  const k = clamp((y + vh - at.end) / foot.offsetHeight);
-  root.classList.toggle('at-end', k > 0);
-  if (!k || reduced) return;
-  claim.forEach((el, i) => put(el, move((i % 2 ? 1 : -1) * (1 - k) * vw * 0.22, (1 - k) * 60)));
-  if (k > 0.9) greet();
+  if (reduced || y + vh < at.end) return;
+  put(footPic, move(0, (clamp((y + vh - at.end) / foot.offsetHeight) - 1) * footPic.offsetHeight * 0.22));
 }
 
-// the list: the name in the middle of the screen is the one shown -------------
+// the page of all projects: the name read is the one shown. The line it is read
+// on goes down the screen with the scroll, so the first and the last are reached
 let active = -1;
-function drawIndex(y) {
-  if (y + vh < at.index || y > at.about) return;
-  let best = -1, far = Infinity;
-  at.rows.forEach((mid, i) => { const d = Math.abs(mid - y - vh * 0.5); if (d < far) { far = d; best = i; } });
-  if (best < 0 || best === active) return;
+function drawIndex() {
+  const shown = rows.map((el, i) => i).filter((i) => !rows[i].hidden);
+  if (index.hidden || !shown.length) return;
+  const mid = (i) => rows[i].offsetTop + rows[i].offsetHeight / 2, a = mid(shown[0]), b = mid(shown[shown.length - 1]);
+  const line = mixed(a, b, clamp(index.scrollTop / Math.max(1, index.scrollHeight - index.clientHeight)));
+  const best = shown.reduce((was, i) => (Math.abs(mid(i) - line) < Math.abs(mid(was) - line) ? i : was));
+  if (best === active) return;
   rows[active]?.classList.remove('is-now');
   active = best;
   rows[best].classList.add('is-now');
@@ -275,7 +287,6 @@ function onFrame() {
   // (the head of the work and its cards arrive at two speeds)
   if (!reduced && y + vh > at.work && y < at.work + vh) put(cardsEl, move(0, clamp((at.work - y) / vh) * 110));
   drawBand(y);
-  drawIndex(y);
   drawAbout(y);
   drawFoot(y);
   // the menu goes out of the way going down and comes back going up
@@ -283,10 +294,14 @@ function onFrame() {
   if (y < vh * 0.1) top.classList.remove('is-away');
   else if (Math.abs(y - turnedAt) > 24) top.classList.toggle('is-away', y > turnedAt);
   lastY = y;
+  // (its words are dark while light ground is under them)
+  top.classList.toggle('is-light', !layers.length && ((y + 30 > at.band && y + 30 < at.about) || y + 30 > at.end));
   mix(y);
 }
 const ask = () => { if (!asked) { asked = true; requestAnimationFrame(onFrame); } };
 addEventListener('scroll', ask, { passive: true });
+let indexAsked = false;
+index.addEventListener('scroll', () => { if (!indexAsked) { indexAsked = true; requestAnimationFrame(() => { indexAsked = false; drawIndex(); }); } }, { passive: true });
 function layout() { measure(); measureHero(); drawCards(); ask(); }
 let width = innerWidth;
 addEventListener('resize', () => {
@@ -316,18 +331,23 @@ function roll() {
 
 // layers over the page: the menu, one project. Each is a step of the browser's
 // history, so the phone's own way back closes it ------------------------------
-const layers = [];
+const layers = [], title = document.title;
 let inside = false;
 const page = [main, foot, top];
 function cover() {
   const n = layers.length;
   root.classList.toggle('is-covered', n > 0);
-  page.forEach((el) => { el.inert = n > 0 && !(el === top && layers[n - 1] === menuLayer); });
+  // (the header stands over the menu and over the page of all projects)
+  page.forEach((el) => { el.inert = n > 0 && !(el === top && layers[n - 1] !== sheetLayer); });
+  layers.forEach((l, i) => { l.el.inert = i < n - 1; });
+  top.classList.toggle('is-over', n > 0);
+  document.title = layers.includes(indexLayer) ? `${t('projects.all')}, Jacob Weissenbäck` : title;
+  ask();
   inside = layers.includes(sheetLayer);
-  if (sound.isEnabled()) sound.setMuffled(n > 0 && !inside);
+  if (sound.isEnabled()) sound.setMuffled(layers.includes(menuLayer));
   mix(Math.max(0, scrollY));
 }
-function openLayer(l, from) {
+function openLayer(l, from, step = true) {
   if (layers.includes(l)) return;
   l.from = from || document.activeElement;
   layers.push(l);
@@ -336,7 +356,7 @@ function openLayer(l, from) {
   l.el.classList.add('is-open');
   l.opened?.();
   cover();
-  history.pushState({ jw: layers.length }, '');
+  if (step) history.pushState({ jw: layers.length, page: l.page }, '', l.page ? `#${l.page}` : undefined);
 }
 function hide(l) {
   l.el.classList.remove('is-open');
@@ -346,33 +366,40 @@ function hide(l) {
   l.from?.focus?.({ preventScroll: true });
 }
 let after = null;   // what happens once the way back has been taken
-function closeLayer(then) {
+function closeLayer(then, all = false) {
   if (!layers.length) return;
   after = then || null;
-  history.back();
+  history.go(all ? -layers.length : -1);
 }
 addEventListener('popstate', (e) => {
   const depth = e.state?.jw || 0;
   while (layers.length > depth) hide(layers.pop());
+  // (forward again to the page of all projects)
+  if (e.state?.page === 'projects' && !layers.length) openLayer(indexLayer, null, false);
   const f = after;
   after = null;
   // (after the browser has put the page back where it was)
   if (f) requestAnimationFrame(() => requestAnimationFrame(f));
 });
-if (history.state?.jw) history.replaceState(null, '');
+// (opened or reloaded with its address, that page is there; the way back from it
+// leads to this one)
+const straight = location.hash === '#projects';
+if (history.state?.jw || straight) history.replaceState(null, '', location.pathname + location.search);
 addEventListener('keydown', (e) => { if (e.key === 'Escape') closeLayer(); });
 
 const menu = $('.menu'), menuBtn = $('.menu-btn');
 const menuWord = () => { $('.menu-label', menuBtn).textContent = t(layers.includes(menuLayer) ? 'close' : 'menu'); };
 const menuState = (open) => { menuBtn.setAttribute('aria-expanded', open); top.classList.toggle('is-menu', open); menuWord(); };
 const menuLayer = { el: menu, opened: () => menuState(true), closed: () => menuState(false) };
-$('.menu-index b').textContent = projects.length;
+$('.menu-index').remove();
+$('.menu-list li').after(make(`<li><a href="#projects"><span class="menu-in">${said('nav.projects')}<sup>${projects.length}</sup></span></a></li>`));
 menuBtn.addEventListener('click', () => (layers.includes(menuLayer) ? closeLayer() : openLayer(menuLayer, menuBtn)));
-$('.menu-index').addEventListener('click', () => closeLayer(() => goTo('index')));
+const indexLayer = { el: index, page: 'projects', opened() { drawIndex(); $('.q-back', index).focus({ preventScroll: true }); } };
+$('.q-back', index).addEventListener('click', () => closeLayer());
 
 // the sections: a long way is not scrolled through, it is gone at once
 function goTo(id) {
-  const y = { top: 0, work: at.work, index: at.index, about: at.about - vh * 0.12, contact: root.scrollHeight }[id];
+  const y = { top: 0, work: at.work, about: at.band - 64, contact: root.scrollHeight }[id];
   if (y === undefined) return;
   scrollTo({ top: y, behavior: reduced || Math.abs(y - scrollY) > vh * 3 ? 'instant' : 'smooth' });
 }
@@ -381,7 +408,14 @@ document.addEventListener('click', (e) => {
   if (!a) return;
   e.preventDefault();
   const id = a.getAttribute('href').slice(1);
-  if (layers.length) closeLayer(() => goTo(id)); else goTo(id);
+  if (id === 'projects') {
+    // (from the menu: it gives way first; over that page already, only it goes)
+    if (layers.includes(indexLayer)) closeLayer();
+    else if (layers.length) closeLayer(() => openLayer(indexLayer, menuBtn));
+    else openLayer(indexLayer, a);
+    return;
+  }
+  if (layers.length) closeLayer(() => goTo(id), true); else goTo(id);
 });
 
 // the filters of the list -----------------------------------------------------
@@ -402,7 +436,8 @@ function filter() {
 function choose(what) {
   Object.assign(chosen, what);
   filter();
-  layout();
+  index.scrollTop = 0;
+  drawIndex();
 }
 function writeList() {
   yearPick.replaceChildren(...['', ...years].map((y) => new Option(y || t('years.all'), y, false, y === chosen.year)));
@@ -513,17 +548,18 @@ soundBtn.addEventListener('click', () => {
 ['pointerdown', 'touchend'].forEach((type) => addEventListener(type, () => sound.wake(), { passive: true }));
 
 // footer ----------------------------------------------------------------------
-const clean = createPaint($('.foot-claim'), { reduced, thrown: (k) => sound.splat(k) });
-// (the first splash throws itself, so it is seen what a tap on the words does)
-let greeted = false;
-function greet() {
-  if (greeted) return;
-  greeted = true;
-  setTimeout(() => {
-    const words = $$('.foot-in > span'), w = words[words.length - 1], r = w.getBoundingClientRect();
-    if (r.top < innerHeight) w.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: r.left + r.width * 0.42, clientY: r.top + r.height * 0.5 }));
-  }, 700);
-}
+// the address, for those who write from somewhere else
+const copyBtn = $('.f-write button'), copyWord = $('span', copyBtn), address = $('.f-write a').getAttribute('href').replace('mailto:', '');
+let copied = 0;
+const showCopy = () => { copyWord.textContent = copied ? t('hello.copied') : address; };
+copyBtn.setAttribute('aria-label', `${t('hello.copy')}: ${address}`);
+copyBtn.addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText(address); } catch (e) { location.href = `mailto:${address}`; return; }
+  clearTimeout(copied);
+  copied = setTimeout(() => { copied = 0; showCopy(); }, 1800);
+  showCopy();
+});
+showCopy();
 const clock = $('.foot-clock');
 const hhmm = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Europe/Vienna' });
 const tick = () => {
@@ -538,7 +574,9 @@ setInterval(tick, 15000);
 // language --------------------------------------------------------------------
 $$('.lang button').forEach((b) => b.addEventListener('click', () => setLang(b.dataset.lang)));
 onLang(() => {
-  clean();
+  copyBtn.setAttribute('aria-label', `${t('hello.copy')}: ${address}`);
+  showCopy();
+  if (layers.includes(indexLayer)) document.title = `${t('projects.all')}, Jacob Weissenbäck`;
   writeSay();
   writeList();
   if (open >= 0) writeSheet();
@@ -551,6 +589,7 @@ showSound();
 // in: as soon as the first screen is there ------------------------------------
 layout();
 onFrame();
+if (straight) openLayer(indexLayer);
 Promise.race([Promise.allSettled([document.fonts.ready, $('img', reelEl).decode()]), new Promise((r) => setTimeout(r, 5000))]).then(() => {
   layout();
   root.classList.remove('is-loading');

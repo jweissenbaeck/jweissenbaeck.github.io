@@ -26,9 +26,9 @@ A phone gets a version of its own, made from the same words and projects in `ind
 
 - **Hero:** the name, and between its two lines a window with pictures of the projects that grows over the screen.
 - **Selected Work:** swiped through; the page takes the colour of each project's cover.
-- **All projects:** one list, with filters. The project in the middle of the screen shows its picture.
 - **What I do:** the lines come in from both sides.
-- **Contact:** lies under the page and is uncovered at its end.
+- **Contact:** light and plain, with the address to write to or to copy.
+- **All projects:** a page of its own (`/#projects`), one list with filters. The project being read shows its picture.
 
 The script in the head of `index.html` decides which version a visitor gets (a touch screen whose shorter side is at most 600 px). Tablets get the large version.
 
