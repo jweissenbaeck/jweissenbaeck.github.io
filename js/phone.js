@@ -1,8 +1,8 @@
 // The page on a phone: a version of its own, light where the large one is dark.
 // It is black and white; the only colours are those of the projects' pictures.
-//   hero      a wall, light falling on it through a lancet window, and the name with
-//             its shadow (light.js); scrolled, one goes into the light. Behind it who
-//             I am: my picture glides down from above
+//   hero      the name, and liquid glass that bends its letters and follows the
+//             finger (drop.js). Behind it who I am: my picture glides down from above,
+//             the text comes line by line
 //   work      the selected projects, a row of cards with the next one in sight
 //   about     what I do and what I love: the names stand round a drum, as in the
 //             index of the large version; the page turns it, and the picture beside
@@ -15,7 +15,7 @@
 // The page scrolls as the phone itself scrolls. What moves is moved by transform
 // and opacity, by one function a frame (onFrame). The words, the projects and
 // the links are those of index.html.
-import { makeLight, NAME } from './light.js';
+import { makeDrop, NAME } from './drop.js';
 import { burn } from './burn.js';
 import { t, cat, apply as applyLang, setLang, onLang, getLang } from './i18n.js';
 
@@ -62,9 +62,9 @@ const loves = [
 // the page --------------------------------------------------------------------
 const main = make(`<main>
 <section class="h" id="top" aria-label="Introduction"><div class="h-stage">
-  <canvas class="h-light" aria-hidden="true"></canvas>
   <div class="h-role"><p data-i18n="hero.what"></p><p data-i18n="hero.where"></p></div>
   <h1 class="h-name" aria-label="Jacob Weissenbäck"><svg viewBox="0 0 ${NAME.w} ${NAME.h}" aria-hidden="true"><path d="${NAME.d}"/></svg></h1>
+  <canvas class="h-drop" aria-hidden="true"></canvas>
   <div class="h-me"><div class="h-jack"><img src="img/jacob.webp" alt="Jacob Weissenbäck"></div><h2 data-i18n="nav.me"></h2><p class="h-say"></p></div>
 </div></section>
 <section class="w" id="work" aria-labelledby="work-title">
@@ -144,7 +144,7 @@ const put = (el, transform, opacity = 1) => {
 const move = (x, y, s = 1) => `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0) scale(${s.toFixed(4)})`;
 const topOf = (el) => { let y = 0; for (let e = el; e; e = e.offsetParent) y += e.offsetTop; return y; };
 
-const hero = $('.h'), stage = $('.h-stage'), role = $('.h-role'), name = $('.h-name'), me = $('.h-me h2'), jack = $('.h-jack');
+const hero = $('.h'), stage = $('.h-stage'), role = $('.h-role'), name = $('.h-name'), me = $('.h-me h2'), jack = $('.h-jack'), who = $('.h-me');
 const work = $('.w'), strip = $('.w-strip'), cards = $$('.w-strip li');
 const about = $('.a'), track = $('.a-track'), way = $('.a-way'), drumBox = $('.a-drum'), names = $$('.a-drum li'), print = $('.a-pic'), prints = $$('.a-pic img');
 let vh = 0, at = {};
@@ -165,30 +165,26 @@ function measure() {
   // (always the same speed, whatever the length of the words)
   track.style.animationDuration = `${($('p', track).offsetWidth / 62).toFixed(2)}s`;
   measureDrum();
-  light.resize();
+  drop.resize();
   at.rise = riseEls.map(topOf);
+  // (which line each word of the text is on: they come in line by line)
+  let line = -1, top = -99;
+  sayWords.forEach((w) => { if (w.offsetTop > top + 4) { line++; top = w.offsetTop; } w.style.setProperty('--line', line); });
   step = Math.max(1, cards[1] ? cards[1].offsetLeft - cards[0].offsetLeft : 1);
   drawnAtX = -1;
 }
 
-// hero: one goes into the light as the page goes on, then the text comes
-const light = makeLight(stage, $('.h-light'), name, { reduced, isDark: () => isDark(), seen: () => scrollY < at.way * 0.5 && !layers.length });
+// hero: the name goes up with the page, then the picture and the text come
+const drop = makeDrop(stage, $('.h-drop'), name, { reduced, isDark: () => isDark(), seen: () => scrollY < at.way * 0.62 && !layers.length });
 let wasY = Math.max(0, scrollY);
 function drawHero(y) {
   if (y > at.way + 2 * vh) return;
-  const p = clamp(y / at.way), up = -clamp(p / 0.5) * vh;
-  light.scroll(clamp(p / 0.46), up, y - wasY);
+  const p = clamp(y / at.way), up = -clamp(p / 0.62) * vh;
+  drop.scroll(up, y - wasY);
   put(name, move(0, up));
-  put(role, move(0, -40 * clamp((p - 0.04) / 0.14)), 1 - clamp((p - 0.04) / 0.14));
-  put(me, 'none', smooth(0.44, 0.52, p));
-  // (the picture has its own pace, however the page is scrolled: see phone.css)
-  jack.classList.toggle('is-here', p > 0.5);
-  const n = sayWords.length;
-  sayWords.forEach((w, i) => {
-    const f = smooth(0, 1, (p - 0.52 - (i / n) * 0.34) / 0.08);
-    // (the words that count are pressed together at first)
-    put(w, reduced ? 'none' : `translate3d(0,${((1 - f) * 14).toFixed(1)}px,0) scale(${w.className ? (0.4 + 0.6 * f).toFixed(4) : 1},1)`, clamp((p - 0.46) / 0.06) * mixed(w.className ? 0 : 0.18, 1, f));
-  });
+  put(role, move(0, -40 * clamp((p - 0.05) / 0.17)), 1 - clamp((p - 0.05) / 0.17));
+  // (they have their own pace, however the page is scrolled: see phone.css)
+  who.classList.toggle('is-here', p > 0.56);
 }
 
 // touched, letters hop, those beside them too
@@ -287,7 +283,7 @@ function onFrame() {
   wasY = y;
   drawRise(y);
   drawDrum(y);
-  const mid = y + vh * 0.5, is = y > at.page - vh * 1.4 && mid > at.end ? 'contact' : mid > at.about ? 'about' : mid > at.work ? 'work' : y > at.way * 0.45 ? 'me' : 'top';
+  const mid = y + vh * 0.5, is = y > at.page - vh * 1.4 && mid > at.end ? 'contact' : mid > at.about ? 'about' : mid > at.work ? 'work' : y > at.way * 0.54 ? 'me' : 'top';
   if (is !== part) { part = is; mark(); shadeBar(); }
 }
 const ask = () => { if (!asked) { asked = true; requestAnimationFrame(onFrame); } };
@@ -295,7 +291,7 @@ addEventListener('scroll', ask, { passive: true });
 function layout() { measure(); drawCards(); placeDock(); ask(); }
 let width = innerWidth;
 addEventListener('resize', () => {
-  light.resize();
+  drop.resize();
   // (the browser's bar coming and going changes only the height)
   if (innerWidth === width) return;
   width = innerWidth;
@@ -308,7 +304,7 @@ addEventListener('resize', () => {
 const ground = () => (isDark() ? '#141414' : '#f2f2f2');
 const themeEl = $('meta[name="theme-color"]');
 function shadeBar() {
-  const c = layers.length ? (isDark() ? '#1e1e1e' : '#ffffff') : { top: isDark() ? '#121212' : '#b4b4b4', me: ground(), work: isDark() ? '#1e1e1e' : '#ffffff', about: isDark() ? '#0a0a0a' : '#151515', contact: isDark() ? '#1e1e1e' : '#ffffff' }[part];
+  const c = layers.length ? (isDark() ? '#1e1e1e' : '#ffffff') : { top: ground(), me: ground(), work: isDark() ? '#1e1e1e' : '#ffffff', about: isDark() ? '#0a0a0a' : '#151515', contact: isDark() ? '#1e1e1e' : '#ffffff' }[part];
   if (c && themeEl.content !== c) themeEl.content = c;
 }
 
@@ -346,7 +342,7 @@ function hide(l) {
   l.el.classList.remove('is-open');
   setTimeout(() => { if (!layers.includes(l)) l.el.hidden = true; }, reduced ? 0 : 560);
   cover();
-  light.wake();
+  drop.wake();
   l.from?.focus?.({ preventScroll: true });
 }
 let after = null;   // what happens once the way back has been taken
@@ -524,7 +520,7 @@ const themeBtn = $('.d-theme');
 const showTheme = () => {
   themeBtn.setAttribute('aria-checked', isDark());
   shadeBar();
-  light.paint();
+  drop.paint();
 };
 // the other one eats its way out from the middle, as fire does through paper: uneven,
 // here faster, there slower, with a grey edge (burn.js)
@@ -601,6 +597,6 @@ Promise.race([Promise.allSettled([document.fonts.load('700 40px Archivo'), docum
   root.classList.remove('is-loading');
   root.classList.add('is-in');
   dock.classList.remove('is-away');
-  light.start();
+  drop.start();
   setTimeout(() => $('.loader')?.remove(), 900);
 });
