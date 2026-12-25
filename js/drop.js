@@ -2,7 +2,9 @@
 // glass that bends the letters under it. It is a few drops that run into one another
 // and come apart again. It follows the finger, the small ones after the large one; a
 // tap makes it burst, and it finds together again; left alone it wanders slowly over
-// the name.
+// the name. It has a weight: the page moves, and it comes after, drawn out by its own
+// speed. Scrolled on, it lets go of the name and falls; it is found again in the
+// water at the end of the page (water.js).
 //
 // One shader (WebGL 2), drawing only the glass and its shadow, everything else stays
 // see-through. Without it there is the name.
@@ -15,7 +17,7 @@ const VERT = `#version 300 es
 in vec2 p; void main() { gl_Position = vec4(p, 0., 1.); }`;
 const FRAG = `#version 300 es
 precision highp float;
-uniform vec2 size; uniform float time, dark, unit; uniform vec4 at; uniform vec3 drops[6]; uniform sampler2D word;
+uniform vec2 size; uniform float time, dark, unit; uniform vec4 at; uniform vec3 drops[6]; uniform vec2 pull[6]; uniform sampler2D word, small; uniform vec4 line; uniform float lineInk;
 out vec4 color;
 // what makes it wobble, -.5 to .5: waves from all sides. (No noise out of squares:
 // their borders wander through the glass as fine lines, the light shows every crease)
@@ -28,6 +30,8 @@ float liquid(vec2 p) {
   float e[6], m = 9., sum = 0.;
   for (int i = 0; i < 6; i++) {
     float r = drops[i].z / unit, c = abs(r) * .22; vec2 v = p - drops[i].xy / unit;
+    // (fast ones are long and thin)
+    float a = length(pull[i]); if (a > .001) { vec2 n = pull[i] / a; float w = dot(v, n); v = (v - n * w) * (1. + a * .45) + n * w / (1. + a); }
     e[i] = sqrt(dot(v, v) + c * c + 1e-6) - sqrt(r * r + c * c) * sign(r); m = min(m, e[i]);
   }
   for (int i = 0; i < 6; i++) sum += exp((m - e[i]) / .034);
@@ -44,6 +48,9 @@ void main() {
   // the name, seen through it
   vec2 q = (p - g * steep * .062 * unit - at.xy) / at.zw;
   float ink = texture(word, q).r * step(abs(q.x - .5), .5) * step(abs(q.y - .5), .5);
+  // and the line above it
+  vec2 u = (p - g * steep * .062 * unit - line.xy) / line.zw;
+  ink = max(ink, texture(small, clamp(u, 0., 1.)).r * step(abs(u.x - .5), .5) * step(abs(u.y - .5), .5) * lineInk);
   float over = dot(n, normalize(vec3(-.45, -.75, .5))), under = dot(n, normalize(vec3(.4, .8, .35)));
   float shine = smoothstep(.93, .985, over), glow = smoothstep(.55, 1., under), rim = pow(s, 7.);
   float day = mix(.925 - s * s * .10, .075, ink);
@@ -58,10 +65,10 @@ void main() {
 // [radius, how eagerly it follows, its own way round the others: how far, how fast, where it starts]
 const DROPS = [[0.115, 34, 0.02, 0.5, 0], [0.07, 21, 0.13, 0.62, 1.9], [0.055, 15, 0.17, -0.47, 4.1], [0.038, 11, 0.21, 0.71, 3.1], [0.026, 8, 0.24, -0.58, 0.6], [0.018, 6, 0.27, 0.83, 5.2]];
 
-export function makeDrop(stage, canvas, name, { reduced, isDark, seen }) {
+export function makeDrop(stage, canvas, name, role, { reduced, isDark, seen }) {
   const gl = canvas.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: false });
-  let set = null, W = 1, H = 1, unit = 1, running = false, started = false, last = 0, time = 0, grown = 0, up = 0, finger = null, tilt = { x: 0, y: 0 }, box = [0, 0, 1, 1], sized = '';
-  const all = DROPS.map(([r, k, far, fast, from]) => ({ r, k, far, fast, from, x: 0.5, y: 1, vx: 0, vy: 0 })), data = new Float32Array(18);
+  let set = null, W = 1, H = 1, unit = 1, running = false, started = false, last = 0, time = 0, grown = 0, up = 0, finger = null, tilt = { x: 0, y: 0 }, box = [0, 0, 1, 1], sized = '', lineBox = [0, 0, 1, 1], lineUp = 0, lineInk = 1, lineTex = null, written = '', loose = false;
+  const all = DROPS.map(([r, k, far, fast, from]) => ({ r, k, far, fast, from, x: 0.5, y: 1, vx: 0, vy: 0 })), data = new Float32Array(18), pull = new Float32Array(12);
   function setup() {
     const program = gl.createProgram();
     for (const [kind, text] of [[gl.VERTEX_SHADER, VERT], [gl.FRAGMENT_SHADER, FRAG]]) { const s = gl.createShader(kind); gl.shaderSource(s, text); gl.compileShader(s); gl.attachShader(program, s); }
@@ -81,7 +88,9 @@ export function makeDrop(stage, canvas, name, { reduced, isDark, seen }) {
     gl.generateMipmap(gl.TEXTURE_2D);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
     for (const e of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, e, gl.CLAMP_TO_EDGE);
-    set = Object.fromEntries(['size', 'time', 'dark', 'unit', 'at', 'drops'].map((n) => [n, gl.getUniformLocation(program, n)]));
+    set = Object.fromEntries(['size', 'time', 'dark', 'unit', 'at', 'drops', 'pull', 'word', 'small', 'line', 'lineInk'].map((n) => [n, gl.getUniformLocation(program, n)]));
+    gl.uniform1i(set.word, 0); gl.uniform1i(set.small, 1);
+    lineTex = gl.createTexture(); written = '';
   }
   function size() {
     W = stage.clientWidth; H = stage.clientHeight;
@@ -91,20 +100,40 @@ export function makeDrop(stage, canvas, name, { reduced, isDark, seen }) {
     if (is === sized) return;
     sized = is; canvas.width = Math.round(W * k); canvas.height = Math.round(H * k);
   }
+  // the line at the top as a picture, every letter where the page has it
+  function write() {
+    if (!set) return;
+    const is = [role.textContent, W, H, role.offsetTop].join();
+    if (is === written) return;
+    written = is;
+    const k = Math.min(3, devicePixelRatio || 1), c = document.createElement('canvas'), x = c.getContext('2d'), all = role.getBoundingClientRect(), css = getComputedStyle(role);
+    lineBox = [role.offsetLeft / W, role.offsetTop / W, role.offsetWidth / W, role.offsetHeight / W];
+    c.width = Math.max(1, Math.round(role.offsetWidth * k)); c.height = Math.max(1, Math.round(role.offsetHeight * k));
+    x.fillStyle = '#000'; x.fillRect(0, 0, c.width, c.height); x.fillStyle = '#fff'; x.scale(k, k);
+    x.font = `${css.fontWeight} ${css.fontSize} ${css.fontFamily}`;
+    const high = x.measureText('U').fontBoundingBoxAscent || parseFloat(css.fontSize) * 0.88, range = document.createRange();
+    for (const p of role.children) for (const node of p.childNodes) for (let i = 0; i < node.length; i++) { range.setStart(node, i); range.setEnd(node, i + 1); const q = range.getBoundingClientRect(); x.fillText(node.data[i], q.left - all.left, q.top - all.top + high); }
+    gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, lineTex);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c);
+    for (const e of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, e, gl.CLAMP_TO_EDGE);
+    for (const e of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, e, gl.LINEAR);
+    gl.activeTexture(gl.TEXTURE0);
+  }
   // where a drop wants to be: round the finger, or round a point wandering over the name
   function goal(b) {
     const f = finger, a = b.from + time * b.fast, far = b.far * unit * (f ? 0.45 : 1);
-    const x = f ? f.x : 0.5 + 0.3 * Math.sin(time * 0.31 + 1.1) + tilt.x, y = f ? f.y : box[1] + box[3] * (0.5 + 1.05 * Math.sin(time * 0.37 + 0.75)) + tilt.y;
+    const x = f ? f.x : 0.5 + 0.3 * Math.sin(time * 0.31 + 1.1) + tilt.x, y = f ? f.y : up / W + box[1] + box[3] * (0.5 + 1.05 * Math.sin(time * 0.37 + 0.75)) + tilt.y;
     return [x + Math.cos(a) * far, y + Math.sin(a) * far * 0.8];
   }
   function draw() {
     if (!set || gl.isContextLost()) return;
-    all.forEach((b, i) => { data[i * 3] = b.x; data[i * 3 + 1] = b.y + up / W; data[i * 3 + 2] = b.r * unit * grown - (1 - grown) * 0.12; });
+    all.forEach((b, i) => { data[i * 3] = b.x; data[i * 3 + 1] = b.y; data[i * 3 + 2] = b.r * unit * grown - (1 - grown) * 0.12; const v = Math.hypot(b.vx, b.vy) || 1, a = 0.75 * Math.tanh(v * 0.3) / v; pull[i * 2] = b.vx * a; pull[i * 2 + 1] = b.vy * a; });
     gl.viewport(0, 0, canvas.width, canvas.height);
     gl.uniform2f(set.size, canvas.width, canvas.height);
     gl.uniform1f(set.time, time); gl.uniform1f(set.dark, isDark() ? 1 : 0); gl.uniform1f(set.unit, unit);
     gl.uniform4f(set.at, box[0], box[1] + up / W, box[2], box[3]);
-    gl.uniform3fv(set.drops, data);
+    gl.uniform3fv(set.drops, data); gl.uniform2fv(set.pull, pull);
+    gl.uniform4f(set.line, lineBox[0], lineBox[1] + lineUp / W, lineBox[2], lineBox[3]); gl.uniform1f(set.lineInk, lineInk);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
   function frame(now) {
@@ -113,11 +142,19 @@ export function makeDrop(stage, canvas, name, { reduced, isDark, seen }) {
     const dt = Math.min(0.033, Math.max(0.001, (now - last) / 1000));
     last = now; time += dt;
     grown += (1 - grown) * (1 - Math.exp(-dt * 2.2));
+    let gone = loose && !finger;
     for (const b of all) {
-      const [x, y] = goal(b), k = b.k * (finger ? 2.4 : 0.5), c = 1.35 * Math.sqrt(k);
-      b.vx += ((x - b.x) * k - b.vx * c) * dt; b.vy += ((y - b.y) * k - b.vy * c) * dt;
+      if (loose && !finger) {
+        // (let go: it falls, the large ones first)
+        b.vy += (5.2 + b.r * 22) * dt; b.vx *= 1 - 0.8 * dt;
+        if (b.y > H / W + 0.35) { b.vy = b.vx = 0; b.y = H / W + 0.35; } else gone = false;
+      } else {
+        const [x, y] = goal(b), k = b.k * (finger ? 2.4 : 0.5), c = (finger ? 1.35 : 0.95) * Math.sqrt(k);
+        b.vx += ((x - b.x) * k - b.vx * c) * dt; b.vy += ((y - b.y) * k - b.vy * c) * dt;
+      }
       b.x += b.vx * dt; b.y += b.vy * dt;
     }
+    if (gone) running = false;
     draw();
     requestAnimationFrame(frame);
   }
@@ -136,7 +173,11 @@ export function makeDrop(stage, canvas, name, { reduced, isDark, seen }) {
   canvas.hidden = !set;
   if (set && !reduced) {
     let down = null;
-    const place = (e) => ({ x: e.clientX / W, y: (e.clientY - up) / W });
+    // (a finger on the glass holds it, and not the page; there is room round it, for a
+    // finger is thicker than one thinks)
+    const near = (t) => all.some((b) => Math.hypot(b.x * W - t.clientX, b.y * W - t.clientY) < Math.max(46, b.r * unit * W + 32));
+    stage.addEventListener('touchstart', (e) => { if (e.touches.length === 1 && e.cancelable && seen() && !loose && near(e.touches[0])) e.preventDefault(); }, { passive: false });
+    const place = (e) => ({ x: e.clientX / W, y: e.clientY / W });
     stage.addEventListener('pointerdown', (e) => { if (!seen()) return; down = { x: e.clientX, y: e.clientY, t: performance.now() }; finger = place(e); wake(); });
     addEventListener('pointermove', (e) => { if (down) finger = place(e); }, { passive: true });
     addEventListener('pointerup', (e) => {
@@ -153,19 +194,24 @@ export function makeDrop(stage, canvas, name, { reduced, isDark, seen }) {
     wake,
     paint() { if (started) draw(); },
     start() {
-      size(); started = true;
+      size(); write(); started = true;
       for (const b of all) [b.x, b.y] = goal(b);
       if (reduced) grown = 1;
       draw(); wake();
     },
-    // (y: how far the name has gone up; fast: the page's speed, which leaves the liquid behind)
-    scroll(y, fast) {
-      if (y === up) return;
-      up = y;
-      if (!reduced) for (const b of all) b.vy += Math.max(-60, Math.min(60, fast)) * 0.09 / b.k;
-      if (running || !started) return;
-      if (seen()) wake(); else draw();
+    // (y: how far the name has gone up; fast: the page's speed; lineY, ink: the line at the
+    // top; free: the name is let go)
+    scroll(y, fast, lineY, ink, free) {
+      if (y === up && lineY === lineUp && free === loose) return;
+      up = y; lineUp = lineY; lineInk = ink;
+      if (reduced) { if (started) { for (const b of all) [b.x, b.y] = goal(b); draw(); } return; }
+      if (free && !loose) all.forEach((b, i) => { b.vx += (i % 2 ? 1 : -1) * (0.1 + 0.05 * i); });
+      loose = free;
+      // (a jolt goes through it, to both sides)
+      const f = Math.max(-50, Math.min(50, fast));
+      all.forEach((b, i) => { b.vx += (i % 2 ? 1 : -1) * f * 0.0022 * (0.5 + i * 0.25); });
+      wake();
     },
-    resize() { if (!started) return; size(); if (reduced) for (const b of all) [b.x, b.y] = goal(b); draw(); },
+    resize() { if (!started) return; size(); write(); if (reduced) for (const b of all) [b.x, b.y] = goal(b); draw(); },
   };
 }

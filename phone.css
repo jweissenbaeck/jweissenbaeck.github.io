@@ -136,7 +136,7 @@
 .a-pic img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; visibility: hidden; }
 .a-pic img.is-on { visibility: visible; }
 
-/* contact, over the lower end of the drum, which is empty by then: one button, three links; the small print follows the hill behind the dock */
+/* contact, over the lower end of the drum, which is empty by then: one button, three links; the small print floats in the water behind the dock */
 .c { position: relative; z-index: 4; display: flex; flex-direction: column; margin-top: calc(22vw - 50vh + 44px); margin-top: calc(50svh + 22vw + 44px - 100lvh); padding: 48px var(--gut) 0; border-radius: 36px 36px 0 0; overflow: hidden; background: var(--work); }
 .c-title { font-weight: 720; font-stretch: 100%; line-height: .8; letter-spacing: -.055em; white-space: nowrap; }
 .c-title > span { display: block; width: max-content; margin-left: -.05em; }
@@ -145,12 +145,15 @@
 .c-links { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
 .c-links a { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 50px; border-radius: 25px; box-shadow: inset 0 0 0 2px var(--ink); font-size: 15px; font-weight: 640; text-decoration: none; }
 .c-links .ar { width: 12px; height: 10px; } .c-links .ar::after { width: 7px; height: 7px; margin-top: -3.5px; }
-.c-hill { --w: min(100vw, 430px); position: relative; height: calc(var(--w) * .2 + 88px + env(safe-area-inset-bottom, 0px)); margin: 26px calc(var(--gut) * -1) 0; overflow: hidden; }
-.c-hill::before { content: ''; position: absolute; left: 50%; top: 0; width: calc(var(--w) * 3.6); height: calc(var(--w) * 3.6); margin-left: calc(var(--w) * -1.8); border-radius: 50%; background: var(--cave); }
-.c-hill svg { position: absolute; left: 50%; top: 0; width: var(--w); max-width: none; margin-left: calc(var(--w) / -2); overflow: visible; }
-.c-hill text { fill: var(--day); font-size: 13.4px; font-weight: 560; letter-spacing: -.01em; }
+/* the page ends in water (its surface and the line the text is on: water.js) */
+.c-water { position: relative; height: calc(min(100vw, 430px) * .2 + 88px + env(safe-area-inset-bottom, 0px)); margin: 26px calc(var(--gut) * -1) 0; }
+.c-water svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.w-front, .w-drop { fill: var(--cave); }
+.w-drop { pointer-events: none; }
+.w-back { fill: var(--cave); opacity: .16; }
+.c-water text { fill: var(--day); font-size: min(13.4px, 3.44vw); font-weight: 560; letter-spacing: -.01em; }
 /* (the seam round the letters makes them easier to touch) */
-.c-hill a { text-decoration: underline; text-underline-offset: 3px; stroke: transparent; stroke-width: 22px; pointer-events: all; }
+.c-water a { text-decoration: underline; text-underline-offset: 3px; stroke: transparent; stroke-width: 22px; pointer-events: all; }
 
 /* the dock: menu, and over a project its controls --------------------------------- */
 .d {
