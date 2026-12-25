@@ -16,7 +16,7 @@ const VERT = `#version 300 es
 in vec2 p; void main() { gl_Position = vec4(p, 0., 1.); }`;
 const FRAG = `#version 300 es
 precision highp float;
-uniform vec2 size; uniform float time, dark, unit; uniform vec4 at; uniform vec3 drops[6]; uniform vec2 pull[6]; uniform sampler2D word, small; uniform vec4 line; uniform float lineInk;
+uniform vec2 size; uniform float time, dark, unit; uniform vec4 at; uniform vec3 drops[6]; uniform vec2 pull[6]; uniform sampler2D word, small; uniform vec4 line; uniform float lineInk, wordInk;
 out vec4 color;
 // what makes it wobble, -.5 to .5: waves from all sides. (No noise out of squares:
 // their borders wander through the glass as fine lines, the light shows every crease)
@@ -46,7 +46,7 @@ void main() {
   vec3 n = vec3(g * steep, sqrt(max(.02, 1. - steep * steep)));
   // the name, seen through it
   vec2 q = (p - g * steep * .062 * unit - at.xy) / at.zw;
-  float ink = texture(word, q).r * step(abs(q.x - .5), .5) * step(abs(q.y - .5), .5);
+  float ink = texture(word, q).r * step(abs(q.x - .5), .5) * step(abs(q.y - .5), .5) * wordInk;
   // and the line above it
   vec2 u = (p - g * steep * .062 * unit - line.xy) / line.zw;
   ink = max(ink, texture(small, clamp(u, 0., 1.)).r * step(abs(u.x - .5), .5) * step(abs(u.y - .5), .5) * lineInk);
@@ -66,7 +66,7 @@ const DROPS = [[0.115, 34, 0.02, 0.5, 0], [0.07, 21, 0.13, 0.62, 1.9], [0.055, 1
 
 export function makeDrop(stage, canvas, name, role, { reduced, isDark, seen }) {
   const gl = canvas.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: false });
-  let set = null, W = 1, H = 1, unit = 1, running = false, started = false, last = 0, time = 0, grown = 0, up = 0, finger = null, tilt = { x: 0, y: 0 }, box = [0, 0, 1, 1], sized = '', lineBox = [0, 0, 1, 1], lineUp = 0, lineInk = 1, lineTex = null, written = '', loose = false, back = true, home = null, down = null;
+  let set = null, W = 1, H = 1, unit = 1, running = false, started = false, last = 0, time = 0, grown = 0, up = 0, finger = null, tilt = { x: 0, y: 0 }, box = [0, 0, 1, 1], sized = '', lineBox = [0, 0, 1, 1], lineUp = 0, lineInk = 1, wordInk = 1, lineTex = null, written = '', loose = false, back = true, home = null, down = null;
   const all = DROPS.map(([r, k, far, fast, from]) => ({ r, k, far, fast, from, x: 0.5, y: 1, vx: 0, vy: 0 })), data = new Float32Array(18), pull = new Float32Array(12);
   function setup() {
     const program = gl.createProgram();
@@ -87,7 +87,7 @@ export function makeDrop(stage, canvas, name, role, { reduced, isDark, seen }) {
     gl.generateMipmap(gl.TEXTURE_2D);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
     for (const e of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, e, gl.CLAMP_TO_EDGE);
-    set = Object.fromEntries(['size', 'time', 'dark', 'unit', 'at', 'drops', 'pull', 'word', 'small', 'line', 'lineInk'].map((n) => [n, gl.getUniformLocation(program, n)]));
+    set = Object.fromEntries(['size', 'time', 'dark', 'unit', 'at', 'drops', 'pull', 'word', 'small', 'line', 'lineInk', 'wordInk'].map((n) => [n, gl.getUniformLocation(program, n)]));
     gl.uniform1i(set.word, 0); gl.uniform1i(set.small, 1);
     lineTex = gl.createTexture(); written = '';
   }
@@ -134,7 +134,7 @@ export function makeDrop(stage, canvas, name, role, { reduced, isDark, seen }) {
     gl.uniform1f(set.time, time); gl.uniform1f(set.dark, isDark() ? 1 : 0); gl.uniform1f(set.unit, unit);
     gl.uniform4f(set.at, box[0], box[1] + up / W, box[2], box[3]);
     gl.uniform3fv(set.drops, data); gl.uniform2fv(set.pull, pull);
-    gl.uniform4f(set.line, lineBox[0], lineBox[1] + lineUp / W, lineBox[2], lineBox[3]); gl.uniform1f(set.lineInk, lineInk);
+    gl.uniform4f(set.line, lineBox[0], lineBox[1] + lineUp / W, lineBox[2], lineBox[3]); gl.uniform1f(set.lineInk, lineInk); gl.uniform1f(set.wordInk, wordInk);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
   // out of the picture, and there again
@@ -206,11 +206,11 @@ export function makeDrop(stage, canvas, name, role, { reduced, isDark, seen }) {
       draw(); wake();
     },
     // (y: how far the name has gone up; fast: the page's speed; lineY, ink: the line at the
-    // top; way: how much of the way to the next part is done)
-    scroll(y, fast, lineY, ink, way) {
+    // top; way: how much of the way to the next part is done; name: how much of the name is left)
+    scroll(y, fast, lineY, ink, way, name) {
       back = way < 0.1;
       if (y === up && lineY === lineUp) return;
-      up = y; lineUp = lineY; lineInk = ink;
+      up = y; lineUp = lineY; lineInk = ink; wordInk = name;
       if (reduced) { if (started) { for (const b of all) { [b.x, b.y] = goal(b); b.y += up / W; } draw(); } return; }
       if (way > 0.2 && !loose) {
         loose = true; down = finger = null;

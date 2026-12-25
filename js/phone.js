@@ -1,8 +1,8 @@
 // The page on a phone: a version of its own, light where the large one is dark.
 // It is black and white; the only colours are those of the projects' pictures.
 //   hero      the name, and liquid glass that bends its letters and follows the
-//             finger (drop.js). It goes up as fast as the page; under it the text
-//             about me comes line by line, and once it is gone my picture, from above
+//             finger (drop.js). Scrolled on, it goes up and fades, and who I am,
+//             picture and text as one, comes after it in the same movement
 //   work      the selected projects, a row of cards with the next one in sight
 //   about     what I do and what I love: the names stand round a drum, as in the
 //             index of the large version; the page turns it, and the picture beside
@@ -120,7 +120,6 @@ $('.skip').href = '#work';
 // titles whose letters rise one by one, and the sentence, word by word --------
 const riseEls = $$('.rise');
 const say = $('.h-say');
-let sayWords = [];
 function writeWords() {
   riseEls.forEach((el) => {
     const s = t(el.dataset.rise);
@@ -132,7 +131,6 @@ function writeWords() {
   const text = t('me.text'), one = (w) => `<i class="is-marked">${[...w].map((c) => `<b>${c}</b>`).join('')}</i>`;
   const parts = text.match(/\{[^}]+\}\S*|\S+/g).flatMap((w) => { const m = w.match(/^\{\w+\|([^}]+)\}(.*)$/); return m ? m[1].split(' ').map((v, i, all) => one(i === all.length - 1 ? v + m[2] : v)) : [`<i>${w}</i>`]; });
   say.innerHTML = `<span class="sr">${text.replace(/\{\w+\|([^}]+)\}/g, '$1')}</span>${parts.map((w) => w.replace('<i', '<i aria-hidden="true"')).join(' ')}`;
-  sayWords = $$('i', say);
 }
 applyLang();
 writeWords();
@@ -170,31 +168,29 @@ function measure() {
   water.resize();
   drop.resize();
   at.rise = riseEls.map(topOf);
-  // (who I am comes as soon as the name has made room: the text under it, then the picture)
-  const end = name.offsetTop + name.offsetHeight;
-  at.text = Math.max(vh * 0.16, end - who.offsetTop - me.offsetTop + 14);
-  at.pic = Math.max(at.text, end - vh * 0.03);
-  // (which line each word of the text is on: they come in line by line)
-  let line = -1, top = -99;
-  sayWords.forEach((w) => { if (w.offsetTop > top + 4) { line++; top = w.offsetTop; } w.style.setProperty('--line', line); });
   step = Math.max(1, cards[1] ? cards[1].offsetLeft - cards[0].offsetLeft : 1);
   drawnAtX = -1;
 }
 
-// hero: the name goes up with the page, the text and the picture come
+// hero: one movement, all of it by the finger and nothing by the clock. The name goes up as
+// fast as the page and fades; who I am comes after it, at first just as fast, then slower
+// and slower until it stands. It stays for a while before the work comes over it
 const drop = makeDrop(stage, $('.h-drop'), name, role, { reduced, isDark: () => isDark(), seen: () => scrollY < at.way + vh * 0.5 && !layers.length });
 const water = makeWater($('.c-water'), { reduced, seen: () => scrollY > at.end - vh && !layers.length });
 let wasY = Math.max(0, scrollY);
+const FROM = 0.25, COME = 0.4, SEEN = 0.34, face = $('img', jack);
 function drawHero(y) {
   if (y > at.way + 2 * vh) return;
-  const p = clamp(y / at.way), up = -Math.min(y, vh);
-  put(name, move(0, up));
+  const p = clamp(y / at.way), s = y / vh, up = -Math.min(y, vh), ink = 1 - smooth(0.17, 0.36, s);
+  put(name, move(0, up), ink);
   const f = clamp((p - 0.05) / 0.17);
   put(role, move(0, -40 * f), 1 - f);
-  drop.scroll(up, y - wasY, -40 * f, 1 - f, p);
-  // (they have their own pace, however the page is scrolled: see phone.css)
-  who.classList.toggle('is-here', y > at.text);
-  who.classList.toggle('is-seen', y > at.pic);
+  drop.scroll(up, y - wasY, -40 * f, 1 - f, p, ink);
+  // (over COME of a screen; half of that is the way it makes: so it starts at the page's speed)
+  const left = 1 - clamp((s - FROM) / COME);
+  put(who, reduced ? 'none' : `translate3d(0,${(left * left * COME / 2 * vh).toFixed(1)}px,0)`, smooth(FROM, FROM + 0.17, s));
+  put(face, reduced ? 'none' : `scale(${(1 + left * left * 0.14).toFixed(4)})`);
+  who.classList.toggle('is-here', s > SEEN);
 }
 
 // touched, letters hop, those beside them too
@@ -294,7 +290,7 @@ function onFrame() {
   wasY = y;
   drawRise(y);
   drawDrum(y);
-  const mid = y + vh * 0.5, is = y > at.page - vh * 1.4 && mid > at.end ? 'contact' : mid > at.about ? 'about' : mid > at.work ? 'work' : y > at.text ? 'me' : 'top';
+  const mid = y + vh * 0.5, is = y > at.page - vh * 1.4 && mid > at.end ? 'contact' : mid > at.about ? 'about' : mid > at.work ? 'work' : y > vh * SEEN ? 'me' : 'top';
   if (is !== part) { part = is; mark(); shadeBar(); }
 }
 const ask = () => { if (!asked) { asked = true; requestAnimationFrame(onFrame); } };
