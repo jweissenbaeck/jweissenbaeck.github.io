@@ -24,8 +24,8 @@ The portfolio of Jacob Weissenbäck, UI/UX designer from Salzburg. It is one con
 
 A phone gets a version of its own, made from the same words and projects in `index.html`. It has no 3D and loads none of its libraries. It is a poster of type, pictures and depth:
 
-- **Hero:** the name, and between its two lines a window with pictures of the projects that grows over the screen.
-- **Selected Work:** swiped through; the page takes the colour of each project's cover.
+- **Hero:** the name, and between its two lines a portrait written in letters (`js/portrait.js`) that comes apart in depth.
+- **Selected Work:** swiped through, on black.
 - **What I do:** the lines come in from both sides.
 - **Contact:** light and plain, with the address to write to or to copy.
 - **All projects:** a page of its own (`/#projects`), one list with filters. The project being read shows its picture.
@@ -41,6 +41,7 @@ legal.html        imprint and privacy notice
 style.css         all styles
 js/main.js        scroll, loader, sound gate, menu, project index, project rooms
 js/phone.js       the version for phones, with phone.css
+js/portrait.js    the portrait of that version, as letters
 js/paint.js       the paint thrown at the words in the footer
 js/kit.js         shared pieces: renderer, loaders, helpers, dust
 js/hero.js        the window at the top of the tower

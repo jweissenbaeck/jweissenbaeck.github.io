@@ -37,8 +37,8 @@ const STRINGS = {
     words: ['Everything has a surface.', 'I design it.'],
     wordsTall: ['Everything', 'has a surface.', 'I design it.'],
     // (the version for phones: js/phone.js)
-    'nav.projects': 'Projects', hello: ['Hi, I’m Jacob.', 'I design apps and websites.'],
-    'hello.1': 'Say', 'hello.2': 'hello.', 'hello.text': 'Do you have a project in mind, or a question? Just write to me.',
+    'nav.projects': 'Projects', hello: ['One eye for interfaces.', 'One for the camera.'],
+    'hello.title': 'Contact me',
     'hello.write': 'Write an email', 'hello.copy': 'Copy the address', 'hello.copied': 'Address copied',
   },
   de: {
@@ -71,8 +71,8 @@ const STRINGS = {
     'foot.write': 'Schreib mir', imprint: 'Impressum', privacy: 'Datenschutz', 'foot.time': 'Salzburg',
     words: ['Alles hat eine Oberfläche.', 'Ich gestalte sie.'],
     wordsTall: ['Alles hat', 'eine Oberfläche.', 'Ich gestalte sie.'],
-    'nav.projects': 'Projekte', hello: ['Hi, ich bin Jacob.', 'Ich gestalte Apps und Websites.'],
-    'hello.1': 'Sag', 'hello.2': 'hallo.', 'hello.text': 'Du hast ein Projekt im Kopf oder eine Frage? Schreib mir einfach.',
+    'nav.projects': 'Projekte', hello: ['Ein Auge für Interfaces.', 'Eins für die Kamera.'],
+    'hello.title': 'Schreib mir',
     'hello.write': 'E-Mail schreiben', 'hello.copy': 'Adresse kopieren', 'hello.copied': 'Adresse kopiert',
   },
 };
