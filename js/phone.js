@@ -183,13 +183,13 @@ const water = makeWater($('.c-water'), { reduced, seen: () => scrollY > at.end -
 let wasY = Math.max(0, scrollY);
 function drawHero(y) {
   if (y > at.way + 2 * vh) return;
-  const p = clamp(y / at.way), up = -clamp(p / 0.62) * vh;
+  const p = clamp(y / at.way), up = -clamp(p / 0.7) * vh;
   put(name, move(0, up));
   const f = clamp((p - 0.05) / 0.17);
   put(role, move(0, -40 * f), 1 - f);
   drop.scroll(up, y - wasY, -40 * f, 1 - f, p);
   // (they have their own pace, however the page is scrolled: see phone.css)
-  who.classList.toggle('is-here', p > 0.56);
+  who.classList.toggle('is-here', p > 0.38);
 }
 
 // touched, letters hop, those beside them too
@@ -289,7 +289,7 @@ function onFrame() {
   wasY = y;
   drawRise(y);
   drawDrum(y);
-  const mid = y + vh * 0.5, is = y > at.page - vh * 1.4 && mid > at.end ? 'contact' : mid > at.about ? 'about' : mid > at.work ? 'work' : y > at.way * 0.54 ? 'me' : 'top';
+  const mid = y + vh * 0.5, is = y > at.page - vh * 1.4 && mid > at.end ? 'contact' : mid > at.about ? 'about' : mid > at.work ? 'work' : y > at.way * 0.38 ? 'me' : 'top';
   if (is !== part) { part = is; mark(); shadeBar(); }
 }
 const ask = () => { if (!asked) { asked = true; requestAnimationFrame(onFrame); } };

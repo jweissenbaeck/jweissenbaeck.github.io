@@ -150,7 +150,7 @@ export function makeDrop(stage, canvas, name, role, { reduced, isDark, seen }) {
     for (const b of all) {
       if (loose) {
         // (let go: it falls, the large ones first)
-        b.vy += (5.2 + b.r * 22) * dt; b.vx *= 1 - 0.8 * dt;
+        b.vy += (8 + b.r * 30) * dt; b.vx *= 1 - 0.8 * dt;
         if (b.y >= below()) { b.vy = b.vx = 0; b.y = below(); } else gone = false;
       } else {
         const [x, y] = goal(b), k = b.k * (finger ? 2.4 : 0.5), c = (finger ? 1.35 : 0.95) * Math.sqrt(k);
