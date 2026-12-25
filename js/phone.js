@@ -1,5 +1,5 @@
 // The page on a phone: a version of its own, light where the large one is dark.
-// It is made like a print: flat colours, and one ink for everything on them.
+// It is black and white; the one colour is the ground of the selected projects.
 //   hero      name, the fortress of Salzburg and its old town, one behind the other.
 //             Scrolling, the name sets behind the fortress, the town goes by, and
 //             below it stands who I am, with me coming up beside it
@@ -51,12 +51,11 @@ const rights = $('.foot-meta p').textContent;
 const outside = profiles.map((p) => `<a href="${p.href}" target="_blank" rel="noopener">${p.name}<i class="ar ar-up" aria-hidden="true"></i></a>`).join('');
 const picture = (p, lazy = true) => (p.cover ? `<img src="${p.cover}" alt=""${lazy ? ' loading="lazy"' : ''} decoding="async">` : `<b class="letter" aria-hidden="true">${p.title[0]}</b>`);
 
-// what I do and what I love: each with its picture (img/print), and the colour it
-// is printed on ----------------------------------------------------------------
+// what I do and what I love: each with its picture (img/loves)  ----------------------------------------------------------------
 const loves = [
-  ['skill.0', 'interface', '#c5abff'], ['skill.1', 'product', '#ffc93c'], ['skill.2', 'graphic', '#ff9ec4'], ['skill.3', 'web', '#8fb8ff'],
-  ['skill.4', 'video', '#a8e05f'], ['skill.5', 'cut', '#c5abff'], ['skill.6', 'photo', '#ffc93c'], ['skill.7', 'motion', '#ff9ec4'],
-  ['love.ads', 'advertising', '#8fb8ff'], ['love.chess', 'chess', '#a8e05f'], ['love.gym', 'gym', '#c5abff'],
+  ['skill.0', 'interface'], ['skill.1', 'product'], ['skill.2', 'graphic'], ['skill.3', 'web'],
+  ['skill.4', 'video'], ['skill.5', 'cut'], ['skill.6', 'photo'], ['skill.7', 'motion'],
+  ['love.ads', 'advertising'], ['love.chess', 'chess'], ['love.gym', 'gym'],
 ];
 
 // the page --------------------------------------------------------------------
@@ -68,7 +67,7 @@ const main = make(`<main>
   <h1 class="h-name" aria-label="Jacob Weissenbäck"><span aria-hidden="true">Jacob</span><span aria-hidden="true">Weissenbäck</span></h1>
   <div class="h-far"><img src="${town('far')}" alt=""></div>
   <div class="h-near"><img src="${town('near')}" alt=""></div>
-  <div class="h-me"><div class="h-jack"><svg class="h-disc" viewBox="-54 -54 108 108" aria-hidden="true"><path d="${scallop(14, 48, 4)}"/></svg><span class="h-pop"><img src="img/jacob.webp" alt="Jacob Weissenbäck"></span></div><h2 data-i18n="nav.me"></h2><p class="h-say"></p></div>
+  <div class="h-me"><div class="h-jack"><svg class="h-disc" viewBox="-54 -54 108 108" aria-hidden="true"><path d="${scallop(14, 48, 4)}"/></svg><span class="h-pop"><img src="img/portrait.webp" alt="Jacob Weissenbäck"></span></div><h2 data-i18n="nav.me"></h2><p class="h-say"></p></div>
 </div></section>
 <section class="w" id="work" aria-labelledby="work-title">
   <div class="w-head"><h2 class="big rise" id="work-title" data-rise="work.title"></h2><p class="w-count" aria-hidden="true"><b>1</b>/${selected.length}</p></div>
@@ -79,7 +78,7 @@ const main = make(`<main>
   <h2 class="sr" id="about-title" data-i18n="whatido"></h2>
   <div class="a-way"><div class="a-stage">
     <div class="a-band" aria-hidden="true"><div class="a-track">${`<p>${[1, 0, 2, 4].map((k) => `<span data-i18n="band.${k}"></span><i></i>`).join('')}</p>`.repeat(3)}</div></div>
-    <div class="a-drum"><ol>${loves.map(([key, , c], i) => `<li style="--c:${c}"><button type="button" data-love="${i}" data-i18n="${key}"></button></li>`).join('')}</ol></div>
+    <div class="a-drum"><ol>${loves.map(([key], i) => `<li><button type="button" data-love="${i}" data-i18n="${key}"></button></li>`).join('')}</ol></div>
     <div class="a-pic" aria-hidden="true">${loves.map(() => '<img alt="" decoding="async">').join('')}</div>
   </div></div>
 </section>
@@ -317,7 +316,7 @@ function drawDrum(y) {
 new IntersectionObserver(([e], seen) => {
   if (!e.isIntersecting) return;
   seen.disconnect();
-  loves.forEach(([, file], i) => { prints[i].src = `img/print/${file}.webp`; });
+  loves.forEach(([, file], i) => { prints[i].src = `img/loves/${file}.webp`; });
 }, { rootMargin: '120% 0px' }).observe(about);
 // (a name touched comes to the line)
 drumBox.addEventListener('click', (e) => { const b = e.target.closest('[data-love]'); if (b) scrollTo({ top: at.about + drum.len * b.dataset.love / (names.length - 1), behavior: reduced ? 'instant' : 'smooth' }); });
@@ -348,10 +347,10 @@ addEventListener('resize', () => {
   if (!all.hidden) drawAll();
 });
 // the browser's own bar takes the colour of what is under it
-const ground = () => (isDark() ? '#161412' : '#f3f2ef');
+const ground = () => (isDark() ? '#141414' : '#f2f2f2');
 const themeEl = $('meta[name="theme-color"]');
 function shadeBar() {
-  const c = layers.includes(sheetLayer) ? css(tint(projects[open])) : layers.includes(allLayer) ? ground() : { top: ground(), me: ground(), work: css(tint(selected[Math.max(0, card)])), about: isDark() ? '#0b0a0a' : '#171513', contact: isDark() ? '#242220' : '#ffc93c' }[part];
+  const c = layers.length ? ground() : { top: ground(), me: ground(), work: css(tint(selected[Math.max(0, card)])), about: isDark() ? '#0a0a0a' : '#151515', contact: isDark() ? '#222222' : '#f2f2f2' }[part];
   if (c && themeEl.content !== c) themeEl.content = c;
 }
 
@@ -512,12 +511,6 @@ const counting = () => {
   if (count.textContent !== s) count.textContent = s;
 };
 pics.addEventListener('scroll', counting, { passive: true });
-function paintSheet() {
-  if (open < 0) return;
-  sheet.style.backgroundColor = css(tint(projects[open]));
-  next.style.backgroundColor = css(tint(projects[(open + 1) % projects.length]));
-  shadeBar();
-}
 function fillSheet(i) {
   open = i;
   const p = projects[i], to = projects[(i + 1) % projects.length];
@@ -535,10 +528,7 @@ function fillSheet(i) {
     return box;
   }));
   $('.s-peek').innerHTML = picture(to);
-  const paint = () => { if (open === i) { paintSheet(); } };
-  paint();
-  tintOf(p).then(paint);
-  tintOf(to).then(paint);
+  shadeBar();
 }
 function openProject(i, from) {
   // the picture touched is the one that opens: it goes from where it stands to
@@ -574,10 +564,8 @@ next.addEventListener('click', () => {
 const themeBtn = $('.d-theme');
 const showTheme = () => {
   themeBtn.setAttribute('aria-checked', isDark());
-  tiles.forEach((li, i) => { $('.g-pic', li).style.backgroundColor = css(tint(projects[i])); });
   drawnAtX = -1;
   drawCards();
-  paintSheet();
   shadeBar();
 };
 let turning = false;
