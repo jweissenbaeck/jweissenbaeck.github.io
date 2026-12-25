@@ -40,7 +40,7 @@ const STRINGS = {
     'nav.projects': 'Projects', 'nav.me': 'About me', 'card.prev': 'Previous project',
     'me.text': 'I’m a {who|UI and UX designer}, specialised in building {scale|scalable} {product|digital products} and {ui|interface design}. On the side, I do {cut|video editing}, {photo|photography} and {ads|advertising}.',
     'love.ads': 'Advertising', 'love.chess': 'Chess', 'love.gym': 'Gym',
-    'hello.title': 'Contact me',
+    'hello.title': 'Contact', dark: 'Dark mode',
     'hello.write': 'Write an email',
   },
   de: {
@@ -76,7 +76,7 @@ const STRINGS = {
     'nav.projects': 'Projekte', 'nav.me': 'Über mich', 'card.prev': 'Vorheriges Projekt',
     'me.text': 'Ich bin {who|UI- und UX-Designer} und spezialisiere mich auf die Entwicklung {scale|skalierbarer} {product|digitaler Produkte} und {ui|Interface-Design}. Nebenbei mache ich noch {cut|Videoschnitt}, {photo|Fotografie} und {ads|Advertising}.',
     'love.ads': 'Advertising', 'love.chess': 'Schach', 'love.gym': 'Gym',
-    'hello.title': 'Schreib mir',
+    'hello.title': 'Kontakt', dark: 'Dark Mode',
     'hello.write': 'E-Mail schreiben',
   },
 };
