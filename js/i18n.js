@@ -33,7 +33,7 @@ const STRINGS = {
     'walk.scroll': 'Scroll to walk', 'walk.swipe': 'Swipe to walk', 'esc.leave': 'Esc to leave',
     'cursor.view': 'View', 'cursor.open': 'Open', 'cursor.close': 'Close', 'cursor.write': 'Write',
     'foot.contact': 'Contact', 'claim.1': 'Dark', 'claim.2': 'first.', 'claim.3': 'Then', 'claim.4': 'colour.',
-    'foot.write': 'Write to me', imprint: 'Imprint', privacy: 'Privacy', 'foot.time': 'Salzburg',
+    imprint: 'Imprint', privacy: 'Privacy', 'foot.time': 'Salzburg',
     words: ['Everything has a surface.', 'I design it.'],
     wordsTall: ['Everything', 'has a surface.', 'I design it.'],
     // (the version for phones: js/phone.js)
@@ -70,7 +70,7 @@ const STRINGS = {
     'walk.scroll': 'Scrollen zum Gehen', 'walk.swipe': 'Wischen zum Gehen', 'esc.leave': 'Esc zum Verlassen',
     'cursor.view': 'Ansehen', 'cursor.open': 'Öffnen', 'cursor.close': 'Schließen', 'cursor.write': 'Schreiben',
     'foot.contact': 'Kontakt', 'claim.1': 'Erst', 'claim.2': 'Dunkel.', 'claim.3': 'Dann', 'claim.4': 'Farbe.',
-    'foot.write': 'Schreib mir', imprint: 'Impressum', privacy: 'Datenschutz', 'foot.time': 'Salzburg',
+    imprint: 'Impressum', privacy: 'Datenschutz', 'foot.time': 'Salzburg',
     words: ['Alles hat eine Oberfläche.', 'Ich gestalte sie.'],
     wordsTall: ['Alles hat', 'eine Oberfläche.', 'Ich gestalte sie.'],
     'nav.projects': 'Projekte', 'nav.me': 'Über mich', 'card.prev': 'Vorheriges Projekt',
