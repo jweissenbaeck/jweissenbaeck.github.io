@@ -27,7 +27,7 @@ body {
 }
 [hidden] { display: none !important; }
 /* Nothing shows until the script has made sure this page is not inside another
-   site's frame (see the top of transformer.js). */
+   site's frame (see the top of tools.js). */
 html:not(.t-own) body > :not(noscript) { display: none !important; }
 a { color: inherit; }
 button { font: inherit; color: inherit; }

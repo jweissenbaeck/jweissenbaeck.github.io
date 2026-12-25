@@ -1,7 +1,7 @@
-Transformer: third-party software
-=================================
+Tools: third-party software
+===========================
 
-The Transformer runs FFmpeg in the browser through ffmpeg.wasm.
+The Tools run FFmpeg in the browser through ffmpeg.wasm.
 
 ffmpeg.wasm wrapper (vendor/ffmpeg/)
   @ffmpeg/ffmpeg 0.13.0, MIT License: see vendor/ffmpeg/LICENSE
@@ -22,5 +22,5 @@ ffmpeg.wasm core (vendor/core/)
 
 The files in vendor/ are the unmodified published builds of these packages.
 
-The Transformer itself does not use or keep any data. The file you choose
+The Tools themselves do not use or keep any data. The file you choose
 is processed only in your own browser and is never uploaded.

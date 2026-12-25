@@ -1,4 +1,4 @@
-// Transformer: converts videos, photos and sound files into other formats, makes
+// Tools: converts videos, photos and sound files into other formats, makes
 // videos and photos smaller, and trims, turns and evens them out, inside the browser.
 //
 // How it stays safe:
@@ -20,7 +20,7 @@ const $ = (s, el = document) => el.querySelector(s);
 
 /* no other site may frame this page ------------------------------------------- */
 // GitHub Pages can't send the header that forbids framing, so the page guards
-// itself: it stays invisible (see transformer.css) unless it is the window's top
+// itself: it stays invisible (see tools.css) unless it is the window's top
 // page, and if it is framed it tries to step out of the frame. A frame that
 // blocks scripts also blocks the converter, so it shows nothing usable either.
 let framed = true;
@@ -902,7 +902,7 @@ function chooseFailed(e, key) {
   source = null;
   show('pick');
   fail(key);
-  if (e) console.warn('[transformer]', e);
+  if (e) console.warn('[tools]', e);
 }
 
 async function chooseVideo(file, ext, kind) {
@@ -1463,7 +1463,7 @@ function estimate() {
       estimated = { key, ...got };
       paintEstimate();
       hint();
-    } catch (e) { console.warn('[transformer]', e); }
+    } catch (e) { console.warn('[tools]', e); }
   }, 220);
 }
 
@@ -1735,7 +1735,7 @@ async function convert() {
       show('ready');
       hint();
       fail(/memory/.test(String(e?.message)) ? 'memory' : 'failed');
-      console.warn('[transformer]', e);
+      console.warn('[tools]', e);
     }
     return;
   }
@@ -1767,7 +1767,7 @@ async function convert() {
       }
       if (mine !== job) return;
       const said = logs.slice(from).join('\n');
-      console.warn('[transformer] ffmpeg said:\n' + said.slice(-3000));
+      console.warn('[tools] ffmpeg said:\n' + said.slice(-3000));
       throw new Error(/memory|Cannot allocate|OOM/i.test(said) ? 'memory' : 'failed');
     };
     const p = shrink ? videoPlan() : null;
@@ -1800,7 +1800,7 @@ async function convert() {
     const m = String(e?.message || e);
     if (m === 'alreadySmall') { fail('alreadySmall'); return; }
     fail(/memory|RuntimeError|out of bounds|unreachable/i.test(m) ? 'memory' : 'failed');
-    console.warn('[transformer]', e);
+    console.warn('[tools]', e);
     // A crash can leave the engine's memory in a mess; start it fresh next time.
     if (!/^failed$/.test(m)) dropEngine();
   } finally {
