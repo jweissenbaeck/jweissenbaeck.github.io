@@ -24,8 +24,8 @@ The portfolio of Jacob Weissenbäck, UI/UX designer from Salzburg. It is one con
 
 A phone gets a version of its own, made from the same words and projects in `index.html`. It has no 3D and loads none of its libraries. It is black and white; the only colours are those of the projects' pictures:
 
-- **Hero:** the fortress of Salzburg and its old town, and over them the name, always the opposite of what is under it. Scrolling, lights go on in the windows.
-- **About me:** a portrait that comes up from behind a line, and a few sentences read word by word (`me.text` in `js/i18n.js`; `{kind|words}` marks words, the kinds are the `.m-*` rules in `phone.css`).
+- **Hero:** the name, and rounds with signs of what I do (`js/balls.js`). They fall in, can be pushed and thrown, and turn the name into its opposite.
+- **About me:** a portrait that comes together out of strips, and a few sentences read word by word (`me.text` in `js/i18n.js`; `{kind|words}` marks words, the kinds are the `.m-*` rules in `phone.css`).
 - **Selected Work:** a row of cards, swiped or moved with two arrows.
 - **What I do and love:** names round a drum, as in the project index of the large version. The page turns it from the first to the last, and each name has its picture (`loves` in `js/phone.js`, pictures in `img/loves`).
 - **Light and dark:** as the phone is set, until chosen in the menu. There is no sound on a phone.
@@ -43,7 +43,7 @@ legal.html        imprint and privacy notice
 404.html          shown by GitHub Pages for any address that does not exist
 style.css         all styles
 js/main.js        scroll, loader, sound gate, menu, project index, project rooms
-js/phone.js       the version for phones, with phone.css
+js/phone.js       the version for phones, with phone.css and js/balls.js
 js/paint.js       the paint thrown at the words in the footer
 js/kit.js         shared pieces: renderer, loaders, helpers, dust
 js/hero.js        the window at the top of the tower
@@ -105,11 +105,10 @@ The second paragraph …" data-text-de="Lumina ist …">
 |---|---|---|
 | Textures and 3D models (concrete, stone, rock, wood, boulders) | [Poly Haven](https://polyhaven.com/) | CC0 |
 | Example pictures of the template projects (`img/examples`): views cut from the panoramas Lilienstein, Venice Sunset, Spiaggia di Mondello, Kiara 1 Dawn, Shanghai Bund, Rooftop Night, Wide Street 01, Hansaplatz; the app mockups drawn for this site from them | [Poly Haven](https://polyhaven.com/hdris) | CC0 |
-| Salzburg in the phone version (`img/city-*.webp`), cut out and coloured from a photograph of 12 March 2025 | [Heidegger, Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Salzburg_-_Festung_Hohensalzburg_a_Katedr%C3%A1la_svat%C3%A9ho_Ruperta_a_Virgila.jpg) | CC0 |
 | Chess in the phone version (`img/loves/chess.webp`), in greys | [The People's Internet, Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Gold-Silver_Chess_Set.jpg) | CC0 |
 | Dumbbells in the phone version (`img/loves/gym.webp`), in greys | [Singlespeedfahrer, Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Kurzhanteln_2_x_15_kg_1v2.jpg) | CC0 |
 | The other pictures in `img/loves`: drawn for this site, or made from `img/examples` | | |
-| Portrait (`img/portrait.webp`) | Jacob Weissenbäck | All rights reserved |
+| Portrait (`img/jacob-strips.webp`) | Jacob Weissenbäck | All rights reserved |
 | IBM Plex Mono | IBM | SIL Open Font License 1.1 (`fonts/OFL.txt`) |
 | Archivo (phone version) | The Archivo Project Authors | SIL Open Font License 1.1 (`fonts/OFL-Archivo.txt`) |
 | three.js, Lenis | | MIT |

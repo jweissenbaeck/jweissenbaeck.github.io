@@ -1,9 +1,8 @@
 // The page on a phone: a version of its own, light where the large one is dark.
 // It is black and white; the only colours are those of the projects' pictures.
-//   hero      the fortress of Salzburg and its old town, and over them the name, always
-//             the opposite of what is under it. Scrolling, the town rises past the
-//             name and lights go on in its windows; below it I come up over the text
-//             that says who I am
+//   hero      the name, and rounds with signs of what I do, falling, lying on the dock,
+//             thrown about (balls.js); over the name they turn it into its opposite.
+//             Below it who I am: my picture comes together out of strips
 //   work      the selected projects, a row of cards with the next one in sight
 //   about     what I do and what I love: the names stand round a drum, as in the
 //             index of the large version; the page turns it, and the picture beside
@@ -16,6 +15,7 @@
 // The page scrolls as the phone itself scrolls. What moves is moved by transform
 // and opacity, by one function a frame (onFrame). The words, the projects and
 // the links are those of index.html.
+import { makeBalls } from './balls.js';
 import { t, cat, apply as applyLang, setLang, onLang, getLang } from './i18n.js';
 
 const root = document.documentElement;
@@ -30,7 +30,7 @@ const said = (key) => `<span data-i18n="${key}">${t(key)}</span>`;
 const EASE = 'cubic-bezier(.2,.8,.2,1)';
 // light or dark: set by the head of index.html, as chosen before or as the phone is
 const isDark = () => root.dataset.theme === 'dark';
-const town = (layer) => `img/city-${layer}-${isDark() ? 'dark' : 'light'}.webp`;
+
 
 // what index.html holds -------------------------------------------------------
 const projects = $$('.work-list .win').map((a) => {
@@ -51,7 +51,7 @@ const rights = $('.foot-meta p').textContent;
 const outside = profiles.map((p) => `<a href="${p.href}" target="_blank" rel="noopener">${p.name}<i class="ar ar-up" aria-hidden="true"></i></a>`).join('');
 const picture = (p, lazy = true) => (p.cover ? `<img src="${p.cover}" alt=""${lazy ? ' loading="lazy"' : ''} decoding="async">` : `<b class="letter" aria-hidden="true">${p.title[0]}</b>`);
 
-// what I do and what I love: each with its picture (img/loves)  ----------------------------------------------------------------
+// what I do and what I love: each with its picture (img/loves) --------------
 const loves = [
   ['skill.0', 'interface'], ['skill.1', 'product'], ['skill.2', 'graphic'], ['skill.3', 'web'],
   ['skill.4', 'video'], ['skill.5', 'cut'], ['skill.6', 'photo'], ['skill.7', 'motion'],
@@ -62,10 +62,9 @@ const loves = [
 const main = make(`<main>
 <section class="h" id="top" aria-label="Introduction"><div class="h-stage">
   <div class="h-role"><p data-i18n="hero.what"></p><p data-i18n="hero.where"></p></div>
-  <div class="h-far"><img src="${town('far')}" alt=""></div>
-  <div class="h-near"><img src="${town('near')}" alt="">${[1, 2, 3].map((k) => `<img class="h-lights" src="img/city-lights-${k}.webp" alt="">`).join('')}</div>
-  <h1 class="h-name" aria-label="Jacob Weissenbäck"><span aria-hidden="true">Jacob</span><span aria-hidden="true">Weissenbäck</span></h1>
-  <div class="h-me"><div class="h-jack"><img src="img/portrait.webp" alt="Jacob Weissenbäck"></div><h2 data-i18n="nav.me"></h2><p class="h-say"></p></div>
+  <h1 class="h-name" aria-label="Jacob Weissenbäck">${['Jacob', 'Weissenbäck'].map((w) => `<span aria-hidden="true">${[...w].map((c) => `<i>${c}</i>`).join('')}</span>`).join('')}</h1>
+  <div class="h-balls" aria-hidden="true"></div>
+  <div class="h-me"><div class="h-jack" role="img" aria-label="Jacob Weissenbäck">${`<span><img src="img/jacob-strips.webp" alt=""></span>`.repeat(7)}</div><h2 data-i18n="nav.me"></h2><p class="h-say"></p></div>
 </div></section>
 <section class="w" id="work" aria-labelledby="work-title">
   <div class="w-head"><h2 class="big rise" id="work-title" data-rise="work.title"></h2><p class="w-count" aria-hidden="true"><b>1</b>/${selected.length}</p></div>
@@ -142,7 +141,7 @@ const put = (el, transform, opacity = 1) => {
 const move = (x, y, s = 1) => `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0) scale(${s.toFixed(4)})`;
 const topOf = (el) => { let y = 0; for (let e = el; e; e = e.offsetParent) y += e.offsetTop; return y; };
 
-const hero = $('.h'), stage = $('.h-stage'), role = $('.h-role'), name = $('.h-name'), far = $('.h-far'), near = $('.h-near'), lights = $$('.h-lights'), me = $('.h-me h2'), jack = $('.h-jack'), portrait = $('.h-jack img');
+const hero = $('.h'), stage = $('.h-stage'), role = $('.h-role'), name = $('.h-name'), ballBox = $('.h-balls'), me = $('.h-me h2'), jack = $('.h-jack'), strips = $$('.h-jack span');
 const work = $('.w'), strip = $('.w-strip'), cards = $$('.w-strip li');
 const about = $('.a'), track = $('.a-track'), way = $('.a-way'), drumBox = $('.a-drum'), names = $$('.a-drum li'), print = $('.a-pic'), prints = $$('.a-pic img');
 let vh = 0, at = {};
@@ -164,31 +163,43 @@ function measure() {
   // (always the same speed, whatever the length of the words)
   track.style.animationDuration = `${($('p', track).offsetWidth / 62).toFixed(2)}s`;
   measureDrum();
-  // (so far up that the houses have left the place of the words)
-  at.up = Math.max(far.offsetTop - vh * 0.06, far.offsetTop + far.offsetWidth * 0.72 - $('.h-me').offsetTop);
+  balls.resize();
   at.rise = riseEls.map(topOf);
   step = Math.max(1, cards[1] ? cards[1].offsetLeft - cards[0].offsetLeft : 1);
   drawnAtX = -1;
 }
 
-// hero: the land comes up faster the nearer it is, the name goes down behind it
+// hero: the name and the rounds go up with the page, then the text comes
+const balls = makeBalls(stage, ballBox, { reduced, floor: () => innerHeight - 84, seen: () => scrollY < at.way * 0.5 && !layers.length });
 function drawHero(y) {
   if (y > at.way + 2 * vh) return;
-  const p = clamp(y / at.way), z = clamp(p / 0.56), k = reduced ? 0 : 1, up = at.up, on = smooth(0.56, 1, p) * vh * 0.42;
-  put(name, move(0, -z * up * 0.4 * k), 1 - smooth(0.5, 0.74, z));
-  put(role, move(0, -z * vh * 0.1 * k), 1 - smooth(0.1, 0.5, z));
-  put(far, move(0, -z * up - on, 1 + z * 0.16 * k));
-  // (the first lights are on, the others follow)
-  lights.forEach((el, i) => { const o = (i ? smooth(0.02 + i * 0.07, 0.1 + i * 0.07, p) : 1).toFixed(2); if (el._o !== o) { el._o = o; el.style.opacity = o; } });
-  put(near, move(0, -z * up * 1.2 - on, 1 + z * 0.16 * k));
+  const p = clamp(y / at.way), up = -clamp(p / 0.52) * vh;
+  put(name, move(0, up));
+  put(role, move(0, up));
+  put(ballBox, move(0, up));
   put(me, 'none', smooth(0.44, 0.52, p));
-  // (I come up from behind the edge the text begins at)
-  put(portrait, reduced ? 'none' : `translate3d(0,${((1 - smooth(0.42, 0.72, p)) * 102).toFixed(2)}%,0)`);
-  put(jack, 'none', smooth(0.4, 0.46, p));
+  // (the strips come from above and below, one after the other, and meet)
+  strips.forEach((el, i) => { const f = reduced ? 1 : smooth(0, 1, (p - 0.32 - i * 0.022) / 0.26); put(el, `translate3d(0,${((1 - f) * (i % 2 ? 125 : -125)).toFixed(2)}%,0)`, clamp((p - 0.31) / 0.06)); });
   const n = sayWords.length;
   sayWords.forEach((w, i) => {
     const f = smooth(0, 1, (p - 0.52 - (i / n) * 0.34) / 0.08), big = w.className ? 0.75 + 0.25 * f : 1;
     put(w, reduced ? 'none' : move(0, (1 - f) * 14, big), clamp((p - 0.46) / 0.06) * mixed(w.className ? 0 : 0.18, 1, f));
+  });
+}
+
+// touched, the strips of the picture swing, and letters hop, those beside them too
+const near = (list, x) => list.reduce((best, el, i) => { const r = el.getBoundingClientRect(), d = Math.abs(r.left + r.width / 2 - x); return d < best[1] ? [i, d] : best; }, [0, Infinity])[0];
+if (!reduced) {
+  jack.addEventListener('pointerdown', (e) => {
+    const k = near(strips, e.clientX);
+    strips.forEach((el, i) => { const d = Math.abs(i - k), h = 7 * Math.exp(-d * 0.32) * (i % 2 ? 1 : -1); $('img', el).animate([{ translate: '0 0' }, { translate: `0 ${h}%` }, { translate: `0 ${-h * 0.45}%` }, { translate: `0 ${h * 0.15}%` }, { translate: '0 0' }], { duration: 900, delay: d * 45, easing: 'ease-in-out' }); });
+  });
+  document.addEventListener('pointerdown', (e) => {
+    const line = e.target.closest('.h-name span, .c-title > span');
+    if (!line) return;
+    line.style.overflow = 'visible';
+    const letters = $$('i', line), k = near(letters, e.clientX);
+    letters.forEach((el, i) => { const d = Math.abs(i - k), h = 0.2 * Math.exp(-d * 0.8); if (h > 0.01) el.animate([{ translate: '0 0', scale: '1 1' }, { translate: '0 0', scale: `1 ${1 - h * 0.8}` }, { translate: `0 ${-h}em`, scale: `1 ${1 + h * 0.6}` }, { translate: '0 0', scale: `1 ${1 - h * 0.3}` }, { translate: '0 0', scale: '1 1' }], { duration: 620, delay: d * 38, easing: 'ease-in-out' }); });
   });
 }
 
@@ -267,12 +278,14 @@ new IntersectionObserver(([e], seen) => {
 drumBox.addEventListener('click', (e) => { const b = e.target.closest('[data-love]'); if (b) scrollTo({ top: at.about + drum.len * b.dataset.love / (names.length - 1), behavior: reduced ? 'instant' : 'smooth' }); });
 
 // scrolling: at most one look a frame -----------------------------------------
-let asked = false, part = '';
+let wasY = Math.max(0, scrollY), asked = false, part = '';
 const ways = $$('.d-main a', dock), pill = $('.d-pill', dock);
 function onFrame() {
   asked = false;
   const y = Math.max(0, scrollY);
   drawHero(y);
+  if (y < at.way * 0.5 && Math.abs(y - wasY) > 2) balls.stir(y - wasY);
+  wasY = y;
   drawRise(y);
   drawDrum(y);
   const mid = y + vh * 0.5, is = y > at.page - vh * 1.4 && mid > at.end ? 'contact' : mid > at.about ? 'about' : mid > at.work ? 'work' : y > at.way * 0.45 ? 'me' : 'top';
@@ -283,6 +296,7 @@ addEventListener('scroll', ask, { passive: true });
 function layout() { measure(); drawCards(); placeDock(); ask(); }
 let width = innerWidth;
 addEventListener('resize', () => {
+  balls.resize();
   // (the browser's bar coming and going changes only the height)
   if (innerWidth === width) return;
   width = innerWidth;
@@ -333,6 +347,7 @@ function hide(l) {
   l.el.classList.remove('is-open');
   setTimeout(() => { if (!layers.includes(l)) l.el.hidden = true; }, reduced ? 0 : 560);
   cover();
+  balls.wake();
   l.from?.focus?.({ preventScroll: true });
 }
 let after = null;   // what happens once the way back has been taken
@@ -511,6 +526,34 @@ const showTheme = () => {
   themeBtn.setAttribute('aria-checked', isDark());
   shadeBar();
 };
+// the other one comes out of the middle: a short beat, then it runs over the whole
+// screen, two rings ahead of it
+async function impulse(turn, to) {
+  const x = innerWidth / 2, y = innerHeight / 2, R = Math.hypot(x, y) + 20, easing = 'cubic-bezier(.6,0,.15,1)', time = 1050;
+  const wave = make('<div class="wave" aria-hidden="true"></div>'), size = Math.min(innerWidth, innerHeight), end = 2.5 * R / size;
+  const rings = [{ transform: 'scale(0)', opacity: 1 }, { transform: 'scale(.26)', opacity: 1, offset: 0.2 }, { transform: 'scale(.2)', opacity: 1, offset: 0.34 }, { transform: `scale(${end})`, opacity: 0.5 }];
+  const round = (r) => `circle(${r}px at ${x}px ${y}px)`, grow = [{ clipPath: round(0) }, { clipPath: round(44), offset: 0.2 }, { clipPath: round(28), offset: 0.34 }, { clipPath: round(R) }];
+  if (document.startViewTransition) {
+    const go = document.startViewTransition(() => { turn(); document.body.append(wave); });
+    try {
+      await go.ready;
+      root.animate(grow, { duration: time, easing, fill: 'both', pseudoElement: '::view-transition-new(root)' });
+      root.animate([{ transform: 'none' }, { transform: 'none', offset: 0.34 }, { transform: 'scale(1.09)' }], { duration: time, easing, fill: 'both', pseudoElement: '::view-transition-old(root)' });
+      root.animate(rings, { duration: time, easing, fill: 'both', pseudoElement: '::view-transition-new(wave)' });
+    } catch (e) { /* (left out by the browser: the change itself is done) */ }
+    await go.finished.catch(() => {});
+  } else {
+    // (a browser that cannot show both at once: a plain round, and the page under it)
+    const disc = make('<div class="wave-disc" aria-hidden="true"></div>');
+    disc.style.backgroundColor = to === 'dark' ? '#141414' : '#f2f2f2';
+    document.body.append(disc);
+    await disc.animate(grow, { duration: time * 0.8, easing, fill: 'both' }).finished;
+    turn();
+    await disc.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260, fill: 'both' }).finished;
+    disc.remove();
+  }
+  wave.remove();
+}
 let turning = false;
 // (the bulb is light, the moon is dark; anywhere else, it goes over to the other)
 themeBtn.addEventListener('click', async (e) => {
@@ -518,16 +561,8 @@ themeBtn.addEventListener('click', async (e) => {
   if (turning || to === now) return;
   turning = true;
   try { localStorage.setItem('jw-theme', to); } catch (e) { /* private mode */ }
-  // (the town of the other time of day first, so that nothing is seen to load)
-  const imgs = ['far', 'near'].map((k) => { const im = new Image(); im.src = `img/city-${k}-${to}.webp`; return im.decode().catch(() => {}); });
-  await Promise.race([Promise.all(imgs), new Promise((ok) => setTimeout(ok, 1500))]);
-  const turn = () => {
-    root.dataset.theme = to;
-    $('.h-far img').src = town('far');
-    $('.h-near img').src = town('near');
-    showTheme();
-  };
-  if (document.startViewTransition && !reduced) await document.startViewTransition(turn).finished.catch(() => {}); else turn();
+  const turn = () => { root.dataset.theme = to; showTheme(); };
+  if (reduced) turn(); else await impulse(turn, to);
   turning = false;
 });
 
@@ -552,7 +587,7 @@ layout();
 onFrame();
 new ResizeObserver(layout).observe(main);
 if (straight) openLayer(allLayer);
-const first = $$('.h-far img, .h-near img').map((im) => im.decode());
+const first = [strips[0].firstElementChild.decode()];
 Promise.race([Promise.allSettled([document.fonts.load('700 40px Archivo'), document.fonts.ready, ...first]), new Promise((r) => setTimeout(r, 5000))]).then(() => {
   layout();
   mark();
@@ -567,5 +602,6 @@ Promise.race([Promise.allSettled([document.fonts.load('700 40px Archivo'), docum
   root.classList.remove('is-loading');
   root.classList.add('is-in');
   dock.classList.remove('is-away');
+  balls.start();
   setTimeout(() => $('.loader')?.remove(), 900);
 });
