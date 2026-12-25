@@ -37,7 +37,7 @@ const STRINGS = {
     words: ['Everything has a surface.', 'I design it.'],
     wordsTall: ['Everything', 'has a surface.', 'I design it.'],
     // (the version for phones: js/phone.js)
-    'nav.projects': 'Projects', hello: ['One eye for interfaces.', 'One for the camera.'],
+    'nav.projects': 'Projects', 'nav.home': 'Start', hello: 'I design apps and websites, and I also make the photos and films that go with them.',
     'hello.title': 'Contact me',
     'hello.write': 'Write an email', 'hello.copy': 'Copy the address', 'hello.copied': 'Address copied',
   },
@@ -71,7 +71,7 @@ const STRINGS = {
     'foot.write': 'Schreib mir', imprint: 'Impressum', privacy: 'Datenschutz', 'foot.time': 'Salzburg',
     words: ['Alles hat eine Oberfläche.', 'Ich gestalte sie.'],
     wordsTall: ['Alles hat', 'eine Oberfläche.', 'Ich gestalte sie.'],
-    'nav.projects': 'Projekte', hello: ['Ein Auge für Interfaces.', 'Eins für die Kamera.'],
+    'nav.projects': 'Projekte', 'nav.home': 'Start', hello: 'Ich gestalte Apps und Websites und mache auch die Fotos und Filme dazu.',
     'hello.title': 'Schreib mir',
     'hello.write': 'E-Mail schreiben', 'hello.copy': 'Adresse kopieren', 'hello.copied': 'Adresse kopiert',
   },

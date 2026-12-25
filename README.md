@@ -22,13 +22,14 @@ The portfolio of Jacob Weissenbäck, UI/UX designer from Salzburg. It is one con
 
 ## On a phone
 
-A phone gets a version of its own, made from the same words and projects in `index.html`. It has no 3D and loads none of its libraries. It is a poster of type, pictures and depth:
+A phone gets a version of its own, made from the same words and projects in `index.html`. It has no 3D and loads none of its libraries. It is one morning, and its colours come from the picture it opens with:
 
-- **Hero:** the name, and between its two lines a portrait written in letters (`js/portrait.js`) that comes apart in depth.
-- **Selected Work:** swiped through, on black.
-- **What I do:** the lines come in from both sides.
-- **Contact:** light and plain, with the address to write to or to copy.
-- **All projects:** a page of its own (`/#projects`), one list with filters. The project being read shows its picture.
+- **Hero:** sky, name, mountains and rocks lie one behind the other. Scrolling, the name sets behind the mountains and the land fills the screen.
+- **Selected Work:** a pile of cards, swiped by hand. The ground takes the hue of each cover, always equally light.
+- **What I do:** a picture whose outline turns from one shape into the next with every skill.
+- **Contact:** the address to write to or to copy, the profiles, and the land again.
+- **All projects:** a page of its own (`/#projects`), two columns with filters.
+- **The dock:** the glass bar at the lower edge is the navigation. It opens into the menu (language, sound, profiles), and over a project it holds the way out.
 
 The script in the head of `index.html` decides which version a visitor gets (a touch screen whose shorter side is at most 600 px). Tablets get the large version.
 
@@ -41,7 +42,6 @@ legal.html        imprint and privacy notice
 style.css         all styles
 js/main.js        scroll, loader, sound gate, menu, project index, project rooms
 js/phone.js       the version for phones, with phone.css
-js/portrait.js    the portrait of that version, as letters
 js/paint.js       the paint thrown at the words in the footer
 js/kit.js         shared pieces: renderer, loaders, helpers, dust
 js/hero.js        the window at the top of the tower
@@ -103,7 +103,9 @@ The second paragraph …" data-text-de="Lumina ist …">
 |---|---|---|
 | Textures and 3D models (concrete, stone, rock, wood, boulders) | [Poly Haven](https://polyhaven.com/) | CC0 |
 | Example pictures of the template projects (`img/examples`): views cut from the panoramas Lilienstein, Venice Sunset, Spiaggia di Mondello, Kiara 1 Dawn, Shanghai Bund, Rooftop Night, Wide Street 01, Hansaplatz; the app mockups drawn for this site from them | [Poly Haven](https://polyhaven.com/hdris) | CC0 |
+| The layers of the phone version's hero (`img/dawn-*.webp`), cut from the panorama Kiara 1 Dawn | [Poly Haven](https://polyhaven.com/a/kiara_1_dawn) | CC0 |
 | IBM Plex Mono | IBM | SIL Open Font License 1.1 (`fonts/OFL.txt`) |
+| Archivo (phone version) | The Archivo Project Authors | SIL Open Font License 1.1 (`fonts/OFL-Archivo.txt`) |
 | three.js, Lenis | | MIT |
 | GSAP, ScrollTrigger | GreenSock / Webflow | [Standard "No Charge" license](https://gsap.com/standard-license) |
 
