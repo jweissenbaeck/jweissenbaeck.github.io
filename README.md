@@ -20,6 +20,12 @@ The portfolio of Jacob Weissenbäck, UI/UX designer from Salzburg. It is one con
 - Web Audio API: all sound is synthesised in the browser. There are no audio files.
 - `prefers-reduced-motion`, keyboard navigation and touch input are supported throughout.
 
+## On a phone
+
+A phone gets a version of its own, made from the same words and projects in `index.html`. It loads none of the 3D libraries: the places on the way down are pictures taken from the scenes of the large version (`img/phone`), the tower is a wall that is scrolled down, all projects are a plain list, and a project opens with pictures to swipe through. The script in the head of `index.html` decides which version a visitor gets (a touch screen whose shorter side is at most 600 px). Tablets get the large version.
+
+A change to the look of a 3D scene does not reach the phone version by itself; its pictures have to be made again.
+
 ## Structure
 
 ```
@@ -28,6 +34,8 @@ legal.html        imprint and privacy notice
 404.html          shown by GitHub Pages for any address that does not exist
 style.css         all styles
 js/main.js        scroll, loader, sound gate, menu, project index, project rooms
+js/phone.js       the version for phones, with phone.css and img/phone
+js/paint.js       the paint thrown at the words in the footer
 js/kit.js         shared pieces: renderer, loaders, helpers, dust
 js/hero.js        the window at the top of the tower
 js/sky.js         clouds and the words in them
@@ -55,9 +63,9 @@ To lint: `npm install`, then `npm run lint`.
 
 The CSS and the scripts in `js/` are loaded with a version, `?v=…`. Browsers keep those files for a while. Without a new version, a phone can mix the new page with old scripts.
 
-So with every change to `style.css` or `js/`, raise the version everywhere it appears:
+So with every change to `style.css`, `phone.css` or `js/`, raise the version everywhere it appears:
 
-- `index.html`: the stylesheet link, the import map and the `main.js` script
+- `index.html`: the stylesheet link, the import map, and the files named in the script in the head (`main.js`, `phone.js`, `phone.css`)
 - `legal.html` and `404.html`: the stylesheet link
 
 A search and replace of the old version does it.
@@ -88,6 +96,7 @@ The second paragraph …" data-text-de="Lumina ist …">
 |---|---|---|
 | Textures and 3D models (concrete, stone, rock, wood, boulders) | [Poly Haven](https://polyhaven.com/) | CC0 |
 | Example pictures of the template projects (`img/examples`): views cut from the panoramas Lilienstein, Venice Sunset, Spiaggia di Mondello, Kiara 1 Dawn, Shanghai Bund, Rooftop Night, Wide Street 01, Hansaplatz; the app mockups drawn for this site from them | [Poly Haven](https://polyhaven.com/hdris) | CC0 |
+| Pictures of the phone version (`img/phone`) | rendered from this site's own scenes, with the Poly Haven textures above | own work |
 | IBM Plex Mono | IBM | SIL Open Font License 1.1 (`fonts/OFL.txt`) |
 | three.js, Lenis | | MIT |
 | GSAP, ScrollTrigger | GreenSock / Webflow | [Standard "No Charge" license](https://gsap.com/standard-license) |

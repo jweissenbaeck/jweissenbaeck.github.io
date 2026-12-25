@@ -2,7 +2,7 @@
 // its wall along a spiral; scrolling turns the tower about its axis and lifts
 // it, so one window after the other comes round to the middle. Everything is
 // real geometry: the curve of the wall gives the perspective of every window.
-import { THREE, url, task, warmUp, clamp, smooth, rect, scalable, costOf } from './kit.js';
+import { THREE, url, task, warmUp, clamp, smooth, rect, scalable, costOf, cubeEnv, show, beat } from './kit.js';
 import { lancet } from './hero.js';
 import { RoomEnvironment } from '../lib/RoomEnvironment.js';
 import { mergeGeometries } from '../lib/BufferGeometryUtils.js';
@@ -164,12 +164,29 @@ export function createWorks(canvas, images, { onReady } = {}) {
     return t;
   };
   const maps = [tex('wall_diff', true), tex('wall_nor', false), tex('wall_arm', false)];
-  const concrete = (tone, repeat = [1, 1], offset = [0, 0]) => {
-    const [map, normalMap, arm] = maps.map((x) => { const c = x.clone(); c.repeat.set(...repeat); c.offset.set(...offset); return c; });
-    return new THREE.MeshStandardMaterial({
-      color: tone, map, normalMap, normalScale: new V2(1.3, 1.3),
-      aoMap: arm, roughnessMap: arm, roughness: 1, metalness: 0,
-    });
+  // one concrete for all of the tower. What sets one part apart from another,
+  // its tone and how the formwork lies on it, is written into its geometry, so
+  // the parts can be joined and drawn in one go, with one material
+  const concrete = new THREE.MeshStandardMaterial({
+    vertexColors: true, map: maps[0], normalMap: maps[1], normalScale: new V2(1.3, 1.3),
+    aoMap: maps[2], roughnessMap: maps[2], roughness: 1, metalness: 0,
+  });
+  concrete.onBeforeCompile = cubeEnv(renderer, scene.environment);
+  const cast = (geometry, tone, repeat = [1, 1], offset = [0, 0]) => {
+    const g = geometry.index ? geometry.toNonIndexed() : geometry.clone();
+    const uv = g.attributes.uv, c = new THREE.Color(tone), col = new Float32Array(uv.count * 3);
+    for (let i = 0; i < uv.count; i++) {
+      uv.setXY(i, uv.getX(i) * repeat[0] + offset[0], uv.getY(i) * repeat[1] + offset[1]);
+      col.set([c.r, c.g, c.b], i * 3);
+    }
+    g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    return g;
+  };
+  // (the parts joined, each already where it stands)
+  const build = (parts) => {
+    const m = new THREE.Mesh(mergeGeometries(parts), concrete);
+    m.castShadow = m.receiveShadow = true;
+    return m;
   };
 
   // the tower -----------------------------------------------------------------
@@ -180,29 +197,26 @@ export function createWorks(canvas, images, { onReady } = {}) {
   const tower = new THREE.Group();
   scene.add(tower);
 
-  const wall = new THREE.Mesh(wallGeometry(spots, top, bottom, 2.6), concrete(0xc2c0bb));
-  wall.castShadow = wall.receiveShadow = true;
-  tower.add(wall);
+  tower.add(build([cast(wallGeometry(spots, top, bottom, 2.6), 0xc2c0bb)]));
 
   // the crown: cornice on corbels, a parapet, battlements, the flat roof inside
-  const cap = concrete(0xd0cec9, [9, 0.18]);
-  const cornice = new THREE.Mesh(new THREE.CylinderGeometry(R + 0.08, R + 0.08, 0.15, 128), cap);
-  cornice.position.y = top + 0.075;
+  // (all of it one piece: its parts are gathered here)
+  const crown = [];
+  const lay = (g, y, ...look) => crown.push(cast(g, ...look).translate(0, y, 0));
+  lay(new THREE.CylinderGeometry(R + 0.08, R + 0.08, 0.15, 128), top + 0.075, 0xd0cec9, [9, 0.18]);
   // the parapet: a solid ring of wall as thick as the battlements on it, so they
   // stand on stone all the way through, seen from outside or from the roof
   const ringParts = [];
   for (let k = 0; k < 24; k++) ringParts.push(segment(R - 0.17, R + 0.03, (k / 24) * TAU, ((k + 1) / 24) * TAU + 0.002, 0.27, 0.004));
-  const parapet = new THREE.Mesh(mergeGeometries(ringParts), concrete(0xc2c0bb, [0.5, 0.5], [0.13, 0.41]));
-  parapet.position.y = top + 0.145;
+  lay(mergeGeometries(ringParts), top + 0.145, 0xc2c0bb, [0.5, 0.5], [0.13, 0.41]);
   // under the paving, the dark of its joints
   const roof = new THREE.Mesh(new THREE.CircleGeometry(R + 0.03, 96), new THREE.MeshStandardMaterial({ color: 0x3c3b38, roughness: 1 }));
   roof.rotation.x = -Math.PI / 2;
   roof.position.y = top + 0.2;
-  for (const m of [cornice, parapet]) { m.castShadow = m.receiveShadow = true; tower.add(m); }
   tower.add(roof);
   // battlements and corbels: segments of the ring, with chamfered edges and
   // the formwork at its true scale
-  const stone = concrete(0xcfcdc8, [0.5, 0.5], [0.21, 0.63]);
+  const stone = [0xcfcdc8, [0.5, 0.5], [0.21, 0.63]];
   function segment(r0, r1, a0, a1, h, bevel) {
     const sh = new THREE.Shape();
     const n = 10;
@@ -217,19 +231,14 @@ export function createWorks(canvas, images, { onReady } = {}) {
     return g;
   }
   const nM = 22, gapM = 0.42;      // merlons, and the share of each bay left open
-  const crown = new THREE.Group();
   for (let k = 0; k < nM; k++) {
     const a0 = (k / nM) * TAU, a1 = ((k + 1 - gapM) / nM) * TAU;
-    const m = new THREE.Mesh(segment(R - 0.17, R + 0.03, a0, a1, 0.27, 0.012), stone);
-    m.position.y = top + 0.41;
-    crown.add(m);
+    lay(segment(R - 0.17, R + 0.03, a0, a1, 0.27, 0.012), top + 0.41, ...stone);
   }
   const nC = 44;
   for (let k = 0; k < nC; k++) {
     const a0 = (k / nC) * TAU, a1 = ((k + 0.42) / nC) * TAU;
-    const m = new THREE.Mesh(segment(R - 0.02, R + 0.085, a0, a1, 0.12, 0.008), stone);
-    m.position.y = top - 0.12;
-    crown.add(m);
+    lay(segment(R - 0.02, R + 0.085, a0, a1, 0.12, 0.008), top - 0.12, ...stone);
   }
   // the roof, seen from above as we come down: slabs of stone laid in rings
   // round one round stone in the middle, each slab a little different in height
@@ -248,13 +257,10 @@ export function createWorks(canvas, images, { onReady } = {}) {
       slabs.push(g);
     }
   }
-  const pave = concrete(0xb3b1ac, [0.45, 0.45], [0.37, 0.11]);
-  const paving = new THREE.Mesh(mergeGeometries(slabs), pave);
-  const hub = new THREE.Mesh(new THREE.CylinderGeometry(HUB - 0.012, HUB - 0.012, 0.038, 40), pave);
-  hub.position.y = top + 0.2 + 0.019;
-  crown.add(paving, hub);
-  crown.traverse((m) => { if (m.isMesh) m.castShadow = m.receiveShadow = true; });
-  tower.add(crown);
+  const pave = [0xb3b1ac, [0.45, 0.45], [0.37, 0.11]];
+  lay(mergeGeometries(slabs), 0, ...pave);
+  lay(new THREE.CylinderGeometry(HUB - 0.012, HUB - 0.012, 0.038, 40), top + 0.2 + 0.019, ...pave);
+  tower.add(build(crown));
 
   // the windows, set into the wall along the spiral
   const geo = windowGeometry();
@@ -266,17 +272,10 @@ export function createWorks(canvas, images, { onReady } = {}) {
     const s = spots[i];
     g.position.set(Math.sin(s.a) * (R + 0.004), s.y, Math.cos(s.a) * (R + 0.004));
     g.rotation.y = s.a;
-    geo.orders.forEach((og, k) => {
-      const m = new THREE.Mesh(og, concrete(tones[k], [0.62, 0.62], [(i * 0.37 + k * 0.2) % 1, (i * 0.61) % 1]));
-      m.castShadow = m.receiveShadow = true;
-      g.add(m);
-    });
-    const ledge = concrete(0xd2d0cb, [0.62, 0.62], [(i * 0.53) % 1, 0.3]);
-    for (const lg of [geo.lintel, geo.sill]) {
-      const m = new THREE.Mesh(lg, ledge);
-      m.castShadow = m.receiveShadow = true;
-      g.add(m);
-    }
+    g.add(build([
+      ...geo.orders.map((og, k) => cast(og, tones[k], [0.62, 0.62], [(i * 0.37 + k * 0.2) % 1, (i * 0.61) % 1])),
+      ...[geo.lintel, geo.sill].map((lg) => cast(lg, 0xd2d0cb, [0.62, 0.62], [(i * 0.53) % 1, 0.3])),
+    ]));
     const picTex = new THREE.Texture();
     picTex.colorSpace = THREE.SRGBColorSpace;
     const softTex = new THREE.Texture();
@@ -291,6 +290,9 @@ export function createWorks(canvas, images, { onReady } = {}) {
       const sx = Math.min(1, geo.picAspect / ia), sy = Math.min(1, ia / geo.picAspect);
       picTex.repeat.set(sx, sy);
       picTex.offset.set((1 - sx) / 2, (1 - sy) / 2);
+      // (on the graphics card at once, not when the window first comes round)
+      renderer.initTexture(picTex);
+      renderer.initTexture(softTex);
       view.sx = sx; view.sy = sy;
     };
     const view = { tex: picTex, soft: softTex, sx: 0, sy: 0, k: 0, s: 0 };
@@ -303,8 +305,8 @@ export function createWorks(canvas, images, { onReady } = {}) {
     const glass = new THREE.Mesh(geo.pic, glassMat.clone());
     glass.material.emissive.setHex(0xfff2e2);
     glass.material.emissiveIntensity = 0;
-    glow.push({ mat: glass.material, k: 0 });
-    views.push(Object.assign(view, { pic: pic.material, glass: glass.material }));
+    glow.push({ k: 0 });
+    views.push(Object.assign(view, { pic: pic.material, glass: glass.material, panes: [pic, glass] }));
     glass.position.z = 0.012;
     g.add(glass);
     tower.add(g);
@@ -316,8 +318,11 @@ export function createWorks(canvas, images, { onReady } = {}) {
   sun.position.set(-7, 6, 6);
   sun.target.position.set(0, 0, 0);
   sun.castShadow = true;
-  sun.shadow.mapSize.set(2048, 2048);
-  Object.assign(sun.shadow.camera, { left: -4.5, right: 4.5, top: 4.5, bottom: -4.5, near: 1, far: 30 });
+  // (the map covers just the tower, as wide as it is and as high as is ever in
+  // view: it is drawn anew in every frame the tower turns)
+  const TEXEL = 9 / 2048, SW = 616, SH = 820;
+  sun.shadow.mapSize.set(2 * SW, 2 * SH);
+  Object.assign(sun.shadow.camera, { left: -SW * TEXEL, right: SW * TEXEL, top: SH * TEXEL, bottom: -SH * TEXEL, near: 1, far: 30 });
   sun.shadow.bias = -0.0005;
   sun.shadow.normalBias = 0.02;
   scene.add(sun, sun.target);
@@ -325,10 +330,11 @@ export function createWorks(canvas, images, { onReady } = {}) {
   scene.add(sky);
 
   // camera --------------------------------------------------------------------
-  let dist = 5;
+  let dist = 5, cw = 1, ch = 1;   // (cw, ch: the canvas on the page, css pixels)
   function resize() {
     const w = canvas.clientWidth, h = canvas.clientHeight;
     if (!w || !h) return;
+    cw = w; ch = h;
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     camera.fov = w < h ? 44 : 30;
@@ -350,10 +356,10 @@ export function createWorks(canvas, images, { onReady } = {}) {
   // front, in windows, and still be pointed at)
   const OPENING = [[-0.5, H / 2], [0.5, H / 2], [0.5, -H / 2], [-0.5, -H / 2]], REACH = 0.85;
   const QUAD = [[-0.6, H / 2 + 0.11], [0.6, H / 2 + 0.11], [0.6, -H / 2 - 0.1], [-0.6, -H / 2 - 0.1]], quadV = new THREE.Vector3();
-  let last = performance.now();
+  let last = beat.now;
   function place() {
     // a soft follow, the same at any frame rate: the tower has weight
-    const now = performance.now(), dt = Math.min(0.1, (now - last) / 1000);
+    const now = beat.now, dt = Math.min(0.1, (now - last) / 1000);
     last = now;
     const k = 1 - Math.exp(-dt * 4.2), km = 1 - Math.exp(-dt * 3);
     state.sp += (state.p - state.sp) * k;
@@ -403,6 +409,9 @@ export function createWorks(canvas, images, { onReady } = {}) {
     // the one flown into is always clear.)
     const kv = 1 - Math.exp(-dt * 3.2), ks = 1 - Math.exp(-dt * 4), move = STILL.matches ? 0 : 1;
     views.forEach((v, i) => {
+      // (round the back of the tower its pane is not drawn)
+      const seen = Math.cos((turnAt - i) * STEP_A) > -0.15;
+      for (const m of v.panes) m.visible = seen;
       const to = state.hover && i === state.target ? 1 : 0;
       v.k = Math.abs(to - v.k) < 0.0005 ? to : v.k + (to - v.k) * kv;
       const clear = Math.max(to, i === zoom.i && zoom.k > 0 ? 1 : 0, TOUCH.matches && i === front ? facing * arrived : 0);
@@ -421,10 +430,10 @@ export function createWorks(canvas, images, { onReady } = {}) {
     });
   }
 
-  let running = false, raf = 0;
+  const turn = show('works', 1, frame);
   // (drawn a step smaller when the machine cannot keep up: kit.js)
   const scale = scalable(renderer, renderer.getPixelRatio(), resize);
-  scale.running = () => running;
+  scale.running = () => turn.on;
   // warm up while the page is still loading: the tower once at the first window,
   // once halfway round and once at the last, each a picture of its own, so every
   // texture, every material and the shadows are ready before it is ever seen
@@ -450,11 +459,10 @@ export function createWorks(canvas, images, { onReady } = {}) {
   // (css pixels from the top of the canvas)
   let seen = Infinity;
   function frame() {
-    raf = requestAnimationFrame(frame);
-    const h = canvas.clientHeight;
+    const h = ch;
     if (seen < h) {
       if (seen <= 0) return;
-      renderer.setScissor(0, h - seen, canvas.clientWidth, seen);
+      renderer.setScissor(0, h - seen, cw, seen);
       renderer.setScissorTest(true);
     } else renderer.setScissorTest(false);
     place();
@@ -474,16 +482,15 @@ export function createWorks(canvas, images, { onReady } = {}) {
       Object.assign(state, was);
     },
     start() {
-      if (running) return;
-      running = true;
+      if (turn.on) return;
       // (seen again, it stands where the scroll has it at once: the soft follow
       // is for the scroll, and would otherwise make up all the way it missed
       // while unseen, as after a reload further down, turning through every window)
       state.sp = state.p; state.sd = state.d; state.sa = state.a;
-      last = performance.now();
-      raf = requestAnimationFrame(frame);
+      last = beat.now;
+      turn.start();
     },
-    stop() { running = false; cancelAnimationFrame(raf); },
+    stop() { turn.stop(); },
     setProgress(p) { state.p = p; },
     setDescent(d) { state.d = d; },
     setSeen(px) { seen = px; },
@@ -495,6 +502,24 @@ export function createWorks(canvas, images, { onReady } = {}) {
     setZoom(i, k) { zoom.i = i; zoom.k = k; },
     // which window is in front
     get active() { return clamp(Math.round(tower.rotation.y / -STEP_A), 0, N - 1); },
+    // what of the screen the tower's wall is sure to cover: [left, right, top]
+    // (0..1 across it, y up), or null while it cannot be said simply
+    cover() {
+      if (!turn.on || zoom.k > 0 || state.sa < 0.3) return null;
+      const D = Math.hypot(camera.position.x, camera.position.z), at = Math.atan2(camera.position.x, camera.position.z), edge = Math.acos(R / D);
+      const y1 = tower.position.y + top, y0 = Math.min(camera.position.y - 4, y1 - 1);
+      let l = -1, r = 1, t = 1;
+      for (const y of [y0, y1]) {
+        for (const s of [-1, 0, 1]) {
+          quadV.set(Math.sin(at + s * edge) * R, y, Math.cos(at + s * edge) * R).project(camera);
+          if (s < 0) l = Math.max(l, quadV.x); else if (s > 0) r = Math.min(r, quadV.x);
+          if (y === y1) t = Math.min(t, quadV.y);
+        }
+      }
+      // (a little within, for the smoothed edge)
+      l = (l + 1) / 2 + 0.006; r = (r + 1) / 2 - 0.006; t = (t + 1) / 2 - 0.015;
+      return r > l && t > 0 ? [l, r, t] : null;
+    },
     // the window under the hand (css pixels), or -1: not only the one in front,
     // but the ones beside it too, until they have turned well away
     aim(x, y) {
@@ -517,7 +542,7 @@ export function createWorks(canvas, images, { onReady } = {}) {
     quadOf(i, corners = QUAD) {
       const g = windows[i];
       g.updateWorldMatrix(true, false);
-      const w = canvas.clientWidth, h = canvas.clientHeight;
+      const w = cw, h = ch;
       return corners.map(([x, y]) => {
         quadV.set(x, y, 0.02).applyMatrix4(g.matrixWorld).project(camera);
         return [(quadV.x + 1) / 2 * w, (1 - quadV.y) / 2 * h];

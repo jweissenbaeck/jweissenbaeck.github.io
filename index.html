@@ -56,18 +56,24 @@
 <link rel="preload" href="fonts/plex-mono-500.woff2" as="font" type="font/woff2" crossorigin>
 <!-- (?v=: the version of the code, raised with every change to it, so a
      browser that kept the last one fetches all of the new one, never half) -->
-<script type="importmap">{ "imports": { "three": "./lib/three.module.min.js", "./js/cave.js": "./js/cave.js?v=2026121601", "./js/gallery.js": "./js/gallery.js?v=2026121601", "./js/hero.js": "./js/hero.js?v=2026121601", "./js/i18n.js": "./js/i18n.js?v=2026121601", "./js/kit.js": "./js/kit.js?v=2026121601", "./js/sky.js": "./js/sky.js?v=2026121601", "./js/sound.js": "./js/sound.js?v=2026121601", "./js/works.js": "./js/works.js?v=2026121601" } }</script>
-<link rel="modulepreload" href="lib/three.module.min.js">
-<link rel="stylesheet" href="style.css?v=2026121601">
+<script type="importmap">{ "imports": { "three": "./lib/three.module.min.js", "./js/cave.js": "./js/cave.js?v=2026122501", "./js/gallery.js": "./js/gallery.js?v=2026122501", "./js/hero.js": "./js/hero.js?v=2026122501", "./js/i18n.js": "./js/i18n.js?v=2026122501", "./js/kit.js": "./js/kit.js?v=2026122501", "./js/paint.js": "./js/paint.js?v=2026122501", "./js/sky.js": "./js/sky.js?v=2026122501", "./js/sound.js": "./js/sound.js?v=2026122501", "./js/works.js": "./js/works.js?v=2026122501" } }</script>
+<link rel="stylesheet" href="style.css?v=2026122501">
 <script>
 document.documentElement.classList.add('js', 'is-loading');
 // (the page will be German: its words wait for i18n.js, instead of showing in English first)
 try { if (localStorage.getItem('jw-lang') === 'de') document.documentElement.classList.add('i18n-wait'); } catch (e) {}
+// Two versions of the page from the same words and projects: the one with its
+// live 3D scenes, and one made for phones (js/phone.js, phone.css), which needs
+// none of their libraries. Each loads only what is its own.
+(function (phone) {
+  if (phone) {
+    document.documentElement.classList.add('phone');
+    document.write('<link rel="stylesheet" href="phone.css?v=2026122501"><script type="module" src="js/phone.js?v=2026122501"><\/script>');
+  } else {
+    document.write('<link rel="modulepreload" href="lib/three.module.min.js"><script src="lib/gsap.min.js" defer><\/script><script src="lib/ScrollTrigger.min.js" defer><\/script><script src="lib/lenis.min.js" defer><\/script><script type="module" src="js/main.js?v=2026122501"><\/script>');
+  }
+})(matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) <= 600);
 </script>
-<script src="lib/gsap.min.js" defer></script>
-<script src="lib/ScrollTrigger.min.js" defer></script>
-<script src="lib/lenis.min.js" defer></script>
-<script type="module" src="js/main.js?v=2026121601"></script>
 </head>
 <body>
 
@@ -173,59 +179,59 @@ try { if (localStorage.getItem('jw-lang') === 'de') document.documentElement.cla
         <li><a class="win" href="#" data-selected data-pictures="img/examples/project-01-1.jpg img/examples/project-01-2.jpg img/examples/project-01-3.jpg"
           data-text="Template text for this project. One or two sentences on what it is, who it was for and what you did.&#10;&#10;A second paragraph on how it came about: the starting point, the decisions along the way and the result. Replace this text in index.html (data-text), the German one in data-text-de."
           data-text-de="Vorlagetext für dieses Projekt. Ein, zwei Sätze dazu, was es ist, für wen es war und was du gemacht hast.&#10;&#10;Ein zweiter Absatz dazu, wie es entstanden ist: der Ausgangspunkt, die Entscheidungen auf dem Weg und das Ergebnis. Ersetze diesen Text in index.html (data-text-de), den englischen in data-text.">
-          <img src="img/examples/project-01.jpg" alt="Project 01, project cover" decoding="async"><h3>Project 01</h3><p><span>UI / UX Design</span><span>2026</span></p></a></li>
+          <img src="img/examples/project-01.jpg" alt="Project 01, project cover" loading="lazy" decoding="async"><h3>Project 01</h3><p><span>UI / UX Design</span><span>2026</span></p></a></li>
         <li><a class="win" href="#" data-selected data-pictures="img/examples/project-02-1.jpg img/examples/project-02-2.jpg img/examples/project-02-3.jpg"
           data-text="Template text for this project. One or two sentences on what it is, who it was for and what you did.&#10;&#10;A second paragraph on how it came about: the starting point, the decisions along the way and the result. Replace this text in index.html (data-text), the German one in data-text-de."
           data-text-de="Vorlagetext für dieses Projekt. Ein, zwei Sätze dazu, was es ist, für wen es war und was du gemacht hast.&#10;&#10;Ein zweiter Absatz dazu, wie es entstanden ist: der Ausgangspunkt, die Entscheidungen auf dem Weg und das Ergebnis. Ersetze diesen Text in index.html (data-text-de), den englischen in data-text.">
-          <img src="img/examples/project-02.jpg" alt="Project 02, project cover" decoding="async"><h3>Project 02</h3><p><span>Video Editing</span><span>2026</span></p></a></li>
+          <img src="img/examples/project-02.jpg" alt="Project 02, project cover" loading="lazy" decoding="async"><h3>Project 02</h3><p><span>Video Editing</span><span>2026</span></p></a></li>
         <li><a class="win" href="#" data-selected data-pictures="img/examples/project-03-1.jpg img/examples/project-03-2.jpg img/examples/project-03-3.jpg"
           data-text="Template text for this project. One or two sentences on what it is, who it was for and what you did.&#10;&#10;A second paragraph on how it came about: the starting point, the decisions along the way and the result. Replace this text in index.html (data-text), the German one in data-text-de."
           data-text-de="Vorlagetext für dieses Projekt. Ein, zwei Sätze dazu, was es ist, für wen es war und was du gemacht hast.&#10;&#10;Ein zweiter Absatz dazu, wie es entstanden ist: der Ausgangspunkt, die Entscheidungen auf dem Weg und das Ergebnis. Ersetze diesen Text in index.html (data-text-de), den englischen in data-text.">
-          <img src="img/examples/project-03.jpg" alt="Project 03, project cover" decoding="async"><h3>Project 03</h3><p><span>Photography</span><span>2026</span></p></a></li>
+          <img src="img/examples/project-03.jpg" alt="Project 03, project cover" loading="lazy" decoding="async"><h3>Project 03</h3><p><span>Photography</span><span>2026</span></p></a></li>
         <li><a class="win" href="#" data-selected data-pictures="img/examples/project-04-1.jpg img/examples/project-04-2.jpg img/examples/project-04-3.jpg"
           data-text="Template text for this project. One or two sentences on what it is, who it was for and what you did.&#10;&#10;A second paragraph on how it came about: the starting point, the decisions along the way and the result. Replace this text in index.html (data-text), the German one in data-text-de."
           data-text-de="Vorlagetext für dieses Projekt. Ein, zwei Sätze dazu, was es ist, für wen es war und was du gemacht hast.&#10;&#10;Ein zweiter Absatz dazu, wie es entstanden ist: der Ausgangspunkt, die Entscheidungen auf dem Weg und das Ergebnis. Ersetze diesen Text in index.html (data-text-de), den englischen in data-text.">
-          <img src="img/examples/project-04.jpg" alt="Project 04, project cover" decoding="async"><h3>Project 04</h3><p><span>UI / UX Design</span><span>2025</span></p></a></li>
+          <img src="img/examples/project-04.jpg" alt="Project 04, project cover" loading="lazy" decoding="async"><h3>Project 04</h3><p><span>UI / UX Design</span><span>2025</span></p></a></li>
         <li><a class="win" href="#" data-selected data-pictures="img/examples/project-05-1.jpg img/examples/project-05-2.jpg img/examples/project-05-3.jpg"
           data-text="Template text for this project. One or two sentences on what it is, who it was for and what you did.&#10;&#10;A second paragraph on how it came about: the starting point, the decisions along the way and the result. Replace this text in index.html (data-text), the German one in data-text-de."
           data-text-de="Vorlagetext für dieses Projekt. Ein, zwei Sätze dazu, was es ist, für wen es war und was du gemacht hast.&#10;&#10;Ein zweiter Absatz dazu, wie es entstanden ist: der Ausgangspunkt, die Entscheidungen auf dem Weg und das Ergebnis. Ersetze diesen Text in index.html (data-text-de), den englischen in data-text.">
-          <img src="img/examples/project-05.jpg" alt="Project 05, project cover" decoding="async"><h3>Project 05</h3><p><span>Video Editing</span><span>2025</span></p></a></li>
+          <img src="img/examples/project-05.jpg" alt="Project 05, project cover" loading="lazy" decoding="async"><h3>Project 05</h3><p><span>Video Editing</span><span>2025</span></p></a></li>
         <li><a class="win" href="#" data-selected data-pictures="img/examples/project-06-1.jpg img/examples/project-06-2.jpg img/examples/project-06-3.jpg"
           data-text="Template text for this project. One or two sentences on what it is, who it was for and what you did.&#10;&#10;A second paragraph on how it came about: the starting point, the decisions along the way and the result. Replace this text in index.html (data-text), the German one in data-text-de."
           data-text-de="Vorlagetext für dieses Projekt. Ein, zwei Sätze dazu, was es ist, für wen es war und was du gemacht hast.&#10;&#10;Ein zweiter Absatz dazu, wie es entstanden ist: der Ausgangspunkt, die Entscheidungen auf dem Weg und das Ergebnis. Ersetze diesen Text in index.html (data-text-de), den englischen in data-text.">
-          <img src="img/examples/project-06.jpg" alt="Project 06, project cover" decoding="async"><h3>Project 06</h3><p><span>Photography</span><span>2025</span></p></a></li>
+          <img src="img/examples/project-06.jpg" alt="Project 06, project cover" loading="lazy" decoding="async"><h3>Project 06</h3><p><span>Photography</span><span>2025</span></p></a></li>
         <li><a class="win" href="#" data-selected data-pictures="img/examples/project-07-1.jpg img/examples/project-07-2.jpg img/examples/project-07-3.jpg"
           data-text="Template text for this project. One or two sentences on what it is, who it was for and what you did.&#10;&#10;A second paragraph on how it came about: the starting point, the decisions along the way and the result. Replace this text in index.html (data-text), the German one in data-text-de."
           data-text-de="Vorlagetext für dieses Projekt. Ein, zwei Sätze dazu, was es ist, für wen es war und was du gemacht hast.&#10;&#10;Ein zweiter Absatz dazu, wie es entstanden ist: der Ausgangspunkt, die Entscheidungen auf dem Weg und das Ergebnis. Ersetze diesen Text in index.html (data-text-de), den englischen in data-text.">
-          <img src="img/examples/project-07.jpg" alt="Project 07, project cover" decoding="async"><h3>Project 07</h3><p><span>UI / UX Design</span><span>2025</span></p></a></li>
+          <img src="img/examples/project-07.jpg" alt="Project 07, project cover" loading="lazy" decoding="async"><h3>Project 07</h3><p><span>UI / UX Design</span><span>2025</span></p></a></li>
         <li><a class="win" href="#" data-selected data-pictures="img/examples/project-08-1.jpg img/examples/project-08-2.jpg img/examples/project-08-3.jpg"
           data-text="Template text for this project. One or two sentences on what it is, who it was for and what you did.&#10;&#10;A second paragraph on how it came about: the starting point, the decisions along the way and the result. Replace this text in index.html (data-text), the German one in data-text-de."
           data-text-de="Vorlagetext für dieses Projekt. Ein, zwei Sätze dazu, was es ist, für wen es war und was du gemacht hast.&#10;&#10;Ein zweiter Absatz dazu, wie es entstanden ist: der Ausgangspunkt, die Entscheidungen auf dem Weg und das Ergebnis. Ersetze diesen Text in index.html (data-text-de), den englischen in data-text.">
-          <img src="img/examples/project-08.jpg" alt="Project 08, project cover" decoding="async"><h3>Project 08</h3><p><span>Video Editing</span><span>2024</span></p></a></li>
+          <img src="img/examples/project-08.jpg" alt="Project 08, project cover" loading="lazy" decoding="async"><h3>Project 08</h3><p><span>Video Editing</span><span>2024</span></p></a></li>
         <li><a class="win" href="#" data-selected data-pictures="img/examples/project-09-1.jpg img/examples/project-09-2.jpg img/examples/project-09-3.jpg"
           data-text="Template text for this project. One or two sentences on what it is, who it was for and what you did.&#10;&#10;A second paragraph on how it came about: the starting point, the decisions along the way and the result. Replace this text in index.html (data-text), the German one in data-text-de."
           data-text-de="Vorlagetext für dieses Projekt. Ein, zwei Sätze dazu, was es ist, für wen es war und was du gemacht hast.&#10;&#10;Ein zweiter Absatz dazu, wie es entstanden ist: der Ausgangspunkt, die Entscheidungen auf dem Weg und das Ergebnis. Ersetze diesen Text in index.html (data-text-de), den englischen in data-text.">
-          <img src="img/examples/project-09.jpg" alt="Project 09, project cover" decoding="async"><h3>Project 09</h3><p><span>Photography</span><span>2024</span></p></a></li>
+          <img src="img/examples/project-09.jpg" alt="Project 09, project cover" loading="lazy" decoding="async"><h3>Project 09</h3><p><span>Photography</span><span>2024</span></p></a></li>
         <li><a class="win" href="#" data-selected data-pictures="img/examples/project-10-1.jpg img/examples/project-10-2.jpg img/examples/project-10-3.jpg"
           data-text="Template text for this project. One or two sentences on what it is, who it was for and what you did.&#10;&#10;A second paragraph on how it came about: the starting point, the decisions along the way and the result. Replace this text in index.html (data-text), the German one in data-text-de."
           data-text-de="Vorlagetext für dieses Projekt. Ein, zwei Sätze dazu, was es ist, für wen es war und was du gemacht hast.&#10;&#10;Ein zweiter Absatz dazu, wie es entstanden ist: der Ausgangspunkt, die Entscheidungen auf dem Weg und das Ergebnis. Ersetze diesen Text in index.html (data-text-de), den englischen in data-text.">
-          <img src="img/examples/project-10.jpg" alt="Project 10, project cover" decoding="async"><h3>Project 10</h3><p><span>UI / UX Design</span><span>2024</span></p></a></li>
+          <img src="img/examples/project-10.jpg" alt="Project 10, project cover" loading="lazy" decoding="async"><h3>Project 10</h3><p><span>UI / UX Design</span><span>2024</span></p></a></li>
         <li><a class="win" href="#" data-selected data-pictures="img/examples/project-11-1.jpg img/examples/project-11-2.jpg img/examples/project-11-3.jpg"
           data-text="Template text for this project. One or two sentences on what it is, who it was for and what you did.&#10;&#10;A second paragraph on how it came about: the starting point, the decisions along the way and the result. Replace this text in index.html (data-text), the German one in data-text-de."
           data-text-de="Vorlagetext für dieses Projekt. Ein, zwei Sätze dazu, was es ist, für wen es war und was du gemacht hast.&#10;&#10;Ein zweiter Absatz dazu, wie es entstanden ist: der Ausgangspunkt, die Entscheidungen auf dem Weg und das Ergebnis. Ersetze diesen Text in index.html (data-text-de), den englischen in data-text.">
-          <img src="img/examples/project-11.jpg" alt="Project 11, project cover" decoding="async"><h3>Project 11</h3><p><span>Video Editing</span><span>2024</span></p></a></li>
+          <img src="img/examples/project-11.jpg" alt="Project 11, project cover" loading="lazy" decoding="async"><h3>Project 11</h3><p><span>Video Editing</span><span>2024</span></p></a></li>
         <li><a class="win" href="#" data-selected data-pictures="img/examples/project-12-1.jpg img/examples/project-12-2.jpg img/examples/project-12-3.jpg"
           data-text="Template text for this project. One or two sentences on what it is, who it was for and what you did.&#10;&#10;A second paragraph on how it came about: the starting point, the decisions along the way and the result. Replace this text in index.html (data-text), the German one in data-text-de."
           data-text-de="Vorlagetext für dieses Projekt. Ein, zwei Sätze dazu, was es ist, für wen es war und was du gemacht hast.&#10;&#10;Ein zweiter Absatz dazu, wie es entstanden ist: der Ausgangspunkt, die Entscheidungen auf dem Weg und das Ergebnis. Ersetze diesen Text in index.html (data-text-de), den englischen in data-text.">
-          <img src="img/examples/project-12.jpg" alt="Project 12, project cover" decoding="async"><h3>Project 12</h3><p><span>Photography</span><span>2023</span></p></a></li>
-        <li><a class="win" href="#"><img src="img/placeholder.png" alt="Vigil, project cover" decoding="async"><h3>Vigil</h3><p><span>Photography</span><span>2022</span></p></a></li>
-        <li><a class="win" href="#"><img src="img/placeholder.png" alt="Basalt, project cover" decoding="async"><h3>Basalt</h3><p><span>UI / UX Design</span><span>2021</span></p></a></li>
-        <li><a class="win" href="#"><img src="img/placeholder.png" alt="Cinder, project cover" decoding="async"><h3>Cinder</h3><p><span>Video Editing</span><span>2021</span></p></a></li>
-        <li><a class="win" href="#"><img src="img/placeholder.png" alt="Lantern, project cover" decoding="async"><h3>Lantern</h3><p><span>Photography</span><span>2021</span></p></a></li>
-        <li><a class="win" href="#"><img src="img/placeholder.png" alt="Quarry, project cover" decoding="async"><h3>Quarry</h3><p><span>UI / UX Design</span><span>2020</span></p></a></li>
-        <li><a class="win" href="#"><img src="img/placeholder.png" alt="Night Office, project cover" decoding="async"><h3>Night Office</h3><p><span>Video Editing</span><span>2020</span></p></a></li>
-        <li><a class="win" href="#"><img src="img/placeholder.png" alt="Ember, project cover" decoding="async"><h3>Ember</h3><p><span>Photography</span><span>2020</span></p></a></li>
-        <li><a class="win" href="#"><img src="img/placeholder.png" alt="Cloister, project cover" decoding="async"><h3>Cloister</h3><p><span>UI / UX Design</span><span>2019</span></p></a></li>
+          <img src="img/examples/project-12.jpg" alt="Project 12, project cover" loading="lazy" decoding="async"><h3>Project 12</h3><p><span>Photography</span><span>2023</span></p></a></li>
+        <li><a class="win" href="#"><img src="img/placeholder.png" alt="Vigil, project cover" loading="lazy" decoding="async"><h3>Vigil</h3><p><span>Photography</span><span>2022</span></p></a></li>
+        <li><a class="win" href="#"><img src="img/placeholder.png" alt="Basalt, project cover" loading="lazy" decoding="async"><h3>Basalt</h3><p><span>UI / UX Design</span><span>2021</span></p></a></li>
+        <li><a class="win" href="#"><img src="img/placeholder.png" alt="Cinder, project cover" loading="lazy" decoding="async"><h3>Cinder</h3><p><span>Video Editing</span><span>2021</span></p></a></li>
+        <li><a class="win" href="#"><img src="img/placeholder.png" alt="Lantern, project cover" loading="lazy" decoding="async"><h3>Lantern</h3><p><span>Photography</span><span>2021</span></p></a></li>
+        <li><a class="win" href="#"><img src="img/placeholder.png" alt="Quarry, project cover" loading="lazy" decoding="async"><h3>Quarry</h3><p><span>UI / UX Design</span><span>2020</span></p></a></li>
+        <li><a class="win" href="#"><img src="img/placeholder.png" alt="Night Office, project cover" loading="lazy" decoding="async"><h3>Night Office</h3><p><span>Video Editing</span><span>2020</span></p></a></li>
+        <li><a class="win" href="#"><img src="img/placeholder.png" alt="Ember, project cover" loading="lazy" decoding="async"><h3>Ember</h3><p><span>Photography</span><span>2020</span></p></a></li>
+        <li><a class="win" href="#"><img src="img/placeholder.png" alt="Cloister, project cover" loading="lazy" decoding="async"><h3>Cloister</h3><p><span>UI / UX Design</span><span>2019</span></p></a></li>
       </ol>
     </div>
   </section>

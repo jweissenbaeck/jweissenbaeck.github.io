@@ -13,25 +13,45 @@ function triplanar(mat, scale) {
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>
         varying vec3 vWP; varying vec3 vWN; uniform float uTri;
-        vec3 triW() { vec3 w = pow(abs(normalize(vWN)), vec3(4.0)); return w / (w.x + w.y + w.z); }
+        // (a side that counts for next to nothing here is not looked up at all:
+        // most of the rock faces mainly one way, and needs one side of three)
+        vec3 triAt, triBy, triDx, triDy;
+        void triSet() {
+          vec3 w = pow(abs(normalize(vWN)), vec3(4.0));
+          triBy = w / (w.x + w.y + w.z);
+          triBy *= step(vec3(0.008), triBy);
+          triBy /= triBy.x + triBy.y + triBy.z;
+          triAt = vWP * uTri; triDx = dFdx(triAt); triDy = dFdy(triAt);
+        }
+        vec4 triX(sampler2D t) { return textureGrad(t, triAt.zy, triDx.zy, triDy.zy); }
+        vec4 triY(sampler2D t) { return textureGrad(t, triAt.xz, triDx.xz, triDy.xz); }
+        vec4 triZ(sampler2D t) { return textureGrad(t, triAt.xy, triDx.xy, triDy.xy); }
         vec4 tri(sampler2D t) {
-          vec3 w = triW(); vec3 p = vWP * uTri;
-          return texture2D(t, p.zy) * w.x + texture2D(t, p.xz) * w.y + texture2D(t, p.xy) * w.z;
+          vec4 c = vec4(0.0);
+          if (triBy.x > 0.0) c += triX(t) * triBy.x;
+          if (triBy.y > 0.0) c += triY(t) * triBy.y;
+          if (triBy.z > 0.0) c += triZ(t) * triBy.z;
+          return c;
         }`)
-      .replace('#include <map_fragment>', 'diffuseColor *= tri(map);')
+      .replace('#include <map_fragment>', 'triSet();\ndiffuseColor *= tri(map);')
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = roughness * tri(roughnessMap).g;')
       .replace('#include <aomap_fragment>', '')
       .replace('#include <normal_fragment_maps>', `{
-          vec3 n = normalize(vWN); vec3 w = triW(); vec3 p = vWP * uTri;
-          vec3 tx = texture2D(normalMap, p.zy).xyz * 2.0 - 1.0;
-          vec3 ty = texture2D(normalMap, p.xz).xyz * 2.0 - 1.0;
-          vec3 tz = texture2D(normalMap, p.xy).xyz * 2.0 - 1.0;
-          tx.xy *= normalScale; ty.xy *= normalScale; tz.xy *= normalScale;
           // whiteout blend, one tangent frame per projection
-          vec3 nx = normalize(vec3(tx.xy + n.zy, abs(tx.z) * n.x)).zyx;
-          vec3 ny = normalize(vec3(ty.xy + n.xz, abs(ty.z) * n.y)).xzy;
-          vec3 nz = normalize(vec3(tz.xy + n.xy, abs(tz.z) * n.z));
-          vec3 wn = normalize(nx * w.x + ny * w.y + nz * w.z);
+          vec3 n = normalize(vWN), wn = vec3(0.0);
+          if (triBy.x > 0.0) {
+            vec3 tx = triX(normalMap).xyz * 2.0 - 1.0; tx.xy *= normalScale;
+            wn += normalize(vec3(tx.xy + n.zy, abs(tx.z) * n.x)).zyx * triBy.x;
+          }
+          if (triBy.y > 0.0) {
+            vec3 ty = triY(normalMap).xyz * 2.0 - 1.0; ty.xy *= normalScale;
+            wn += normalize(vec3(ty.xy + n.xz, abs(ty.z) * n.y)).xzy * triBy.y;
+          }
+          if (triBy.z > 0.0) {
+            vec3 tz = triZ(normalMap).xyz * 2.0 - 1.0; tz.xy *= normalScale;
+            wn += normalize(vec3(tz.xy + n.xy, abs(tz.z) * n.z)) * triBy.z;
+          }
+          wn = normalize(wn);
           normal = normalize((viewMatrix * vec4(wn, 0.0)).xyz);
           // the shell is seen from inside
           normal *= faceDirection;
@@ -69,6 +89,8 @@ export function createCave(canvas, { onReady } = {}) {
   triplanar(rock, 0.32);
   const shell = new THREE.Mesh(geo, rock);
   shell.receiveShadow = shell.castShadow = true;
+  // (the wall last, the floor before it: what the stones hide is not worked out)
+  shell.renderOrder = 0.5;
   scene.add(shell);
 
   const floorMat = pbr(renderer, 'cavefloor', 3, track, { color: 0x77756f });
@@ -76,6 +98,7 @@ export function createCave(canvas, { onReady } = {}) {
   floor.rotation.x = -Math.PI / 2;
   floor.position.y = FLOOR + 0.02;
   floor.receiveShadow = true;
+  floor.renderOrder = 0.4;
   scene.add(floor);
 
   // boulders and heaps of rocks along the walls
@@ -453,6 +476,7 @@ export function createCave(canvas, { onReady } = {}) {
     });
   }
   const L = loop(renderer, scene, camera, canvas, {
+    name: 'cave',
     onResize(w, h) {
       camera.fov = w < h ? 66 : 48;
       dust.material.uniforms.uScale.value = h * renderer.getPixelRatio() / 900;

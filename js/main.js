@@ -1,10 +1,11 @@
 import { createHero } from './hero.js';
-import { loading, task, clamp, smooth as smoothstep, watchFrames } from './kit.js';
+import { loading, task, clamp, smooth as smoothstep, watchFrames, beat, ease } from './kit.js';
 import { createSky } from './sky.js';
 import { createWorks } from './works.js';
 import { createCave } from './cave.js';
 import { createGallery } from './gallery.js';
 import * as sound from './sound.js';
+import { createPaint } from './paint.js';
 import { t, cat, apply as applyLang, setLang, onLang, getLang } from './i18n.js';
 
 // the page in the language chosen before (or the browser's), before anything else
@@ -12,6 +13,9 @@ applyLang();
 
 const { gsap, ScrollTrigger, Lenis } = window;
 gsap.registerPlugin(ScrollTrigger);
+// (from here on it takes its frames from the one beat of the page: kit.js)
+gsap.ticker.sleep();
+gsap.ticker.wake();
 // on a phone the browser's bar comes and goes as you scroll, changing the
 // height; the page is not laid out anew for that, or it would jump
 ScrollTrigger.config({ ignoreMobileResize: true });
@@ -34,11 +38,12 @@ addEventListener('pointermove', (e) => {
   pointer.x = e.clientX; pointer.y = e.clientY;
   if (e.pointerType === 'mouse') pointer.moved = true;
 }, { passive: true });
-gsap.ticker.add(() => {
+gsap.ticker.add((time, dt) => {
+  const k = ease(0.08, dt / 1000);
   const tx = pointer.moved ? pointer.x : innerWidth / 2;
   const ty = pointer.moved ? pointer.y : innerHeight / 2;
-  eye.x += (tx - eye.x) * 0.08;
-  eye.y += (ty - eye.y) * 0.08;
+  eye.x += (tx - eye.x) * k;
+  eye.y += (ty - eye.y) * k;
 });
 // the eye as -1..1 across the screen (y up), for the scenes that follow it
 const aim = (k = 1) => [(eye.x / innerWidth * 2 - 1) * k, -(eye.y / innerHeight * 2 - 1) * k];
@@ -64,11 +69,25 @@ if (navType === 'reload' || navType === 'back_forward') {
 const keepSound = (on) => { try { sessionStorage.setItem('jw-sound', on ? '1' : '0'); } catch (e) { /* ignore */ } };
 addEventListener('pagehide', () => { try { sessionStorage.setItem('jw-scroll', String(Math.round(scrollY))); } catch (e) { /* ignore */ } });
 scrollTo(0, 0);
+// where the page is, and where on it its parts lie: read once, at a moment when
+// the browser has it at hand, and kept. (Asked in the middle of a frame, after
+// something has been moved, it would have to lay out the page again first)
+const page = { y: scrollY, about: Infinity, stage: 0, band: 0 };
+const readScroll = () => { page.y = scrollY; };
+addEventListener('scroll', readScroll, { passive: true });
+const readPage = () => {
+  readScroll();
+  page.about = about.getBoundingClientRect().top + page.y;
+  page.stage = stageEl.offsetHeight;
+  page.band = track.firstElementChild.offsetWidth;
+};
+ScrollTrigger.addEventListener('refresh', readPage);
 let lenis = null;
 if (!reduced) {
   lenis = new Lenis({ lerp: 0.085, wheelMultiplier: 0.9 });
+  lenis.on('scroll', readScroll);
   lenis.on('scroll', ScrollTrigger.update);
-  gsap.ticker.add((t) => lenis.raf(t * 1000));
+  gsap.ticker.add(() => lenis.raf(beat.now));
   gsap.ticker.lagSmoothing(0);
   lenis.stop();
 }
@@ -160,7 +179,7 @@ if (fine) {
   // (a state of the cursor, set on it and on its word together)
   const mark = (cls, on) => { cur.classList.toggle(cls, on); word.classList.toggle(cls, on); };
   const c = { x: -100, y: -100 };
-  let scrolledAt = scrollY;
+  let scrolledAt = page.y;
   // settled on a window, the frame leaves the hand and lies round the window,
   // as large as it and turned as it is turned to the eye, each corner on a
   // corner of it (the word stays with the hand); letting go, it comes back.
@@ -170,10 +189,13 @@ if (fine) {
   const lockLines = $$('.cursor-lock polygon', cur);
   const sizeOf = () => (cur.classList.contains('is-view') ? 92 : cur.classList.contains('is-link') ? 34 : 8);
   const SQUARE = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
+  let at = '', lookedAt = 0;
   gsap.ticker.add((time, dt) => {
-    c.x += (pointer.x - c.x) * 0.24;
-    c.y += (pointer.y - c.y) * 0.24;
-    cur.style.transform = pail.style.transform = word.style.transform = `translate3d(${c.x.toFixed(1)}px, ${c.y.toFixed(1)}px, 0)`;
+    const k = ease(0.24, dt / 1000);
+    c.x += (pointer.x - c.x) * k;
+    c.y += (pointer.y - c.y) * k;
+    const to = `translate3d(${c.x.toFixed(1)}px, ${c.y.toFixed(1)}px, 0)`;
+    if (to !== at) { at = to; cur.style.transform = pail.style.transform = word.style.transform = to; }
     // (a lock not renewed this moment is gone: the tower is no longer drawn)
     const lock = cursorLock && performance.now() - cursorLock.t < 120 ? cursorLock : null;
     if (lock) lockAt = lock;
@@ -191,9 +213,10 @@ if (fine) {
       }
     }
     // the page moving under a resting hand: what is under it now (the browser
-    // tells of it only once the hand moves again)
-    if (scrollY !== scrolledAt && pointer.moved) {
-      scrolledAt = scrollY;
+    // tells of it only once the hand moves again). A few times a second is
+    // enough: to look, the browser has to lay out the page first
+    if (page.y !== scrolledAt && pointer.moved && beat.now - lookedAt > 60) {
+      scrolledAt = page.y; lookedAt = beat.now;
       cursorFrom(document.elementFromPoint(pointer.x, pointer.y));
     }
   });
@@ -307,9 +330,12 @@ const hero = createHero($('.hero-canvas'), { onReady: () => { root.classList.add
 if (!hero) { root.classList.add('no-webgl'); heroDone(); }
 
 let heroP = 0;
+// the index fills the screen: only once it has fully risen, and no longer from
+// the moment it begins to go (until then the page behind it is still seen)
+let archiveCover = false;
 function run() {
   if (!hero) return;
-  if (!document.hidden && heroP < 0.999) hero.start(); else hero.stop();
+  if (!document.hidden && heroP < 0.999 && !archiveCover) hero.start(); else hero.stop();
 }
 function onHero(s) {
   heroP = s.progress;
@@ -370,7 +396,7 @@ function enter() {
   // its share of a frame, in ms, the sky beside it where it has one
   hero?.stop();
   // (and first the earth painted, see warmEarth)
-  const measure = [() => warmEarth?.(), () => hero?.calibrate(8), () => works?.calibrate(8), () => gallery?.calibrate(13), () => caveLive.scene?.calibrate(8)];
+  const measure = [() => warmEarth?.(), () => hero?.calibrate(8), () => sky?.calibrate(9), () => works?.calibrate(8), () => gallery?.calibrate(13), () => caveLive.scene?.calibrate(8)];
   const next = () => {
     const f = measure.shift();
     if (f) { Promise.resolve(f()).then(() => requestAnimationFrame(next)); return; }
@@ -438,10 +464,10 @@ let skyOn = false, descent = 0;
 let under = false;
 let aboutTop = Infinity;
 gsap.ticker.add(() => {
-  const a = about.getBoundingClientRect();
-  aboutTop = a.top;
-  // (and not while a room or the index covers the whole screen)
-  const want = heroP > 0.3 && a.top > 0 && !under && !document.hidden && !roomCover && !archiveCover;
+  aboutTop = page.about - page.y;
+  // (and not while a room or the index covers the whole screen, or the wall of
+  // the tower, close before a window)
+  const want = heroP > 0.3 && aboutTop > 0 && !under && !document.hidden && !roomCover && !archiveCover && fly.k < 0.55;
   if (want !== skyOn) {
     skyOn = want;
     skyBox.style.visibility = want ? 'visible' : 'hidden';
@@ -461,6 +487,9 @@ gsap.ticker.add(() => {
 // work ------------------------------------------------------------------------
 // A round tower in the mist. The section holds still while scrolling turns the
 // tower and lifts it, one window after the other coming round to the middle.
+// (their covers wait in the page for this, so that a phone, which has a page of
+// its own, js/phone.js, does not load them all at once)
+$$('.work-list img').forEach((img) => { img.loading = 'eager'; });
 const projects = $$('.work-list .win').map((a) => ({
   a,
   img: $('img', a),
@@ -470,13 +499,13 @@ const projects = $$('.work-list .win').map((a) => ({
 const stageEl = $('.work-stage');
 let resumeWorks = () => {};   // set once the tower is there
 let roomCover = false;        // a room behind a window fills the screen
-// the index fills the screen: only once it has fully risen, and no longer from
-// the moment it begins to go (until then the page behind it is still seen)
-let archiveCover = false;
+let worksOpaque = false;      // the tower has cleared out of the cloud
 const worksCanvas = $('.works-canvas');
 const selected = projects.filter((p) => p.a.hasAttribute('data-selected'));
 const works = createWorks(worksCanvas, selected.map((p) => p.img));
 if (!works) root.classList.add('no-works');
+// (behind the tower, once it stands there whole, no sky is worked out)
+else sky?.setTower(() => (worksOpaque && !under ? works.cover() : null));
 
 const nowTitle = $('.now-title');
 const nowMeta = $('.now-meta span');
@@ -529,7 +558,7 @@ if (works) {
   // changes, and on the words themselves: one set on the stage would reach the
   // tower's canvas too)
   const fadeEls = $$('.work-head, .work-now, .now-hint');
-  let fadeNow = '', seenNow = '';
+  let fadeNow = '', seenNow = '', clearNow = '';
   const st = ScrollTrigger.create({
     trigger: stageEl, start: 'top top', end: () => `+=${fly() + turn() + sinkLen()}`,
     pin: true, invalidateOnRefresh: true,
@@ -545,7 +574,8 @@ if (works) {
       // (down the tower the sky sinks only a little: the tower is what moves)
       sky?.setLower(a * 0.6 + p * 0.28);
       // the tower is there from the start, behind the cloud; it clears as we sink
-      worksCanvas.style.opacity = clamp((a - 0.12) / 0.5, 0, 1).toFixed(3);
+      const clear = clamp((a - 0.12) / 0.5, 0, 1).toFixed(3);
+      if (clear !== clearNow) { clearNow = clear; worksOpaque = clear === '1.000'; worksCanvas.style.opacity = clear; }
       const fade = (1 - clamp(descent / 0.3, 0, 1)).toFixed(3);
       if (fade !== fadeNow) { fadeNow = fade; fadeEls.forEach((el) => { el.style.filter = fade === '1.000' ? '' : `opacity(${fade})`; }); }
       if (a > 0.6) arrive();
@@ -591,7 +621,7 @@ if (works) {
     if (warming) return;
     const vh = innerHeight;
     // 0 at the last window, 1 where the stage lets go, 2 where the cave holds
-    const e = Math.max(0, (scrollY - (st.start + fly() + turn())) / vh);
+    const e = Math.max(0, (page.y - (st.start + fly() + turn())) / vh);
     if (e === lastE) return;
     lastE = e;
     where.e = e;
@@ -615,15 +645,19 @@ if (works) {
   });
   let stageSeen = false;
   // (not while the index or a room lies over it)
-  function runWorks() { stageSeen && !under && !roomCover && !archiveCover ? works.start() : works.stop(); }
+  function runWorks() {
+    run();
+    stageSeen && !under && !roomCover && !archiveCover ? works.start() : works.stop();
+  }
   resumeWorks = runWorks;
   new IntersectionObserver(([e]) => { stageSeen = e.isIntersecting; runWorks(); }).observe(stageEl);
   gsap.ticker.add(() => {
-    const r = stageEl.getBoundingClientRect();
-    if (r.bottom < 0 || r.top > innerHeight) return;
+    // (held at the top of the screen between its start and its end)
+    const top = page.y < st.start ? st.start - page.y : Math.min(0, st.end - page.y);
+    if (top + page.stage < 0 || top > innerHeight) return;
     // (of the tower, only what is above the earth is drawn: as for the sky, down
     // to a little under the broken edge of its surface)
-    works.setSeen(earthTop + 0.2 * innerHeight - r.top);
+    works.setSeen(earthTop + 0.2 * innerHeight - top);
     if (!reduced) works.setPointer(eye.x / innerWidth, eye.y / innerHeight);
     // the window meant: the one under the hand, which may be one beside the
     // front, turning away or coming round; else the one in front
@@ -1364,17 +1398,18 @@ gsap.ticker.add((time, dt) => {
 
 // band: drifts on its own, scrolling pushes it and leans it -------------------
 const track = $('.band-track');
-let bx = 0, dir = 1, lean = 0;
+let bx = 0, dir = 1, lean = 0, bandSeen = false;
+new IntersectionObserver(([e]) => { bandSeen = e.isIntersecting; }, { rootMargin: '20% 0px' }).observe(track.parentElement);
 gsap.ticker.add((t, dt) => {
-  if (reduced) return;
+  if (reduced || !bandSeen) return;
   const v = lenis ? lenis.velocity : 0;
   if (v) dir = v > 0 ? 1 : -1;
-  const w = track.firstElementChild.offsetWidth;
+  const w = page.band;
   if (!w) return;
   bx -= (0.045 + Math.min(Math.abs(v) * 0.012, 0.9)) * dt * dir;
   if (bx <= -w) bx += w;
   if (bx > 0) bx -= w;
-  lean += (clamp(v * -0.35, -8, 8) - lean) * 0.1;
+  lean += (clamp(v * -0.35, -8, 8) - lean) * ease(0.1, dt / 1000);
   track.style.transform = `translate3d(${bx.toFixed(1)}px, 0, 0) skewX(${lean.toFixed(2)}deg)`;
 });
 
@@ -1423,8 +1458,12 @@ const caveLive = liveScene({
 // chamber behind the window; out of it only wind, thinning the lower you sink;
 // the chord of the tower; the hollow of the cave; at the very end, the deep
 const foot = $('.foot');
-let mixed = '';
+let mixed = '', mixedAt = NaN;
 gsap.ticker.add(() => {
+  // (nobody has moved: nothing to work out)
+  const sum = where.hero + 3 * where.sky + 7 * where.a + 13 * where.p + 19 * where.e + 29 * where.foot + 37 * where.inside;
+  if (sum === mixedAt) return;
+  mixedAt = sum;
   const { hero: h, sky: s, a, p, e, foot: f, inside } = where;
   // coming up to the window the wind outside can already be heard, and the
   // chamber behind us grows quieter; through it, the chamber is gone and the
@@ -1450,161 +1489,18 @@ gsap.ticker.add(() => {
 // of the deep; its parts come as it is uncovered from below: the address and
 // the ways out first, the words at the top last, rising line by line.
 ScrollTrigger.create({ trigger: foot, start: 'top bottom', end: 'bottom bottom', onUpdate: (s) => { where.foot = s.progress; } });
-// paint: a click on the words throws a splash of colour at them, a new colour
-// each time. It is the words' own colour that is painted (clipped to their
-// letters), so the dark between them takes none.
-const claim = $('.foot-claim'), words = $$('.foot-in > span', claim);
-const sheets = words.map(() => document.createElement('canvas'));
-const COLOURS = ['#e63a2e', '#f39a1f', '#f7d11e', '#2f6ee5', '#20a86c', '#e0408f', '#7b45e0', '#19a9c9'];
-let colour = Math.floor(Math.random() * COLOURS.length), sized = false, landing = 0;
-// (the colour coming next is already in the pail the cursor carries here)
+// paint: a click on the words throws a splash of colour at them (js/paint.js);
+// the colour coming next is already in the pail the cursor carries here, which
+// swings forward as it throws, and back
 const bucket = $('.cursor-bucket g');
-const nextColour = () => root.style.setProperty('--paint', COLOURS[colour]);
-nextColour();
-const clearPaint = () => {
-  sized = false;
-  landing++;
-  claim.classList.remove('is-painted');
-  words.forEach((w) => { URL.revokeObjectURL(w._paint); w._paint = ''; w.style.backgroundImage = ''; });
-};
-const sizePaint = () => {
-  sized = true;
-  const d = Math.min(devicePixelRatio || 1, 2);
-  words.forEach((w, i) => {
-    const r = w.getBoundingClientRect();
-    sheets[i].width = Math.round(r.width * d);
-    sheets[i].height = Math.round(r.height * d);
-    w.style.backgroundSize = `${r.width}px ${r.height}px`;
-  });
-};
-// a splash, around 0,0 and some r across: a wobbling blot, a few tongues of
-// paint thrown out from it each ending in a drop, and loose drops further off
-function splash(r) {
-  const p = new Path2D(), rnd = (a, b) => a + Math.random() * (b - a), n = 26;
-  const ph = [rnd(0, 6.3), rnd(0, 6.3), rnd(0, 6.3)];
-  const pts = [];
-  for (let i = 0; i < n; i++) {
-    const a = (i / n) * Math.PI * 2;
-    const k = 0.78 + 0.12 * Math.sin(a * 3 + ph[0]) + 0.08 * Math.sin(a * 5 + ph[1]) + 0.06 * Math.sin(a * 8 + ph[2]) + rnd(-0.06, 0.06);
-    pts.push([Math.cos(a) * r * k, Math.sin(a) * r * k]);
-  }
-  const mid = (i) => { const a = pts[i % n], b = pts[(i + 1) % n]; return [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; };
-  p.moveTo(...mid(0));
-  for (let i = 1; i <= n; i++) p.quadraticCurveTo(...pts[i % n], ...mid(i));
-  p.closePath();
-  for (let i = 0, m = 3 + Math.floor(rnd(0, 4)); i < m; i++) {
-    const a = rnd(0, Math.PI * 2), len = r * rnd(1.05, 1.6), w = r * rnd(0.1, 0.2);
-    const cx = Math.cos(a), sy = Math.sin(a), nx = -sy, ny = cx, b = r * 0.5, h = (b + len) / 2;
-    const tip = [cx * len, sy * len], dw = w * rnd(0.55, 0.9);
-    p.moveTo(cx * b + nx * w, sy * b + ny * w);
-    p.quadraticCurveTo(cx * h + nx * w * 0.25, sy * h + ny * w * 0.25, tip[0] + nx * dw * 0.3, tip[1] + ny * dw * 0.3);
-    p.lineTo(tip[0] - nx * dw * 0.3, tip[1] - ny * dw * 0.3);
-    p.quadraticCurveTo(cx * h - nx * w * 0.25, sy * h - ny * w * 0.25, cx * b - nx * w, sy * b - ny * w);
-    p.closePath();
-    p.moveTo(tip[0] + dw, tip[1]);
-    p.arc(tip[0], tip[1], dw, 0, Math.PI * 2);
-  }
-  for (let i = 0, m = 4 + Math.floor(rnd(0, 6)); i < m; i++) {
-    const a = rnd(0, Math.PI * 2), d = r * rnd(1.15, 1.9), s = r * rnd(0.03, 0.1);
-    p.moveTo(Math.cos(a) * d + s, Math.sin(a) * d);
-    p.arc(Math.cos(a) * d, Math.sin(a) * d, s, 0, Math.PI * 2);
-  }
-  return p;
-}
-// (thrown on a click or a tap only: a finger passing over the words on its
-// way up or down the page throws nothing)
-claim.addEventListener('click', (e) => {
-  // (on the letters only, not the empty line beside them)
-  if (e.button !== 0 || !e.target.closest('.foot-in > span')) return;
-  if (!sized) sizePaint();
-  const fill = COLOURS[colour];
-  colour = (colour + 1 + Math.floor(Math.random() * (COLOURS.length - 1))) % COLOURS.length;
-  nextColour();
-  // the pail swings forward as it throws, and back
-  if (!reduced) gsap.fromTo(bucket, { rotation: -38, transformOrigin: '50% 90%' }, { rotation: 0, duration: 0.55, ease: 'back.out(2.2)', overwrite: true });
-  const size = parseFloat(getComputedStyle(claim).fontSize) * 0.42 * (0.85 + Math.random() * 0.3);
-  const shape = splash(size);
-  const turn = Math.random() * Math.PI * 2;
-  sound.splat(size / parseFloat(getComputedStyle(claim).fontSize));
-  words.forEach((w, i) => {
-    const c = sheets[i], r = w.getBoundingClientRect(), d = c.width / (r.width || 1), g = c.getContext('2d');
-    g.setTransform(d, 0, 0, d, (e.clientX - r.left) * d, (e.clientY - r.top) * d);
-    g.rotate(turn);
-    g.fillStyle = fill;
-    g.fill(shape);
-    commit(i);
-  });
-  // and a little of it runs on down the letters, slowly, now and then into the line below
-  if (!reduced) drip(e.clientX, e.clientY + scrollY, size, fill);
+const clearPaint = createPaint($('.foot-claim'), {
+  reduced,
+  coming: (c) => root.style.setProperty('--paint', c),
+  thrown(k) {
+    if (!reduced) gsap.fromTo(bucket, { rotation: -38, transformOrigin: '50% 90%' }, { rotation: 0, duration: 0.55, ease: 'back.out(2.2)', overwrite: true });
+    sound.splat(k);
+  },
 });
-// the painted sheet laid over its word, once it is ready, so the word never
-// stands bare for a moment in between; one at a time for each word, the
-// latest always last
-function commit(i) {
-  const w = words[i], c = sheets[i], at = landing;
-  if (w._busy) { w._again = true; return; }
-  w._busy = true;
-  c.toBlob((blob) => {
-    const url = blob && URL.createObjectURL(blob), img = new Image();
-    if (url) img.src = url;
-    (url ? img.decode().catch(() => {}) : Promise.resolve()).then(() => {
-      w._busy = false;
-      if (url && at === landing) {
-        URL.revokeObjectURL(w._paint);
-        w._paint = url;
-        w.style.backgroundImage = `url(${url})`;
-        claim.classList.add('is-painted');
-      } else if (url) URL.revokeObjectURL(url);
-      if (w._again) { w._again = false; if (at === landing) commit(i); }
-    });
-  });
-}
-// Runs of paint from the lower edge of a splash: each grows down at a slowing
-// pace, a bead at its end, and is drawn in steps a little apart (each step is
-// a new picture of the words). Kept in page coordinates, so a scroll meanwhile
-// does not move them.
-function drip(x, y, r, fill) {
-  const at = landing, rnd = (a, b) => a + Math.random() * (b - a);
-  const runs = Array.from({ length: 1 + Math.floor(Math.random() * 3) }, () => ({
-    x: x + rnd(-0.55, 0.55) * r, y0: y + r * rnd(0.35, 0.6),
-    w: r * rnd(0.07, 0.13), len: r * rnd(1.2, 3.6), dur: rnd(1600, 2800), was: 0,
-  }));
-  const t0 = performance.now();
-  const step = () => {
-    if (at !== landing) return;
-    const now = performance.now();
-    let going = false;
-    const touched = new Set();
-    for (const run of runs) {
-      const k = Math.min(1, (now - t0) / run.dur), l = run.len * (1 - Math.pow(1 - k, 3));
-      if (k < 1) going = true;
-      // (the last step always drawn: it sets the full bead)
-      if (run.done || (l - run.was < 0.5 && k < 1)) continue;
-      if (k >= 1) run.done = true;
-      words.forEach((w, i) => {
-        const b = w.getBoundingClientRect(), top = run.y0 + run.was - scrollY, end = run.y0 + l - scrollY;
-        if (end < b.top - run.w || top > b.bottom + run.w) return;
-        const g = sheets[i].getContext('2d'), d = sheets[i].width / (b.width || 1);
-        g.setTransform(d, 0, 0, d, -b.left * d, -b.top * d);
-        g.fillStyle = fill;
-        // (the run narrows a little as it goes, its bead at the end)
-        // (on the way, hardly wider than the run, so it leaves no beads behind)
-        const wd = run.w * (1 - 0.25 * (l / run.len));
-        g.fillRect(run.x - wd / 2, top - 1, wd, end - top + 1);
-        g.beginPath();
-        g.arc(run.x, end, wd * (run.done ? 0.85 : 0.56), 0, Math.PI * 2);
-        g.fill();
-        touched.add(i);
-      });
-      run.was = l;
-    }
-    touched.forEach(commit);
-    if (going) setTimeout(step, 90);
-  };
-  setTimeout(step, 260);
-}
-// (the words laid out anew or in another language: a clean page again)
-addEventListener('resize', () => { if (sized) clearPaint(); });
 
 // the time in Salzburg, kept to the minute
 const clock = $('.foot-clock');
@@ -1646,7 +1542,8 @@ langButtons.forEach((b) => b.addEventListener('click', () => setLang(b.dataset.l
 const coverAlts = () => projects.forEach((p) => { p.img.alt = `${p.title}, ${t('cover')}`; });
 coverAlts();
 onLang(() => {
-  if (sized) clearPaint();
+  clearPaint();
+  requestAnimationFrame(readPage);
   coverAlts();
   showSound(sound.isEnabled());
   $('.menu-label', menuBtn).textContent = t(menuOpen ? 'close' : 'menu');

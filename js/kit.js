@@ -14,6 +14,88 @@ export const smooth = (a, b, t) => { const x = clamp((t - a) / (b - a), 0, 1); r
 // the corners of a rectangle, for shapes
 export const rect = (x0, y0, x1, y1) => [new THREE.Vector2(x0, y0), new THREE.Vector2(x1, y0), new THREE.Vector2(x1, y1), new THREE.Vector2(x0, y1)];
 export const url = (p) => base + p;
+// a follow by so much a frame, at sixty frames a second, the same at any pace
+export const ease = (r, dt) => 1 - (1 - r) ** (dt * 60);
+
+// The same light, worked out with less. These change how every stone surface of
+// the site is computed, not how it looks:
+// - a surface turned away from a lamp gets nothing from it, so whether it also
+//   lies in shadow need not be asked;
+// - nor need its light on that surface be reckoned, or that of a lamp too far off
+//   to reach it;
+// - the soft edge of a shadow is made of sixteen looks into the shadow map. If
+//   the four outermost agree, all of them do (the middle of a shadow, or of the
+//   light), and the other twelve are saved.
+const chunk = THREE.ShaderChunk;
+const swap = (name, from, to) => {
+  if (!chunk[name].includes(from)) console.warn(`kit: ${name} is not as expected`);
+  chunk[name] = chunk[name].replaceAll(from, to);
+};
+swap('lights_fragment_begin', '( directLight.visible && receiveShadow )', '( directLight.visible && receiveShadow && dot( geometryNormal, directLight.direction ) > 0.0 )');
+swap('lights_fragment_begin', 'RE_Direct( directLight,', 'if ( directLight.visible && dot( geometryNormal, directLight.direction ) > 0.0 ) RE_Direct( directLight,');
+swap('shadowmap_pars_fragment', 'unpackRGBAToDepth( texture2D( depths, uv ) )', 'unpackRGBAToDepth( textureLod( depths, uv, 0.0 ) )');
+swap('shadowmap_pars_fragment', `uv -= f * texelSize;
+			shadow = (`, `uv -= f * texelSize;
+			float corners = texture2DCompare( shadowMap, uv - texelSize, shadowCoord.z )
+				+ texture2DCompare( shadowMap, uv + vec2( 2.0 * dx, - dy ), shadowCoord.z )
+				+ texture2DCompare( shadowMap, uv + vec2( - dx, 2.0 * dy ), shadowCoord.z )
+				+ texture2DCompare( shadowMap, uv + 2.0 * texelSize, shadowCoord.z );
+			if ( corners < 0.5 ) shadow = 0.0;
+			else if ( corners < 3.5 ) shadow = (`);
+
+// The light of the surroundings (scene.environment) on rough stone. three.js
+// keeps it in a flat picture that takes long sums to look into, twice over for
+// every point. Here the same is laid out once as a cube, a level for every
+// roughness, which the card looks into by itself. Gives back what a material's
+// onBeforeCompile needs. (For rough materials: it begins at a roughness of 0.4.)
+const CUBE = 256, ROUGH = [0.4, 0.8 - 2 / 7.5, 0.8 - 1 / 7.5, 0.8, 1];
+export function cubeEnv(renderer, env) {
+  const target = new THREE.WebGLCubeRenderTarget(CUBE, { type: THREE.HalfFloatType, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: false, depthBuffer: false });
+  const levels = Math.log2(CUBE) + 1;
+  target.texture.mipmaps = Array.from({ length: levels }, () => ({}));
+  const h = env.image.height, maxMip = Math.log2(h) - 2;
+  const mat = new THREE.ShaderMaterial({
+    uniforms: { envMap: { value: env }, uFace: { value: 0 }, uRough: { value: 1 } },
+    defines: { ENVMAP_TYPE_CUBE_UV: 1, CUBEUV_TEXEL_WIDTH: `${1 / (3 * Math.max(2 ** maxMip, 7 * 16))}`, CUBEUV_TEXEL_HEIGHT: `${1 / h}`, CUBEUV_MAX_MIP: `${maxMip}.0` },
+    vertexShader: 'varying vec2 vAt; void main() { vAt = position.xy; gl_Position = vec4(position.xy, 0.0, 1.0); }',
+    fragmentShader: `
+      uniform sampler2D envMap; uniform int uFace; uniform float uRough; varying vec2 vAt;
+      #include <cube_uv_reflection_fragment>
+      void main() {
+        float s = vAt.x, t = vAt.y;
+        vec3 d = uFace == 0 ? vec3(1.0, -t, -s) : uFace == 1 ? vec3(-1.0, -t, s) : uFace == 2 ? vec3(s, 1.0, t)
+          : uFace == 3 ? vec3(s, -1.0, -t) : uFace == 4 ? vec3(s, -t, 1.0) : vec3(-s, -t, -1.0);
+        gl_FragColor = vec4(textureCubeUV(envMap, normalize(d), uRough).rgb, 1.0);
+      }`,
+    depthTest: false, depthWrite: false, toneMapped: false,
+  });
+  const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat), cam = new THREE.Camera();
+  quad.frustumCulled = false;
+  for (let l = 0; l < levels; l++) {
+    const size = CUBE >> l;
+    mat.uniforms.uRough.value = ROUGH[Math.min(l, ROUGH.length - 1)];
+    for (let f = 0; f < 6; f++) {
+      mat.uniforms.uFace.value = f;
+      target.viewport.set(0, 0, size, size);
+      renderer.setRenderTarget(target, f, l);
+      renderer.render(quad, cam);
+    }
+  }
+  renderer.setRenderTarget(null);
+  quad.geometry.dispose();
+  mat.dispose();
+  const uCube = { value: target.texture };
+  return (shader) => {
+    shader.uniforms.envCube = uCube;
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <envmap_physical_pars_fragment>', `
+        uniform samplerCube envCube;
+        float roughLevel(float r) { return max(r >= 0.8 ? 4.0 - (1.0 - r) * 5.0 : 3.0 - (0.8 - r) * 7.5, 0.0); }
+        ${chunk.envmap_physical_pars_fragment
+    .replace('textureCubeUV( envMap, envMapRotation * worldNormal, 1.0 )', 'textureLod( envCube, envMapRotation * worldNormal, 4.0 )')
+    .replace('textureCubeUV( envMap, envMapRotation * reflectVec, roughness )', 'textureLod( envCube, envMapRotation * reflectVec, roughLevel( roughness ) )')}`);
+  };
+}
 
 export function makeRenderer(canvas, { exposure = 1 } = {}) {
   let renderer;
@@ -33,6 +115,65 @@ export function makeRenderer(canvas, { exposure = 1 } = {}) {
   return renderer;
 }
 
+// One beat for the whole page. Everything that moves asks for its next frame
+// here: the scroll and the animations first, then the scenes, in a fixed order,
+// each drawn once. So what is seen in one frame belongs together, and all of it
+// is reckoned from the moment the screen gives, which is even, and not from
+// when the code came round to it, which is not.
+// A fast screen (120 or 144 pictures a second) may ask for more than the
+// graphics card can draw. It would then miss now one picture, now two, and that
+// unevenness is what is seen as a stutter. So the beat takes every second
+// picture of the screen there, evenly (never fewer than about sixty a second);
+// where there is little to draw, every one again.
+const rawFrame = window.requestAnimationFrame.bind(window);
+let asked = [], nextId = 1;
+window.requestAnimationFrame = (f) => { asked.push([nextId, f]); return nextId++; };
+window.cancelAnimationFrame = (id) => { asked = asked.filter((x) => x[0] !== id); };
+const shows = [];
+// a scene's place in the beat: drawn while it is started, after everything
+// that moves it, in the order given
+export function show(name, order, draw) {
+  const s = { name, order, draw, on: false };
+  shows.push(s);
+  shows.sort((x, y) => x.order - y.order);
+  return { start() { s.on = true; }, stop() { s.on = false; }, get on() { return s.on; } };
+}
+export const beat = {
+  now: performance.now(),
+  screen: 1000 / 60,   // how long the screen shows one picture (ms)
+  every: 1,            // and how many of them one of ours stays
+  // the longest a picture may stay, and so the time there is to draw it
+  get most() { return Math.max(1, Math.floor(17.5 / beat.screen)); },
+  get room() { return beat.most * beat.screen; },
+};
+const guard = (f, now) => { try { f(now); } catch (e) { (window.reportError || console.error)(e); } };
+let lastRaw = 0, lastBeat = 0;
+rawFrame(function pump(now) {
+  rawFrame(pump);
+  const d = now - lastRaw;
+  lastRaw = now;
+  if (d > 0 && d < 250) clockScreen(d);
+  if (beat.every > 1 && now - lastBeat < (beat.every - 0.4) * beat.screen) return;
+  const gap = now - lastBeat;
+  lastBeat = beat.now = now;
+  const run = asked;
+  asked = [];
+  for (const [, f] of run) guard(f, now);
+  for (const s of shows) if (s.on) guard(s.draw, now);
+  watch(gap);
+});
+// the screen's own pace: the shortest time that comes up again and again
+const paces = [];
+function clockScreen(d) {
+  paces.push(d);
+  if (paces.length < 90) return;
+  const p = paces.sort((a, b) => a - b)[13];
+  paces.length = 0;
+  // (quickly down to a faster pace; up only bit by bit, for a page that is
+  // moved to a slower screen, not for one that is only busy for a moment)
+  beat.screen = Math.max(4, p < beat.screen ? p : Math.min(p, beat.screen * 1.08));
+}
+
 // Smooth on any machine. Each scene measures, as the page finishes loading, how
 // long the graphics card takes to draw it, and is drawn as large as fits its
 // share of a frame (a little softer otherwise, which in the haze and the dark
@@ -43,11 +184,12 @@ export function makeRenderer(canvas, { exposure = 1 } = {}) {
 // goes a step smaller, with time to spare a step larger again (but never back
 // to a size that proved too much).
 const SCALE = [1, 0.85, 0.72, 0.6];
-const watched = new Set();
+const scales = new Set();
 export function scalable(renderer, base, resize, { steps = SCALE.length, cheap = false } = {}) {
   const s = {
-    // (worst: the largest size, as a step, that proved too much; -1 none yet)
-    level: 0, worst: -1, running: () => false,
+    // (worst: the largest size, as a step, that proved too much; -1 none yet;
+    // cost: what it takes at full size, in ms)
+    level: 0, worst: -1, cheap, cost: 0, running: () => false,
     setLevel(n) {
       s.level = n;
       renderer.setPixelRatio(base * SCALE[n]);
@@ -55,26 +197,30 @@ export function scalable(renderer, base, resize, { steps = SCALE.length, cheap =
     },
     canDown: () => s.level < steps - 1,
     canUp: () => s.level > 0 && s.level - 1 > s.worst,
-    // the largest size that draws within its share of a frame (ms)
+    get takes() { return s.cost * SCALE[s.level] ** 2; },
+    // the largest size that draws within its share of a frame (ms, of a frame
+    // of a sixtieth of a second)
     fit(ms, budget) {
+      const share = budget * Math.min(1, beat.room / (1000 / 60));
       let n = 0;
-      while (n < steps - 1 && ms * SCALE[n] ** 2 > budget) n++;
+      s.cost = ms / SCALE[s.level] ** 2;
+      while (n < steps - 1 && s.cost * SCALE[n] ** 2 > share) n++;
       s.worst = n - 1;
       if (n !== s.level) s.setLevel(n);
     },
   };
-  if (cheap) watched.add(s);
+  scales.add(s);
   return s;
 }
 // how long the card takes to draw a scene once, in ms: drawn twice and eight
 // times, the clock stopped only when the card is done; the difference leaves
 // out what waiting for the card costs in itself
 let awake = false;
-export function costOf(renderer, scene, camera) {
+export function costOf(renderer, scene, camera, draw = () => renderer.render(scene, camera)) {
   const gl = renderer.getContext(), px = new Uint8Array(4);
   const time = (n) => {
     const t0 = performance.now();
-    for (let i = 0; i < n; i++) renderer.render(scene, camera);
+    for (let i = 0; i < n; i++) draw();
     gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
     return performance.now() - t0;
   };
@@ -85,35 +231,47 @@ export function costOf(renderer, scene, camera) {
   while (performance.now() - t0 < wake) time(2);
   return Math.max(0, (time(8) - time(2)) / 6);
 }
+// Keeping the beat even. For every set of scenes that are drawn together it is
+// kept in mind how many pictures of the screen they need; at first a guess from
+// what they were measured to take, put right by what is seen to happen.
 let watching = false;
-export function watchFrames() {
-  if (watching) return;
-  watching = true;
-  const ds = [];
-  let last = 0, rest = 0, calm = 0;
-  const tick = (t) => {
-    requestAnimationFrame(tick);
-    const d = last ? t - last : 16;
-    last = t;
-    // (a hidden tab or a pause tells nothing)
-    if (document.hidden || d > 250) { ds.length = 0; return; }
-    ds.push(d);
-    if (ds.length > 48) ds.shift();
-    if (t < rest || ds.length < 48) return;
-    const med = [...ds].sort((a, b) => a - b)[24];
-    const live = [...watched].filter((s) => s.running());
-    let moved = false;
-    if (med > 19) {
-      // slower than about 52 frames a second: a step down
-      for (const s of live) if (s.canDown()) { s.worst = Math.max(s.worst, s.level); s.setLevel(s.level + 1); moved = true; }
-      calm = t;
-    } else if (med < 11) {
-      // well over 90: after a while, a step up
-      if (t - calm > 4000) { for (const s of live) if (s.canUp()) { s.setLevel(s.level - 1); moved = true; } calm = t; }
-    } else calm = t;
-    if (moved) { rest = t + 1200; ds.length = 0; }
-  };
-  requestAnimationFrame(tick);
+export function watchFrames() { watching = true; }
+const known = new Map();
+let place = null, seen = 0, late = 0, calm = 0;
+function watch(gap) {
+  if (!watching) return;
+  const live = [...scales].filter((s) => s.running());
+  const key = shows.filter((s) => s.on).map((s) => s.name).join();
+  if (!place || place.key !== key || place.most !== beat.most) {
+    const id = `${key}:${beat.most}`;
+    if (!known.has(id)) {
+      const ms = live.reduce((sum, s) => sum + s.takes, 0);
+      known.set(id, { key, most: beat.most, every: Math.min(beat.most, Math.max(1, Math.ceil((ms + 1) / (beat.screen * 0.9)))), tries: 0 });
+    }
+    place = known.get(id);
+    beat.every = place.every;
+    seen = -10; late = calm = 0;
+    return;
+  }
+  // (a hidden tab or a pause tells nothing)
+  if (document.hidden || gap > 250) { seen = -10; late = 0; return; }
+  if (++seen <= 0) return;
+  if (gap > (beat.every + 0.5) * beat.screen) late++;
+  if (seen < 36) return;
+  const share = late / seen;
+  seen = late = 0;
+  if (share > 0.2) {
+    // not kept: each picture stays longer; if it may not, the sky goes smaller
+    calm = 0;
+    if (place.every < place.most) { place.every++; seen = -10; }
+    else for (const s of live) if (s.cheap && s.canDown()) { s.worst = Math.max(s.worst, s.level); s.setLevel(s.level + 1); seen = -60; }
+  } else if (share < 0.03 && ++calm > 12) {
+    // kept for a good while: a try at more
+    calm = 0;
+    const up = live.find((s) => s.cheap && s.canUp());
+    if (place.every > 1 && place.tries < 2) { place.tries++; place.every--; } else if (up) up.setLevel(up.level - 1);
+  }
+  beat.every = place.every;
 }
 
 // Everything the page waits for before it lets the visitor in: every file, every
@@ -301,12 +459,13 @@ export function fbm(x, y, z, oct = 4) {
 }
 
 // render loop with resize and a gentle eased pointer
-export function loop(renderer, scene, camera, canvas, { update, onResize } = {}) {
-  let running = false, raf = 0, last = performance.now(), t = 0;
+export function loop(renderer, scene, camera, canvas, { name, update, onResize } = {}) {
+  let last = beat.now, t = 0, cw = 1, ch = 1;
   const state = { p: 0, mx: 0, my: 0, sx: 0, sy: 0 };
   function resize() {
     const w = canvas.clientWidth, h = canvas.clientHeight;
     if (!w || !h) return;
+    cw = w; ch = h;
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     onResize && onResize(w, h);
@@ -316,25 +475,26 @@ export function loop(renderer, scene, camera, canvas, { update, onResize } = {})
   // css pixels from its top, [from, to]; null for all of it
   let band = null;
   function frame(now) {
-    raf = requestAnimationFrame(frame);
     const dt = Math.min(0.05, (now - last) / 1000);
     last = now; t += dt;
-    state.sx += (state.mx - state.sx) * 0.04;
-    state.sy += (state.my - state.sy) * 0.04;
+    const k = ease(0.04, dt);
+    state.sx += (state.mx - state.sx) * k;
+    state.sy += (state.my - state.sy) * k;
     update && update(state, t, dt);
     if (band) {
-      const h = canvas.clientHeight, from = Math.max(0, band[0]), to = Math.min(h, band[1]);
+      const h = ch, from = Math.max(0, band[0]), to = Math.min(h, band[1]);
       if (to <= from) return;
-      renderer.setScissor(0, h - to, canvas.clientWidth, to - from);
+      renderer.setScissor(0, h - to, cw, to - from);
       renderer.setScissorTest(true);
     } else renderer.setScissorTest(false);
     renderer.render(scene, camera);
   }
+  const turn = show(name, 3, frame);
   addEventListener('resize', resize);
   resize();
   // (drawn a step smaller when the machine cannot keep up)
   const scale = scalable(renderer, renderer.getPixelRatio(), resize);
-  scale.running = () => running;
+  scale.running = () => turn.on;
   return {
     state,
     // drawn as large as fits this share of a frame (ms)
@@ -343,8 +503,8 @@ export function loop(renderer, scene, camera, canvas, { update, onResize } = {})
     // the first picture also compiles every material in the scene, seen or not,
     // so nothing has to be compiled later, in the middle of a scroll
     renderOnce() { resize(); update && update(state, t, 0); warmUp(renderer, scene, camera); },
-    start() { if (running) return; running = true; last = performance.now(); raf = requestAnimationFrame(frame); },
-    stop() { running = false; cancelAnimationFrame(raf); },
+    start() { if (turn.on) return; last = beat.now; turn.start(); },
+    stop() { turn.stop(); },
     setProgress(p) { state.p = p; },
     setPointer(x, y) { state.mx = x; state.my = y; },
     setBand(b) { band = b; },

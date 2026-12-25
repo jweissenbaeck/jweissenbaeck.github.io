@@ -1,6 +1,6 @@
 // Hero scene: a lancet window cut into a board-formed concrete wall.
 // Sunlight falls through the tracery, the camera walks towards the glass on scroll.
-import { THREE, url, dotSprite, rect, smooth, scalable, costOf } from './kit.js';
+import { THREE, url, dotSprite, rect, smooth, scalable, costOf, show, beat, ease } from './kit.js';
 
 const V2 = THREE.Vector2;
 
@@ -358,9 +358,10 @@ export function createHero(canvas, { onReady } = {}) {
   }
 
   const mix = THREE.MathUtils.lerp;
-  function place() {
-    state.sx += (state.mx - state.sx) * 0.05;
-    state.sy += (state.my - state.sy) * 0.05;
+  function place(dt = 1 / 60) {
+    const k = ease(0.05, dt);
+    state.sx += (state.mx - state.sx) * k;
+    state.sy += (state.my - state.sy) * k;
     const p = state.p;
     const align = smooth(0.1, 0.7, p);         // line up with the right hand light
     const free = 1 - smooth(0.0, 0.6, p);         // the hand stops steering near the glass
@@ -381,14 +382,15 @@ export function createHero(canvas, { onReady } = {}) {
     renderer.toneMappingExposure = 0.92 + 0.15 * smooth(0.3, 0.8, p);
   }
 
-  let running = false, raf = 0, last = performance.now(), isReady = false;
+  let last = beat.now, isReady = false;
+  const turn = show('hero', 0, frame);
   const clock = { t: 0 };
   function frame(now) {
-    raf = requestAnimationFrame(frame);
-    clock.t += Math.min(0.05, (now - last) / 1000);
+    const dt = Math.min(0.05, (now - last) / 1000);
+    clock.t += dt;
     last = now;
     dustMat.uniforms.uTime.value = clock.t;
-    place();
+    place(dt);
     renderer.render(scene, camera);
   }
 
@@ -405,7 +407,7 @@ export function createHero(canvas, { onReady } = {}) {
   window.addEventListener('resize', resize);
   // (drawn a step smaller when the machine cannot keep up: kit.js)
   const scale = scalable(renderer, renderer.getPixelRatio(), resize);
-  scale.running = () => running;
+  scale.running = () => turn.on;
 
   // where on the screen the glass is (css pixels, with a margin), so the sky
   // behind needs drawing only there; null once the eye is at it or through
@@ -434,11 +436,11 @@ export function createHero(canvas, { onReady } = {}) {
     setProgress(p) { state.p = p; },
     setPointer(x, y) { state.mx = x; state.my = y; },
     start() {
-      if (running) return;
-      running = true; last = performance.now();
-      raf = requestAnimationFrame(frame);
+      if (turn.on) return;
+      last = beat.now;
+      turn.start();
     },
-    stop() { running = false; cancelAnimationFrame(raf); },
+    stop() { turn.stop(); },
     get ready() { return isReady; },
   };
 }

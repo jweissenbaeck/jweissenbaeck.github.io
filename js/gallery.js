@@ -4,7 +4,7 @@
 // the long wall, where the pictures of that work hang in gilt frames, each in
 // a bay between two pilasters, and walks along them. All of it is real
 // geometry; the textures are scanned (Poly Haven, CC0).
-import { THREE, url, motes, dotSprite, warmUp, clamp, smooth, rect, fbm, scalable, costOf } from './kit.js';
+import { THREE, url, motes, dotSprite, warmUp, clamp, smooth, rect, fbm, scalable, costOf, cubeEnv, show, beat } from './kit.js';
 import { mergeGeometries } from '../lib/BufferGeometryUtils.js';
 import { RoomEnvironment } from '../lib/RoomEnvironment.js';
 
@@ -373,7 +373,14 @@ export function createGallery(canvas) {
     room.add(g);
     return { g, used: false, x: 0, y: 0, w: 1, h: 1, fw: 1 };
   });
-  const paintMat = (map) => new THREE.MeshStandardMaterial({ map, roughness: 0.62, metalness: 0, envMapIntensity: 0.4 });
+  // (the light of the surroundings on all that is rough, worked out with less: kit.js)
+  const around = cubeEnv(renderer, scene.environment);
+  for (const m of [stoneMat, ashlarMat, ceilMat, beamMat, linenMat, floorMat, darkMat, waxMat]) m.onBeforeCompile = around;
+  const paintMat = (map) => {
+    const m = new THREE.MeshStandardMaterial({ map, roughness: 0.62, metalness: 0, envMapIntensity: 0.4 });
+    m.onBeforeCompile = around;
+    return m;
+  };
 
   // candles on iron chandeliers, hung between the paintings -----------------
   const flameMap = flameTexture(), haloMap = dotSprite();
@@ -512,9 +519,9 @@ export function createGallery(canvas) {
   }
   addEventListener('resize', resize);
 
-  let last = performance.now(), time = 0;
+  let last = beat.now, time = 0;
   function place() {
-    const now = performance.now(), dt = Math.min(0.05, (now - last) / 1000);
+    const now = beat.now, dt = Math.min(0.05, (now - last) / 1000);
     last = now; time += dt;
     // a soft follow: the visitor has weight, and leans a little into the walk;
     // always facing the wall, to the very end
@@ -570,12 +577,11 @@ export function createGallery(canvas) {
     dust.material.uniforms.uTime.value = time;
   }
 
-  let running = false, raf = 0;
+  const turn = show('room', 4, frame);
   // (drawn a step smaller when the machine cannot keep up: kit.js)
   const scale = scalable(renderer, renderer.getPixelRatio(), resize);
-  scale.running = () => running;
+  scale.running = () => turn.on;
   function frame() {
-    raf = requestAnimationFrame(frame);
     place();
     renderer.render(scene, camera);
   }
@@ -628,8 +634,8 @@ export function createGallery(canvas) {
       resize();
     },
     resize,
-    start() { if (running) return; running = true; last = performance.now(); raf = requestAnimationFrame(frame); },
-    stop() { running = false; cancelAnimationFrame(raf); },
+    start() { if (turn.on) return; last = beat.now; turn.start(); },
+    stop() { turn.stop(); },
     // 0 far back in the room (just through the window), 1 standing at the wall
     setIntro(v) { st.intro = v; },
     setPointer(x, y) { st.mx = x; st.my = y; },

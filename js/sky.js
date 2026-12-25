@@ -5,7 +5,7 @@
 // The words in the clouds are laid in at full resolution, so they stay sharp:
 // the clouds are marched in two parts, what lies in front of the words and
 // what lies behind them, and a second, cheap pass puts the words between.
-import { THREE, url, task, smooth, scalable } from './kit.js';
+import { THREE, url, task, smooth, scalable, costOf, show, beat, ease } from './kit.js';
 import { t, getLang, onLang } from './i18n.js';
 
 const vertexShader = `
@@ -19,6 +19,10 @@ const common = `
   uniform float uTextZ, uTextA;
   uniform vec4 uTextRect;   // the words: x0, y0, width, height
   uniform vec3 uCam, uRight, uUp, uFwd, uSun;
+  // where the tower stands before the sky: left, right, top (0..1 across the
+  // screen, y up). Nothing is worked out behind it
+  uniform vec3 uTower;
+  bool behindTower(vec2 at, float inset) { return at.x > uTower.x + inset && at.x < uTower.y - inset && at.y < uTower.z - inset; }
   const vec3 MIST = vec3(176.0, 175.0, 172.0) / 255.0;
   vec3 sky(vec3 dir) {
     float y = dir.y;
@@ -39,6 +43,7 @@ const fragmentShader = `
   precision highp sampler3D;
   ${common}
   uniform sampler3D uNoise;
+  uniform sampler2D uTops;   // one layer of it: how high the tops stand
   in vec2 vUv;
   // what lies in front of the words (and how much of them shows through), and
   // what lies behind them
@@ -54,7 +59,7 @@ const fragmentShader = `
   // clouds live between y = -10 and y = 12; their tops rise and fall over the sea
   float density(vec3 p, bool cheap) {
     vec3 wind = vec3(uTime * 0.35, 0.0, uTime * 0.12);
-    float tops = texture(uNoise, vec3((p.xz + wind.xz * 0.3) * 0.0035, 0.21)).r;
+    float tops = textureLod(uTops, (p.xz + wind.xz * 0.3) * 0.0035, 0.0).r;
     float top = mix(-2.0, 11.0, smoothstep(0.25, 0.85, tops));
     // around the words the sea of cloud sinks, so they rise out of it
     float cx = uTextRect.x + uTextRect.z * 0.5;
@@ -62,23 +67,34 @@ const fragmentShader = `
     top = mix(top, min(top, uTextRect.y + 2.3), clear);
     float shape = smoothstep(-10.0, -6.0, p.y) * (1.0 - smoothstep(top - 5.0, top, p.y));
     if (shape <= 0.0) return 0.0;
-    float base = texture(uNoise, (p + wind) * 0.017).r;
+    float base = textureLod(uNoise, (p + wind) * 0.017, 0.0).r;
     float d = remap(base, 1.0 - 0.66 * shape, 1.0, 0.0, 1.0);
     if (d <= 0.0 || cheap) return max(d, 0.0) * 1.6;
-    float detail = texture(uNoise, (p + wind * 1.6) * 0.07).r * 0.65 + texture(uNoise, (p + wind * 2.2) * 0.19).r * 0.35;
+    float detail = textureLod(uNoise, (p + wind * 1.6) * 0.07, 0.0).r * 0.65;
+    // (eaten away already: the finer grain can only take more)
+    if (d <= detail * 0.55) return 0.0;
+    detail += textureLod(uNoise, (p + wind * 2.2) * 0.19, 0.0).r * 0.35;
     d = remap(d, detail * 0.55, 1.0, 0.0, 1.0);
     return clamp(d, 0.0, 1.0) * 1.6;
   }
 
   float light(vec3 p) {
     float s = 0.0;
-    for (int i = 1; i <= 4; i++) s += density(p + uSun * float(i * i) * 0.9, true);
+    for (int i = 1; i <= 4; i++) {
+      vec3 q = p + uSun * float(i * i) * 0.9;
+      // (above the clouds, or no light left: the rest changes nothing)
+      if (q.y > 11.0 || s > 5.5) break;
+      s += density(q, true);
+    }
     return exp(-s * 1.05);
   }
 
   void main() {
+    if (behindTower(vUv, 0.006)) { oFront = vec4(0.0); oBehind = vec4(0.0, 0.0, 0.0, 1.0); return; }
     vec3 dir = rayDir(vUv);
     vec3 bg = mix(sky(dir), MIST, uWhite);
+    // (how much of a cloud's own colour the mist leaves)
+    float own = 1.0 - sqrt(uWhite);
     // inside a cloud the air thickens: fog grows quickly as the dive goes on
     float fogK = 0.011 + uWhite * uWhite * 0.45;
     // forward scattering: clouds glow at the edges when you look towards the sun
@@ -124,16 +140,20 @@ const fragmentShader = `
       if (!met && t >= tP && tP > 0.0) { front = col; Tf = T; col = vec3(0.0); T = 1.0; met = true; }
       vec3 p = uCam + dir * t;
       float dt = 0.5 + t * 0.03;
+      // (so deep in the haze that all from here on has its colour: done)
+      float haze = exp(-t * fogK);
+      if (haze * T < 0.003) break;
       float d = density(p, false);
       if (d > 0.002) {
-        float L = light(p);
+        float a = 1.0 - exp(-d * dt * 1.3);
+        // (the way to the sun is walked only where its light can be seen)
+        float L = T * a * haze * own > 0.004 ? light(p) : 0.5;
         float powder = 1.0 - exp(-d * 2.0);
         float h = smoothstep(-10.0, 12.0, p.y);
         vec3 c = vec3(0.13 + 0.3 * h) + vec3(1.1) * L * mix(0.5, 1.0, powder) * phase;
-        c = mix(c, bg, 1.0 - exp(-t * fogK));
+        c = mix(c, bg, 1.0 - haze);
         // in the dive the cloud is lit from all sides: no dark underside, only mist
-        c = mix(c, MIST, sqrt(uWhite));
-        float a = 1.0 - exp(-d * dt * 1.3);
+        c = mix(c, MIST, 1.0 - own);
         col += T * a * c;
         T *= 1.0 - a;
       }
@@ -165,6 +185,7 @@ const wordsFragment = `
   uniform vec2 uTexel;   // one pixel of the march
   varying vec2 vUv;
   void main() {
+    if (behindTower(vUv, 0.0)) { gl_FragColor = vec4(MIST, 1.0); return; }
     vec3 dir = rayDir(vUv);
     vec3 bg = mix(sky(dir), MIST, uWhite);
     float fogK = 0.011 + uWhite * uWhite * 0.45;
@@ -267,7 +288,7 @@ export function createSky(canvas, { onReady } = {}) {
   const target = new THREE.WebGLRenderTarget(1, 1, { count: 2, depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter });
 
   const uniforms = {
-    uNoise: { value: null }, uTime: { value: 0 },
+    uNoise: { value: null }, uTops: { value: null }, uTower: { value: new THREE.Vector3(1, 0, 0) }, uTime: { value: 0 },
     uTan: { value: Math.tan(THREE.MathUtils.degToRad(30)) }, uAspect: { value: 1 },
     uCam: { value: new THREE.Vector3() }, uRight: { value: new THREE.Vector3() },
     uUp: { value: new THREE.Vector3() }, uFwd: { value: new THREE.Vector3() },
@@ -320,10 +341,10 @@ export function createSky(canvas, { onReady } = {}) {
   const camera = new THREE.Camera();
   // while the sky is seen only through the window, only that part of the
   // screen is drawn (css pixels from the top left; null: all of it)
-  let clip = null;
+  let clip = null, tower = null, cw = 1, ch = 1;
   const draw = () => {
     if (clip) {
-      const H = canvas.clientHeight, y = H - clip.y - clip.h, r = target.width / (canvas.clientWidth || 1);
+      const y = ch - clip.y - clip.h, r = target.width / cw;
       target.scissor.set(Math.floor(clip.x * r), Math.floor(y * r), Math.ceil(clip.w * r) + 2, Math.ceil(clip.h * r) + 2);
       target.scissorTest = true;
       renderer.setScissor(clip.x, y, clip.w, clip.h);
@@ -341,14 +362,15 @@ export function createSky(canvas, { onReady } = {}) {
   const state = { p: 0, sp: 0, l: 0, sl: 0, mx: 0, my: 0, sx: 0, sy: 0 };
   const e = new THREE.Euler(0, 0, 0, 'YXZ'), qt = new THREE.Quaternion();
 
-  function place() {
+  function place(dt = 1 / 60) {
+    const k = ease(0.08, dt), km = ease(0.04, dt);
     // glide with the scroll, but jump along when the page jumps (a link, a reload)
     if (Math.abs(state.p - state.sp) > 0.25) state.sp = state.p;
-    state.sp += (state.p - state.sp) * 0.08;
-    state.sx += (state.mx - state.sx) * 0.04;
-    state.sy += (state.my - state.sy) * 0.04;
+    state.sp += (state.p - state.sp) * k;
+    state.sx += (state.mx - state.sx) * km;
+    state.sy += (state.my - state.sy) * km;
     if (Math.abs(state.l - state.sl) > 0.25) state.sl = state.l;
-    state.sl += (state.l - state.sl) * 0.08;
+    state.sl += (state.l - state.sl) * k;
     const p = state.sp, l = state.sl;
     // behind the glass until EXIT, a short flight, then from DIVE a dive into a
     // cloud; then (l) on down through it and out below the cloud base, where the
@@ -378,6 +400,7 @@ export function createSky(canvas, { onReady } = {}) {
   function resize() {
     const w = canvas.clientWidth, h = canvas.clientHeight;
     if (!w || !h) return;
+    cw = w; ch = h;
     renderer.setSize(w, h, false);
     // (the clouds a step smaller with the rest, when the machine cannot keep up)
     const res = RES * renderer.getPixelRatio() / BASE;
@@ -391,15 +414,18 @@ export function createSky(canvas, { onReady } = {}) {
   addEventListener('resize', resize);
   resize();
 
-  let running = false, raf = 0, last = performance.now();
+  let last = beat.now;
+  const turn = show('sky', 2, frame);
   // (drawn a step smaller when the machine cannot keep up: kit.js)
-  const scale = scalable(renderer, renderer.getPixelRatio(), resize, { steps: 3, cheap: true });
-  scale.running = () => running;
+  const scale = scalable(renderer, renderer.getPixelRatio(), resize, { cheap: true });
+  scale.running = () => turn.on;
   function frame(now) {
-    raf = requestAnimationFrame(frame);
-    uniforms.uTime.value += Math.min(0.05, (now - last) / 1000);
+    const dt = Math.min(0.05, (now - last) / 1000);
+    uniforms.uTime.value += dt;
     last = now;
-    place();
+    place(dt);
+    const before = tower && tower();
+    if (before) uniforms.uTower.value.set(...before); else uniforms.uTower.value.set(1, 0, 0);
     // fully in the mist there is nothing left to draw
     if (uniforms.uWhite.value < 0.99 || uniforms.uDark.value > 0) draw();
   }
@@ -412,6 +438,15 @@ export function createSky(canvas, { onReady } = {}) {
     tex.unpackAlignment = 1;
     tex.needsUpdate = true;
     uniforms.uNoise.value = tex;
+    // the layer that says how high the tops stand, by itself: a flat picture,
+    // which the card looks into faster
+    const N = 64, all = new Uint8Array(buf), at = 0.21 * N - 0.5, z = Math.floor(at), f = at - z, layer = new Float32Array(N * N);
+    for (let i = 0; i < N * N; i++) layer[i] = (all[z * N * N + i] * (1 - f) + all[(z + 1) * N * N + i] * f) / 255;
+    const tops = new THREE.DataTexture(Uint16Array.from(layer, THREE.DataUtils.toHalfFloat), N, N, THREE.RedFormat, THREE.HalfFloatType);
+    tops.minFilter = tops.magFilter = THREE.LinearFilter;
+    tops.wrapS = tops.wrapT = THREE.RepeatWrapping;
+    tops.needsUpdate = true;
+    uniforms.uTops.value = tops;
   }).finally(cloudsDone);
   // warm up while the page is still loading: fly the whole way once, out over the
   // words and into the cloud, one picture at a time, then go back to the window
@@ -429,12 +464,27 @@ export function createSky(canvas, { onReady } = {}) {
   });
 
   return {
-    start() { if (running) return; running = true; last = performance.now(); raf = requestAnimationFrame(frame); },
-    stop() { running = false; cancelAnimationFrame(raf); },
+    start() { if (turn.on) return; last = beat.now; turn.start(); },
+    stop() { turn.stop(); },
     setProgress(p) { state.p = p; },
     setLower(l) { state.l = l; },
     setDark(d) { uniforms.uDark.value = d; },
     setClip(r) { clip = r; },
+    // asked in every frame where the tower stands before it: [left, right,
+    // top] (0..1, y up), or null
+    setTower(f) { tower = f; },
+    // drawn as large as fits this share of a frame (ms), measured out over the
+    // clouds, where there is most of them
+    calibrate(budget) {
+      const was = { ...state }, held = clip;
+      Object.assign(state, { p: 0.6, sp: 0.6 });
+      clip = null;
+      place();
+      scale.fit(costOf(renderer, null, null, draw), budget);
+      Object.assign(state, was);
+      clip = held;
+      place();
+    },
     get white() { return uniforms.uWhite.value; },
     setPointer(x, y) { state.mx = x; state.my = y; },
   };
