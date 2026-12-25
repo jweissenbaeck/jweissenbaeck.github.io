@@ -1,8 +1,8 @@
 // The page on a phone: a version of its own, light where the large one is dark.
 // It is black and white; the only colours are those of the projects' pictures.
-//   hero      the name, as large as the screen, in letters that give way to the
-//             finger (type.js); scrolled, it folds up. Below it who I am: my picture
-//             glides down from above
+//   hero      a wall, light falling on it through a lancet window, and the name with
+//             its shadow (light.js); scrolled, one goes into the light. Behind it who
+//             I am: my picture glides down from above
 //   work      the selected projects, a row of cards with the next one in sight
 //   about     what I do and what I love: the names stand round a drum, as in the
 //             index of the large version; the page turns it, and the picture beside
@@ -15,7 +15,7 @@
 // The page scrolls as the phone itself scrolls. What moves is moved by transform
 // and opacity, by one function a frame (onFrame). The words, the projects and
 // the links are those of index.html.
-import { makeName } from './type.js';
+import { makeLight, NAME } from './light.js';
 import { burn } from './burn.js';
 import { t, cat, apply as applyLang, setLang, onLang, getLang } from './i18n.js';
 
@@ -62,8 +62,9 @@ const loves = [
 // the page --------------------------------------------------------------------
 const main = make(`<main>
 <section class="h" id="top" aria-label="Introduction"><div class="h-stage">
+  <canvas class="h-light" aria-hidden="true"></canvas>
   <div class="h-role"><p data-i18n="hero.what"></p><p data-i18n="hero.where"></p></div>
-  <h1 class="sr">Jacob Weissenbäck</h1><canvas class="h-name" aria-hidden="true"></canvas>
+  <h1 class="h-name" aria-label="Jacob Weissenbäck"><svg viewBox="0 0 ${NAME.w} ${NAME.h}" aria-hidden="true"><path d="${NAME.d}"/></svg></h1>
   <div class="h-me"><div class="h-jack"><img src="img/jacob.webp" alt="Jacob Weissenbäck"></div><h2 data-i18n="nav.me"></h2><p class="h-say"></p></div>
 </div></section>
 <section class="w" id="work" aria-labelledby="work-title">
@@ -164,20 +165,21 @@ function measure() {
   // (always the same speed, whatever the length of the words)
   track.style.animationDuration = `${($('p', track).offsetWidth / 62).toFixed(2)}s`;
   measureDrum();
-  type.resize();
+  light.resize();
   at.rise = riseEls.map(topOf);
   step = Math.max(1, cards[1] ? cards[1].offsetLeft - cards[0].offsetLeft : 1);
   drawnAtX = -1;
 }
 
-// hero: the name folds up as the page goes on, then the text comes
-const type = makeName(stage, name, { reduced, top: () => role.offsetTop + role.offsetHeight + 14, floor: () => innerHeight - 96, seen: () => scrollY < at.way * 0.5 && !layers.length });
+// hero: one goes into the light as the page goes on, then the text comes
+const light = makeLight(stage, $('.h-light'), name, { reduced, isDark: () => isDark(), seen: () => scrollY < at.way * 0.5 && !layers.length });
 let wasY = Math.max(0, scrollY);
 function drawHero(y) {
   if (y > at.way + 2 * vh) return;
-  const p = clamp(y / at.way), f = clamp(p / 0.48);
-  type.scroll(f * f * (3 - 2 * f), y - wasY);
-  put(role, move(0, -60 * clamp((p - 0.3) / 0.16)), 1 - clamp((p - 0.3) / 0.16));
+  const p = clamp(y / at.way), up = -clamp(p / 0.5) * vh;
+  light.scroll(clamp(p / 0.46), up, y - wasY);
+  put(name, move(0, up));
+  put(role, move(0, -40 * clamp((p - 0.04) / 0.14)), 1 - clamp((p - 0.04) / 0.14));
   put(me, 'none', smooth(0.44, 0.52, p));
   // (the picture has its own pace, however the page is scrolled: see phone.css)
   jack.classList.toggle('is-here', p > 0.5);
@@ -293,7 +295,7 @@ addEventListener('scroll', ask, { passive: true });
 function layout() { measure(); drawCards(); placeDock(); ask(); }
 let width = innerWidth;
 addEventListener('resize', () => {
-  type.resize();
+  light.resize();
   // (the browser's bar coming and going changes only the height)
   if (innerWidth === width) return;
   width = innerWidth;
@@ -306,7 +308,7 @@ addEventListener('resize', () => {
 const ground = () => (isDark() ? '#141414' : '#f2f2f2');
 const themeEl = $('meta[name="theme-color"]');
 function shadeBar() {
-  const c = layers.length ? (isDark() ? '#1e1e1e' : '#ffffff') : { top: ground(), me: ground(), work: isDark() ? '#1e1e1e' : '#ffffff', about: isDark() ? '#0a0a0a' : '#151515', contact: isDark() ? '#1e1e1e' : '#ffffff' }[part];
+  const c = layers.length ? (isDark() ? '#1e1e1e' : '#ffffff') : { top: isDark() ? '#121212' : '#b4b4b4', me: ground(), work: isDark() ? '#1e1e1e' : '#ffffff', about: isDark() ? '#0a0a0a' : '#151515', contact: isDark() ? '#1e1e1e' : '#ffffff' }[part];
   if (c && themeEl.content !== c) themeEl.content = c;
 }
 
@@ -344,7 +346,7 @@ function hide(l) {
   l.el.classList.remove('is-open');
   setTimeout(() => { if (!layers.includes(l)) l.el.hidden = true; }, reduced ? 0 : 560);
   cover();
-  type.wake();
+  light.wake();
   l.from?.focus?.({ preventScroll: true });
 }
 let after = null;   // what happens once the way back has been taken
@@ -522,7 +524,7 @@ const themeBtn = $('.d-theme');
 const showTheme = () => {
   themeBtn.setAttribute('aria-checked', isDark());
   shadeBar();
-  type.paint();
+  light.paint();
 };
 // the other one eats its way out from the middle, as fire does through paper: uneven,
 // here faster, there slower, with a grey edge (burn.js)
@@ -599,6 +601,6 @@ Promise.race([Promise.allSettled([document.fonts.load('700 40px Archivo'), docum
   root.classList.remove('is-loading');
   root.classList.add('is-in');
   dock.classList.remove('is-away');
-  type.start();
+  light.start();
   setTimeout(() => $('.loader')?.remove(), 900);
 });

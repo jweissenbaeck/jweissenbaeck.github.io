@@ -22,9 +22,9 @@ The portfolio of Jacob Weissenbäck, UI/UX designer from Salzburg. It is one con
 
 ## On a phone
 
-A phone gets a version of its own, made from the same words and projects in `index.html`. It has no 3D and loads none of its libraries. It is black and white; the only colours are those of the projects' pictures:
+A phone gets a version of its own, made from the same words and projects in `index.html`. It has no 3D scenes and loads none of its libraries. It is black and white; the only colours are those of the projects' pictures:
 
-- **Hero:** the name, as large as the screen, in letters that give way to the finger and fold up when scrolled (`js/type.js`; the outlines in it are Archivo, narrowest and widest cut).
+- **Hero:** a wall with light falling on it through a lancet window, as in the large version, and the name casting its shadow (`js/light.js`, one WebGL 2 shader). The finger moves the light; scrolled, one goes into it.
 - **About me:** a portrait that glides down from above, and a few sentences read word by word (`me.text` in `js/i18n.js`; `{kind|words}` marks the words that count).
 - **Selected Work:** a row of cards, swiped or moved with two arrows.
 - **What I do and love:** names round a drum, as in the project index of the large version. The page turns it from the first to the last, and each name has its picture (`loves` in `js/phone.js`, pictures in `img/loves`).
@@ -43,7 +43,7 @@ legal.html        imprint and privacy notice
 404.html          shown by GitHub Pages for any address that does not exist
 style.css         all styles
 js/main.js        scroll, loader, sound gate, menu, project index, project rooms
-js/phone.js       the version for phones, with phone.css, js/type.js and js/burn.js
+js/phone.js       the version for phones, with phone.css, js/light.js and js/burn.js
 js/paint.js       the paint thrown at the words in the footer
 js/kit.js         shared pieces: renderer, loaders, helpers, dust
 js/hero.js        the window at the top of the tower
