@@ -17,17 +17,21 @@ const FRAG = `#version 300 es
 precision highp float;
 uniform vec2 size; uniform float time, dark, unit; uniform vec4 at; uniform vec3 drops[6]; uniform sampler2D word;
 out vec4 color;
-float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
-float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y); }
-// how far it is to the edge of the liquid (less than nothing: inside)
+// what makes it wobble, -.5 to .5: waves from all sides. (No noise out of squares:
+// their borders wander through the glass as fine lines, the light shows every crease)
+float wave(vec2 p) { return (sin(dot(p, vec2(2.3, 1.1)) + time * .9) + sin(dot(p, vec2(-1.4, 2.5)) - time * .7 + 1.7) + sin(dot(p, vec2(3.1, -1.9)) + time * .6 + 4.2) + sin(dot(p, vec2(.8, 3.4)) + time * .8 + 2.6)) * .125; }
+// how far it is to the edge of the liquid (less than nothing: inside). The drops run
+// into one another without a crease anywhere, neither where two meet nor in the middle
+// of one: the light would show it as a line through the glass
 float liquid(vec2 p) {
   p /= unit;
-  float d = 9.;
+  float e[6], m = 9., sum = 0.;
   for (int i = 0; i < 6; i++) {
-    float e = length(p - drops[i].xy / unit) - drops[i].z / unit, k = .10, h = clamp(.5 + .5 * (d - e) / k, 0., 1.);
-    d = mix(d, e, h) - k * h * (1. - h);
+    float r = drops[i].z / unit, c = abs(r) * .22; vec2 v = p - drops[i].xy / unit;
+    e[i] = sqrt(dot(v, v) + c * c + 1e-6) - sqrt(r * r + c * c) * sign(r); m = min(m, e[i]);
   }
-  return (d + (noise(p * 5.5 + time * .35) - .5) * .026) * unit;
+  for (int i = 0; i < 6; i++) sum += exp((m - e[i]) / .034);
+  return (m - .034 * log(sum) + wave(p * 5.5) * .026) * unit;
 }
 void main() {
   // (everything in widths of the screen, y downwards)
