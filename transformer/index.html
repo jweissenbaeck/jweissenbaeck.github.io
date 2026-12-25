@@ -15,8 +15,8 @@
 <title>Transformer · Jacob Weissenbäck</title>
 <meta name="description" content="Turn a video into MP4, WebM, GIF or MP3, or a photo into JPG, PNG, WebP or ICO, right in the browser.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 44'%3E%3Crect width='30' height='44' fill='%23070707'/%3E%3Cpath d='M6 40V26A19 19 0 0 1 15 9A19 19 0 0 1 24 26V40Z' fill='%23e9e7e2'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="transformer.css?v=2026122404">
-<script type="module" src="transformer.js?v=2026122404"></script>
+<link rel="stylesheet" href="transformer.css?v=2026122408">
+<script type="module" src="transformer.js?v=2026122408"></script>
 </head>
 <body>
 
@@ -48,7 +48,24 @@
       <button class="t-link t-change" type="button" data-t="change">Choose another</button>
     </div>
 
-    <!-- 2 · into what -->
+    <!-- 2 · a photo's shape (photos only) -->
+    <div class="t-shape" hidden>
+      <fieldset class="t-ratios">
+        <legend data-t="ratio">Ratio</legend>
+      </fieldset>
+      <div class="t-ways" hidden>
+        <div class="t-seg t-way" role="group">
+          <button type="button" data-way="crop" data-t="crop" aria-pressed="true">Crop</button><button type="button" data-way="fit" data-t="fit" aria-pressed="false">Fit</button>
+        </div>
+        <div class="t-seg t-fill" role="group" hidden>
+          <button type="button" data-fill="blur" data-t="blur" aria-pressed="true">Blurred</button><button type="button" data-fill="white" data-t="white" aria-pressed="false">White</button><button type="button" data-fill="black" data-t="black" aria-pressed="false">Black</button>
+        </div>
+      </div>
+      <div class="t-stage"><canvas class="t-frame" tabindex="-1"></canvas></div>
+      <p class="t-drag" data-t="drag" hidden>Drag the frame to choose what stays.</p>
+    </div>
+
+    <!-- 3 · into what -->
     <fieldset class="t-formats" hidden>
       <legend data-t="into">Into</legend>
     </fieldset>

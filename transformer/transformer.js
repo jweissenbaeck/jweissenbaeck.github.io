@@ -37,7 +37,16 @@ const WORDS = {
     video: 'Video',
     photo: 'Photo',
     lead: 'Turn a video into MP4, WebM, GIF or MP3.',
-    leadPhoto: 'Turn a photo into JPG, PNG, WebP or ICO.',
+    leadPhoto: 'Change a photo’s ratio, or turn it into JPG, PNG, WebP or ICO.',
+    ratio: 'Ratio',
+    original: 'Original',
+    crop: 'Crop',
+    fit: 'Fit',
+    blur: 'Blurred',
+    white: 'White',
+    black: 'Black',
+    drag: 'Drag the frame to choose what stays.',
+    frameLabel: 'The part of the photo that stays. Arrow keys move it.',
     drop: 'Drop a video here',
     dropPhoto: 'Drop a photo here',
     tap: 'Choose a video',
@@ -76,7 +85,16 @@ const WORDS = {
     video: 'Video',
     photo: 'Foto',
     lead: 'Macht aus einem Video MP4, WebM, GIF oder MP3.',
-    leadPhoto: 'Macht aus einem Foto JPG, PNG, WebP oder ICO.',
+    leadPhoto: 'Ändert das Seitenverhältnis eines Fotos oder macht JPG, PNG, WebP oder ICO daraus.',
+    ratio: 'Seitenverhältnis',
+    original: 'Original',
+    crop: 'Zuschneiden',
+    fit: 'Einpassen',
+    blur: 'Unscharf',
+    white: 'Weiß',
+    black: 'Schwarz',
+    drag: 'Zieh den Rahmen dorthin, was bleiben soll.',
+    frameLabel: 'Der Teil des Fotos, der bleibt. Mit den Pfeiltasten verschieben.',
     drop: 'Video hierher ziehen',
     dropPhoto: 'Foto hierher ziehen',
     tap: 'Video wählen',
@@ -140,6 +158,13 @@ const el = {
   saveMeta: $('.t-save-meta'),
   again: $('.t-again'),
   error: $('.t-error'),
+  shape: $('.t-shape'),
+  ratios: $('.t-ratios'),
+  ways: $('.t-ways'),
+  fill: $('.t-fill'),
+  stage: $('.t-stage'),
+  frame: $('.t-frame'),
+  drag: $('.t-drag'),
 };
 
 /* the two modes ----------------------------------------------------------------- */
@@ -192,6 +217,7 @@ function paint() {
   for (const node of document.querySelectorAll('[data-t]')) node.textContent = word(node.dataset.t);
   for (const b of document.querySelectorAll('.t-lang button')) b.setAttribute('aria-pressed', String(b.dataset.lang === lang));
   for (const b of document.querySelectorAll('.t-mode button')) b.setAttribute('aria-pressed', String(b.dataset.mode === mode));
+  el.frame.setAttribute('aria-label', t('frameLabel'));
   if (source) hint();
 }
 for (const b of document.querySelectorAll('.t-lang button')) {
@@ -409,7 +435,9 @@ function show(step) {
   el.go.hidden = step !== 'ready';
   el.busy.hidden = step !== 'busy';
   el.done.hidden = step !== 'done';
+  el.shape.hidden = !(step === 'ready' && source?.kind === 'photo');
   if (step !== 'ready') el.hint.hidden = true;
+  else if (!el.shape.hidden) requestAnimationFrame(drawFrame);
 }
 function fail(key) {
   el.error.textContent = t(key);
@@ -437,8 +465,10 @@ function hint() {
     if (source.file.size > BIG_BYTES) lines.push(t('big'));
   }
   if (source?.kind === 'photo' && info) {
-    if (format() === 'jpg' && info.clear) lines.push(t('jpgClear'));
-    if (format() === 'ico' && Math.max(info.w, info.h) > 256) lines.push(t('icoSmall'));
+    const filled = shape.ratio && shape.way === 'fit';
+    if (format() === 'jpg' && info.clear && !filled) lines.push(t('jpgClear'));
+    const out = plan(source.image);
+    if (format() === 'ico' && Math.max(out.W, out.H) > 256) lines.push(t('icoSmall'));
   }
   el.hint.textContent = lines.join(' ');
   el.hint.hidden = !lines.length;
@@ -586,8 +616,10 @@ async function choosePhoto(file, ext, kind) {
     const got = await decodePhoto(file, ext, mine);
     if (mine !== job) { got.image.close?.(); return; }
     if (!(got.w > 0 && got.h > 0)) throw new Error('unreadable');
-    source.image = got.image;
+    source.image = got.image instanceof HTMLImageElement ? raster(got.image, got.w, got.h) : got.image;
+    source.thumb = raster(source.image, got.w, got.h, 1400);
     source.info = { w: got.w, h: got.h, clear: hasClear(got.image, got.w, got.h) };
+    shape.fx = shape.fy = 0.5;
     for (const input of el.formats.querySelectorAll('input')) input.disabled = false;
     readyWith([bytes(file.size), dims(got.w, got.h)].join(' · '));
   } catch (e) {
@@ -596,12 +628,213 @@ async function choosePhoto(file, ext, kind) {
   }
 }
 
+/* a photo's shape ---------------------------------------------------------------------- */
+// The ratios on offer, wide over high; 0 keeps the photo's own shape.
+const RATIOS = [['original', 0], ['1:1', 1], ['4:5', 4 / 5], ['3:4', 3 / 4], ['2:3', 2 / 3], ['9:16', 9 / 16],
+  ['4:3', 4 / 3], ['3:2', 3 / 2], ['16:9', 16 / 9], ['2:1', 2], ['21:9', 21 / 9]];
+// The chosen ratio; crop it out or fit the whole photo in; what fills the rest;
+// and where the cut sits, 0..1 across the room it has to move in.
+const shape = { ratio: 0, way: 'crop', fill: 'blur', fx: 0.5, fy: 0.5 };
+const clamp01 = v => Math.max(0, Math.min(1, v));
+
+// A plain canvas copy of a picture, at most `most` pixels on its longer side.
+function raster(image, w, h, most = Infinity) {
+  const k = Math.min(1, most / Math.max(w, h));
+  const c = document.createElement('canvas');
+  c.width = Math.max(1, Math.round(w * k));
+  c.height = Math.max(1, Math.round(h * k));
+  const g = c.getContext('2d');
+  g.imageSmoothingQuality = 'high';
+  g.drawImage(image, 0, 0, c.width, c.height);
+  return c;
+}
+
+// The largest cut of the chosen ratio, in the photo's own pixels.
+function cropRect() {
+  const { w, h } = source.info;
+  const r = shape.ratio;
+  let cw = w, ch = h;
+  if (r > w / h) ch = Math.max(1, Math.round(w / r));
+  else cw = Math.max(1, Math.round(h * r));
+  return { x: Math.round((w - cw) * shape.fx), y: Math.round((h - ch) * shape.fy), w: cw, h: ch };
+}
+
+// What comes out: its size W × H, and how to paint it at any size from `img`
+// (the photo itself, or its small copy for the preview).
+function plan(img) {
+  const { w, h } = source.info;
+  const s = img.width / w;
+  const r = shape.ratio;
+  if (!r) return { W: w, H: h, paint: (g, W, H) => g.drawImage(img, 0, 0, W, H) };
+  if (shape.way === 'crop') {
+    const c = cropRect();
+    return { W: c.w, H: c.h, paint: (g, W, H) => g.drawImage(img, c.x * s, c.y * s, c.w * s, c.h * s, 0, 0, W, H) };
+  }
+  let W = w, H = h;
+  if (r > w / h) W = Math.round(h * r);
+  else H = Math.round(w / r);
+  return {
+    W, H,
+    paint: (g, W2, H2) => {
+      const k = W2 / W;
+      backdrop(g, W2, H2);
+      g.drawImage(img, (W - w) / 2 * k, (H - h) / 2 * k, w * k, h * k);
+    },
+  };
+}
+
+// What fills the room around a fitted photo: white, black, or the photo itself, blurred.
+function backdrop(g, W, H) {
+  if (shape.fill !== 'blur') {
+    g.fillStyle = shape.fill === 'black' ? '#000' : '#fff';
+    g.fillRect(0, 0, W, H);
+    return;
+  }
+  // The small copy, shrunk to a few pixels and spread out again: a soft wash of the photo's colours.
+  const thumb = source.thumb;
+  const tw = 12, th = Math.max(1, Math.round(12 * H / W));
+  const tiny = document.createElement('canvas');
+  tiny.width = tw;
+  tiny.height = th;
+  const k = Math.max(tw / thumb.width, th / thumb.height) * 1.15;
+  tiny.getContext('2d').drawImage(thumb, (tw - thumb.width * k) / 2, (th - thumb.height * k) / 2, thumb.width * k, thumb.height * k);
+  const mid = document.createElement('canvas');
+  mid.width = tw * 10;
+  mid.height = th * 10;
+  const m = mid.getContext('2d');
+  m.imageSmoothingQuality = 'high';
+  m.drawImage(tiny, 0, 0, mid.width, mid.height);
+  g.save();
+  g.imageSmoothingQuality = 'high';
+  g.drawImage(mid, 0, 0, W, H);
+  g.fillStyle = 'rgba(0,0,0,.14)';
+  g.fillRect(0, 0, W, H);
+  g.restore();
+}
+
+// The ratio buttons, each with a little outline of its shape.
+function buildRatios() {
+  for (const [key, r] of RATIOS) {
+    const wrap = document.createElement('label');
+    const input = document.createElement('input');
+    input.type = 'radio';
+    input.name = 'ratio';
+    input.value = key;
+    input.checked = r === shape.ratio;
+    const span = document.createElement('span');
+    const icon = document.createElement('i');
+    if (r) {
+      icon.style.width = (r >= 1 ? 18 : 18 * r).toFixed(1) + 'px';
+      icon.style.height = (r >= 1 ? 18 / r : 18).toFixed(1) + 'px';
+    } else icon.className = 'is-own';
+    const text = document.createElement('b');
+    if (r) text.textContent = key;
+    else text.dataset.t = 'original';
+    span.append(icon, text);
+    wrap.append(input, span);
+    el.ratios.append(wrap);
+  }
+}
+
+// The preview: the whole photo with the cut marked, or the fitted result.
+let view = { k: 1 };
+function drawFrame() {
+  if (!source?.thumb || el.shape.hidden) return;
+  const { w, h } = source.info;
+  const fitted = shape.ratio && shape.way === 'fit';
+  const out = fitted ? plan(source.thumb) : null;
+  const W0 = fitted ? out.W : w, H0 = fitted ? out.H : h;
+  const room = el.stage.clientWidth || 560;
+  const k = Math.min(room / W0, Math.min(innerHeight * 0.46, 440) / H0);
+  const cw = Math.max(1, Math.round(W0 * k)), ch = Math.max(1, Math.round(H0 * k));
+  const dpr = Math.min(devicePixelRatio || 1, 2);
+  const c = el.frame;
+  if (c.width !== Math.round(cw * dpr) || c.height !== Math.round(ch * dpr)) {
+    c.width = Math.round(cw * dpr);
+    c.height = Math.round(ch * dpr);
+  }
+  c.style.width = cw + 'px';
+  c.style.height = ch + 'px';
+  const g = c.getContext('2d');
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g.clearRect(0, 0, cw, ch);
+  g.imageSmoothingQuality = 'high';
+  view = { k };
+
+  let movable = false;
+  if (fitted) out.paint(g, cw, ch);
+  else {
+    g.drawImage(source.thumb, 0, 0, cw, ch);
+    if (shape.ratio) {
+      const r = cropRect();
+      const x = r.x * k, y = r.y * k, rw = r.w * k, rh = r.h * k;
+      movable = r.w < w || r.h < h;
+      // dim what goes, outline what stays, with faint thirds to help place it
+      g.fillStyle = 'rgba(7,7,7,.66)';
+      g.beginPath();
+      g.rect(0, 0, cw, ch);
+      g.rect(x, y, rw, rh);
+      g.fill('evenodd');
+      g.strokeStyle = 'rgba(238,237,233,.28)';
+      g.lineWidth = 1;
+      g.beginPath();
+      for (const f of [1 / 3, 2 / 3]) {
+        g.moveTo(x + rw * f, y); g.lineTo(x + rw * f, y + rh);
+        g.moveTo(x, y + rh * f); g.lineTo(x + rw, y + rh * f);
+      }
+      g.stroke();
+      g.strokeStyle = '#eeede9';
+      g.lineWidth = 1.5;
+      g.strokeRect(x + 0.75, y + 0.75, rw - 1.5, rh - 1.5);
+    }
+  }
+  c.classList.toggle('is-movable', movable);
+  c.tabIndex = movable ? 0 : -1;
+  el.drag.hidden = !movable;
+}
+
+function setRatio(key) {
+  const found = RATIOS.find(([k]) => k === key);
+  if (!found) return;
+  shape.ratio = found[1];
+  shape.fx = shape.fy = 0.5;
+  el.ways.hidden = !shape.ratio;
+  drawFrame();
+  hint();
+}
+function setWay(way) {
+  if (way !== 'crop' && way !== 'fit') return;
+  shape.way = way;
+  for (const b of el.ways.querySelectorAll('[data-way]')) b.setAttribute('aria-pressed', String(b.dataset.way === way));
+  el.fill.hidden = way !== 'fit';
+  drawFrame();
+  hint();
+}
+function setFill(fill) {
+  if (fill !== 'blur' && fill !== 'white' && fill !== 'black') return;
+  shape.fill = fill;
+  for (const b of el.fill.querySelectorAll('[data-fill]')) b.setAttribute('aria-pressed', String(b.dataset.fill === fill));
+  drawFrame();
+}
+
+// Moving the cut: drag it, or use the arrow keys.
+function nudge(dx, dy) {
+  if (source?.kind !== 'photo' || !source.info || !shape.ratio) return;
+  const { w, h } = source.info;
+  const r = cropRect();
+  if (w > r.w) shape.fx = clamp01(shape.fx + dx / (w - r.w));
+  if (h > r.h) shape.fy = clamp01(shape.fy + dy / (h - r.h));
+}
+let dragging = null;
+let queued = false;
+const redraw = () => { if (!queued) { queued = true; requestAnimationFrame(() => { queued = false; drawFrame(); }); } };
+
 const canvasBlob = (c, type, quality) => new Promise(res => c.toBlob(res, type, quality));
 
 // Draws the photo at w × h (smaller if the browser can't hold that many pixels).
 async function drawPhoto(fmt) {
-  const { image, info } = source;
-  let w = info.w, h = info.h;
+  const out = plan(source.image);
+  let w = out.W, h = out.H;
   if (fmt === 'ico') {
     const k = Math.min(1, 256 / Math.max(w, h));
     w = Math.max(1, Math.round(w * k));
@@ -617,7 +850,8 @@ async function drawPhoto(fmt) {
   if (fmt === 'jpg') { g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); }
   g.imageSmoothingEnabled = true;
   g.imageSmoothingQuality = 'high';
-  g.drawImage(image, (c.width - w) / 2, (c.height - h) / 2, w, h);
+  g.translate((c.width - w) / 2, (c.height - h) / 2);
+  out.paint(g, w, h);
   return c;
 }
 
@@ -813,5 +1047,40 @@ if (!framed) {
 }
 addEventListener('pagehide', forget);
 
+// a photo's shape
+el.ratios.addEventListener('change', e => { if (e.target.name === 'ratio') setRatio(e.target.value); });
+el.ways.addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (b?.dataset.way) setWay(b.dataset.way);
+  else if (b?.dataset.fill) setFill(b.dataset.fill);
+});
+el.frame.addEventListener('pointerdown', e => {
+  if (!el.frame.classList.contains('is-movable') || source?.kind !== 'photo') return;
+  e.preventDefault();
+  el.frame.setPointerCapture(e.pointerId);
+  el.frame.classList.add('is-dragging');
+  dragging = { x: e.clientX, y: e.clientY };
+});
+el.frame.addEventListener('pointermove', e => {
+  if (!dragging) return;
+  nudge((e.clientX - dragging.x) / view.k, (e.clientY - dragging.y) / view.k);
+  dragging = { x: e.clientX, y: e.clientY };
+  redraw();
+});
+for (const end of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+  el.frame.addEventListener(end, () => { dragging = null; el.frame.classList.remove('is-dragging'); });
+}
+el.frame.addEventListener('keydown', e => {
+  if (source?.kind !== 'photo' || !source.info) return;
+  const step = (e.shiftKey ? 0.1 : 0.02) * Math.max(source.info.w, source.info.h);
+  const move = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }[e.key];
+  if (!move || !el.frame.classList.contains('is-movable')) return;
+  e.preventDefault();
+  nudge(...move);
+  redraw();
+});
+new ResizeObserver(redraw).observe(el.stage);
+
+buildRatios();
 setMode(mode, { keep: true });
 show('pick');
