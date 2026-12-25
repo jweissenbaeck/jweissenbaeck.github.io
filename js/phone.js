@@ -1,8 +1,13 @@
-// The page on a phone: a version of its own, not the large one made small. The
-// way down is the same (the window, the clouds, the tower, the earth, the cave,
-// the dark), but nothing is worked out in 3D here: the places are pictures taken
-// from the scenes of the large version (img/phone), the page scrolls as the phone
-// itself scrolls, and what moves is only ever moved, never painted anew.
+// The page on a phone: a version of its own. No 3D and no picture of it: a
+// poster of type, pictures and depth, after the words at its end, "Dark first.
+// Then colour." It begins in black; the colour comes from the projects.
+//   hero     the name, and between its lines a window that grows over the screen
+//   work     the selected projects, swiped through, the page taking their colour
+//   index    every project in one list; the one in the middle shows its picture
+//   about    what I do, line by line, from both sides
+//   contact  lies under the page and is uncovered at its end
+// The page scrolls as the phone itself scrolls. What moves is only moved or
+// faded, by one function a frame (onFrame), never laid out or painted anew.
 // The words, the projects and the footer are those of index.html.
 import * as sound from './sound.js';
 import { t, cat, apply as applyLang, setLang, onLang, getLang } from './i18n.js';
@@ -15,9 +20,10 @@ const $ = (s, c = document) => c.querySelector(s);
 const $$ = (s, c = document) => [...c.querySelectorAll(s)];
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+const mixed = (a, b, k) => a + (b - a) * k;
 const smooth = (a, b, v) => { const k = clamp((v - a) / (b - a)); return k * k * (3 - 2 * k); };
 const make = (html) => { const el = document.createElement('template'); el.innerHTML = html.trim(); return el.content.firstElementChild; };
-const img = (name) => `img/phone/${name}.webp`;
+const said = (key) => `<span data-i18n="${key}">${t(key)}</span>`;
 
 const projects = $$('.work-list .win').map((a) => {
   const cover = $('img', a).getAttribute('src'), [discipline, year] = $$('p span', a).map((s) => s.textContent);
@@ -29,125 +35,234 @@ const projects = $$('.work-list .win').map((a) => {
     pictures: (a.dataset.pictures || '').split(/\s+/).filter(Boolean),
   };
 });
+const selected = projects.filter((p) => p.selected);
+const picture = (src) => (src ? `<img src="${src}" alt="" loading="lazy" decoding="async">` : '');
 
-// the hero: the wall with its window, in front of the clouds ------------------
-const stage = $('.hero-stage');
-stage.prepend(
-  make(`<div class="p-sky" aria-hidden="true"><img src="${img('sky')}" alt=""></div>`),
-  make('<p class="p-words" aria-hidden="true"></p>'),
-  make(`<div class="p-cloud" aria-hidden="true"><img src="${img('sky')}" alt=""></div>`),
-  make(`<div class="p-room" aria-hidden="true"><i class="p-light"></i><img src="${img('hero-wall')}" alt=""><img class="p-glass" src="${img('hero-glass')}" alt=""></div>`),
-);
-const wordsEl = $('.p-words');
-const writeWords = () => { wordsEl.replaceChildren(...t('wordsTall').map((w) => make(`<span>${w}</span>`))); };
-writeWords();
+// the page, built from what index.html holds ----------------------------------
+const main = $('main');
+// (photographs fill a whole screen better than drawings of one)
+const wide = selected.filter((p) => p.cover && p.discipline !== 'UI / UX Design');
+const reel = (wide.length ? wide : selected).slice(0, 5).map((p) => p.cover);
+const hero = make(`<section class="q-hero" id="top" aria-label="Introduction"><div class="q-stage">
+  <p class="q-first" aria-hidden="true"><span>Jacob</span></p>
+  <div class="q-window" aria-hidden="true"><div class="q-reel"><img src="${reel[0]}" alt=""><div class="q-dim"></div></div></div>
+  <p class="q-last" aria-hidden="true"><span>Weissenbäck</span></p>
+  <h1 class="sr">Jacob Weissenbäck</h1>
+  <div class="q-role"><p data-i18n="hero.what">${t('hero.what')}</p><p data-i18n="hero.where">${t('hero.where')}</p></div>
+  <p class="q-scroll" aria-hidden="true"><i></i>${said('scroll')}</p>
+  <p class="q-say"></p>
+</div></section>`);
+const work = make(`<section class="q-work" id="work" aria-labelledby="work-title">
+  <div class="q-head"><h2 class="title" id="work-title" data-i18n="work.title">${t('work.title')}</h2><p class="q-count"><b>1</b> / ${selected.length}</p></div>
+  <ol class="q-cards">${selected.map((p) => `<li><button type="button" data-project="${projects.indexOf(p)}">
+    <span class="q-pic">${picture(p.cover)}</span><span class="q-name">${p.title}</span><span class="q-kind"></span></button></li>`).join('')}
+    <li class="q-all"><a href="#index"><b>${projects.length}</b>${said('projects.all')}<i class="mark" aria-hidden="true"></i></a></li></ol>
+  <div class="q-bar" aria-hidden="true"><i></i></div>
+</section>`);
+const band = $('.band');
+const index = make(`<section class="q-index" id="index" aria-labelledby="index-title">
+  <div class="q-head"><h2 class="title" id="index-title" data-i18n="projects.all">${t('projects.all')}</h2><p class="q-count"><b></b></p></div>
+  <div class="q-filter"><div class="q-kinds" role="group"></div>
+    <label class="q-year"><span class="sr" data-i18n="year">${t('year')}</span><select></select><i aria-hidden="true"></i></label></div>
+  <div class="q-body"><ol class="q-list">${projects.map((p, i) => `<li><button type="button" data-project="${i}"><b>${p.title}</b><span></span></button></li>`).join('')}</ol>
+    <div class="q-side" aria-hidden="true"><div class="q-look"></div></div></div>
+</section>`);
+const about = make(`<section class="q-about" id="about" aria-labelledby="about-title">
+  <h2 class="q-small" id="about-title" data-i18n="whatido">${t('whatido')}</h2>
+  <ul>${[0, 1, 2, 3, 4, 5, 6, 7].map((k) => `<li data-i18n="skill.${k}">${t(`skill.${k}`)}</li>`).join('')}</ul>
+</section>`);
+const kindsBox = $('.q-kinds', index);
+kindsBox.append(...$$('.archive-filter button').map((b) => b.cloneNode(true)));
+main.replaceChildren(hero, work, band, index, about);
+for (const s of ['.archive', '.room', '.gate', '.sky', '.cursor', '.cursor', '.cursor']) $(s)?.remove();
+$('.skip').href = '#work';
 
-// the tower: one wall, scrolled down past its windows -------------------------
-const link = (p) => {
-  const href = p.a.getAttribute('href');
-  return href && href !== '#' ? href : '';
+const sayEl = $('.q-say');
+let sayWords = [];
+// (the sentence of the page, one word after the other coming to light)
+const writeSay = () => {
+  sayEl.replaceChildren(...t('words').map((line) => make(`<span>${line.split(' ').map((w) => `<i>${w}</i>`).join(' ')}</span>`)));
+  sayWords = $$('i', sayEl);
 };
-const picture = (p, lazy = true) => (p.cover ? `<img src="${p.cover}" alt=""${lazy ? ' loading="lazy"' : ''} decoding="async">` : '');
-const tower = make(`<div class="p-tower">
-  <div class="p-crown" aria-hidden="true"></div>
-  <div class="p-wall"><ol class="p-works"></ol></div>
-</div>`);
-const works = $('.p-works', tower);
-projects.forEach((p, i) => {
-  if (!p.selected) return;
-  works.append(make(`<li><button class="p-work" type="button" data-project="${i}">
-    <span class="p-view">${picture(p)}<i></i></span>
-    <img class="p-frame" src="${img(i % 2 ? 'window-b' : 'window-a')}" alt="" loading="lazy" decoding="async">
-    <span class="p-name">${p.title}</span><span class="p-kind"></span>
-  </button></li>`));
-});
-const head = $('.work-head');
-$('.p-wall', tower).prepend(head);
-const allButton = head.querySelector('.work-index').cloneNode(true);
-$('.p-wall', tower).append(allButton);
-$('.work').append(tower);
-$('.work-stage').remove();
-$('.ascent').remove();
+writeSay();
 
-// the earth, and the cave under it --------------------------------------------
-const earthWords = $('.earth-depth');
-const earth = make(`<div class="p-earth"><img src="${img('earth')}" alt="" loading="lazy" decoding="async"></div>`);
-earth.append(earthWords);
-$('.earth').remove();
-$('.earth-void').remove();
-$('.work').append(earth);
-$('.scene--cave').replaceWith(make(`<div class="p-cave" aria-hidden="true"><img src="${img('cave')}" alt="" loading="lazy" decoding="async"></div>`));
-const skills = make('<div class="p-skills" aria-hidden="true"></div>');
-[[0, 1, 2, 3], [4, 5, 7, 6]].forEach((side) => skills.append(make(`<p>${side.map((k) => `<span data-i18n="skill.${k}">${t(`skill.${k}`)}</span>`).join('')}</p>`)));
-$('.about-stage').append(skills);
-
-$$('.work-index b, .menu-index b').forEach((b) => { b.textContent = projects.length; });
-const kinds = () => $$('.p-work').forEach((b) => { $('.p-kind', b).textContent = cat(projects[b.dataset.project].discipline); });
-kinds();
-
-// flying through the window, on the scroll of the first screens ---------------
-const room = $('.p-room'), glass = $('.p-glass'), light = $('.p-light'), sky = $('.p-sky'), cloud = $('.p-cloud');
-const title = $('.hero-title'), foot = $('.hero-foot'), shade = $('.hero-shade'), hero = $('.hero');
-let vw = 0, vh = 0, way = 1, aimX = 0, aimY = 0, words = [], heroWas = -1;
-// (each value written only when it has changed)
-const put = (el, transform, opacity) => {
+// what moves, each value written only when it has changed ---------------------
+const put = (el, transform, opacity = 1) => {
   if (el._t !== transform) { el._t = transform; el.style.transform = transform; }
   const o = opacity.toFixed(3);
   if (el._o !== o) { el._o = o; el.style.opacity = o; el.style.visibility = o === '0.000' ? 'hidden' : ''; }
 };
+const move = (x, y, s = 1) => `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0) scale(${s.toFixed(4)})`;
+const topOf = (el) => { let y = 0; for (let e = el; e; e = e.offsetParent) y += e.offsetTop; return y; };
+
+const stage = $('.q-stage'), first = $('.q-first'), last = $('.q-last'), windowEl = $('.q-window'), reelEl = $('.q-reel');
+const dim = $('.q-dim'), role = $('.q-role'), hint = $('.q-scroll'), foot = $('.foot'), claim = $$('.foot-line');
+const lines = $$('li', about), rows = $$('.q-list li', index), look = $('.q-look');
+const cardsEl = $('.q-cards'), cards = $$('.q-cards li', work), bandTrack = $('.band-track');
+let vw = 0, vh = 0, at = {}, grown = 6;
+
 function measure() {
   vw = stage.clientWidth;
   vh = stage.clientHeight;
-  way = hero.offsetHeight - vh;
-  // the picture of the wall covers the screen; the left light of its window is
-  // where the way leads through
-  const k = Math.max(vw / 1000, vh / 2167), at = vh > vw ? 0.5 : 0.44;
-  aimX = (vw - 1000 * k) / 2 + 424 * k;
-  aimY = (vh - 2167 * k) * at + 1035 * k;
-  room.style.transformOrigin = `${aimX}px ${aimY}px`;
-  for (const el of [glass, light]) Object.assign(el.style, { left: `${(vw - 1000 * k) / 2 + 340 * k}px`, top: `${(vh - 2167 * k) * at + 600 * k}px`, width: `${320 * k}px`, height: `${670 * k}px` });
-  words = $$('span', wordsEl);
-  heroWas = -1;
+  // how far the window has to grow until its straight sides and its point have left the screen
+  const w = windowEl.offsetWidth, h = windowEl.offsetHeight;
+  grown = Math.max(vw / w * 1.5, vh / h * 2.1);
+  at = { ww: w, wh: h, near: at.near, mid: at.mid, way: hero.offsetHeight - 2 * vh, work: topOf(work), index: topOf(index), about: topOf(about), end: topOf(about) + about.offsetHeight, band: topOf(band), page: root.scrollHeight };
+  at.lines = lines.map((el) => topOf(el) + el.offsetHeight / 2);
+  at.rows = rows.map((el) => (el.hidden ? -1e6 : topOf(el) + el.offsetHeight / 2));
+  at.set = $('.band-set').offsetWidth;
+  measureCards();
 }
+
+// hero: the two lines of the name part, the window between them grows
 function drawHero(y) {
-  const p = clamp(y / way);
-  if (p === heroWas) return;
-  heroWas = p;
-  const leave = smooth(0, 0.16, p);
-  put(title, `translate3d(0,${(-leave * vh * 0.16).toFixed(1)}px,0)`, 1 - leave);
-  put(foot, 'none', 1 - smooth(0, 0.07, p));
-  put(shade, 'none', 1 - smooth(0.05, 0.25, p));
-  const z = clamp(p / 0.4), s = reduced ? 1 : Math.pow(11, z * z * (1.6 - 0.6 * z)), m = smooth(0, 0.85, z);
-  put(room, reduced ? 'none' : `translate3d(${((vw / 2 - aimX) * m).toFixed(1)}px,${((vh / 2 - aimY) * m).toFixed(1)}px,0) scale(${s.toFixed(4)})`, 1 - smooth(0.78, 1, z));
-  put(glass, 'none', 0.4 * (1 - smooth(0.12, 0.6, z)));
-  put(light, 'none', 1 - smooth(0.05, 0.7, z));
-  // the clouds come nearer, the ones in front a little faster
-  const near = reduced ? 0 : p;
-  put(sky, `translate3d(0,${(-near * vh * 0.03).toFixed(1)}px,0) scale(${(1.02 + near * 0.1).toFixed(4)})`, 1);
-  put(cloud, `translate3d(0,${(-near * vh * 0.05).toFixed(1)}px,0) scale(${(1.02 + near * 0.16).toFixed(4)})`, 1);
-  words.forEach((w, i) => {
-    const k = smooth(0.34 + i * 0.045, 0.56 + i * 0.045, p);
-    put(w, reduced ? 'none' : `translate3d(0,${((1 - k) * vh * 0.24 - near * vh * 0.05).toFixed(1)}px,0)`, reduced ? k : smooth(0, 0.3, k));
+  if (y > at.way + 2 * vh) return;
+  const p = clamp(y / at.way), z = clamp(p / 0.46), e = z * z * (3 - 2 * z);
+  const s = reduced ? mixed(1, grown, z > 0.5 ? 1 : 0) : Math.pow(grown, e);
+  put(first, move(0, -e * vh * 0.55), 1 - smooth(0.5, 0.95, z));
+  put(last, move(0, e * vh * 0.6), 1 - smooth(0.5, 0.95, z));
+  put(windowEl, move(0, -y * 0.02 + (vh / 2 - at.mid) * e, s));
+  // (the picture in it is held against that, so it opens rather than being blown up)
+  // (and is never smaller than what the window shows of it)
+  const seen = Math.min(1.12, Math.max(at.ww * s / vw, at.wh * s / vh) * 1.06);
+  put(reelEl, `scale(${(Math.max(mixed(0.66, 1.12, e), seen) / s).toFixed(5)})`);
+  put(role, move(0, e * vh * 0.6), 1 - smooth(0.05, 0.5, z));
+  put(hint, 'none', 1 - smooth(0, 0.15, z));
+  put(dim, 'none', 0.1 + 0.62 * smooth(0.42, 0.62, p));
+  const n = sayWords.length;
+  sayWords.forEach((w, i) => {
+    const k = smooth(0, 1, (p - 0.5 - (i / n) * 0.36) / 0.12);
+    put(w, reduced ? 'none' : move(0, (1 - k) * 26), k);
+  });
+  put(sayEl, move(0, reduced ? 0 : -smooth(0.5, 1, p) * vh * 0.06), p < 0.46 ? 0 : 1);
+}
+function measureHero() { at.mid = windowEl.offsetTop + windowEl.offsetHeight / 2; }
+
+// what I do: each line comes in from its side, is full in the middle of the
+// screen, and goes on a little to the other
+function drawAbout(y) {
+  if (y + vh < at.about || y > at.end) return;
+  at.lines.forEach((mid, i) => {
+    const d = (mid - y - vh * 0.5) / vh, side = i % 2 ? 1 : -1;
+    const near = clamp(1 - Math.abs(d) / 0.42);
+    put(lines[i], reduced ? 'none' : move(side * vw * (d > 0 ? d * d * 1.7 + d * 0.12 : d * 0.12), 0), 0.16 + 0.84 * smooth(0, 0.8, near));
   });
 }
 
-// how far down the visitor is, for the sound ----------------------------------
-let marks = null, mixed = '';
-const placeOf = (el) => el.getBoundingClientRect().top + scrollY;
-function readMarks() {
-  marks = { tower: placeOf(tower), earth: placeOf(earth), about: placeOf($('.about')), foot: placeOf($('.foot')), end: root.scrollHeight };
+// the band drifts with the page
+function drawBand(y) {
+  if (reduced || y + vh < at.band || y > at.band + 300 || !at.set) return;
+  put(bandTrack, move(-(((y - at.band + vh) * 0.7) % at.set), 0));
 }
+
+// the end, uncovered: its words come from both sides as the page goes up
+function drawFoot(y) {
+  const k = clamp((y + vh - at.end) / foot.offsetHeight);
+  root.classList.toggle('at-end', k > 0);
+  if (!k || reduced) return;
+  claim.forEach((el, i) => put(el, move((i % 2 ? 1 : -1) * (1 - k) * vw * 0.22, (1 - k) * 60)));
+  if (k > 0.9) greet();
+}
+
+// the list: the name in the middle of the screen is the one shown -------------
+let active = -1;
+function drawIndex(y) {
+  if (y + vh < at.index || y > at.about) return;
+  let best = -1, far = Infinity;
+  at.rows.forEach((mid, i) => { const d = Math.abs(mid - y - vh * 0.5); if (d < far) { far = d; best = i; } });
+  if (best < 0 || best === active) return;
+  rows[active]?.classList.remove('is-now');
+  active = best;
+  rows[best].classList.add('is-now');
+  // its picture rises over the last one, settling as it comes
+  const p = projects[best], pane = make(`<div>${p.cover ? `<img src="${p.cover}" alt="" decoding="async">` : ''}</div>`);
+  look.append(pane);
+  const done = () => { while (pane.previousElementSibling) pane.previousElementSibling.remove(); };
+  if (reduced) { done(); return; }
+  pane.animate([{ transform: 'translate3d(0,100%,0)' }, { transform: 'none' }], { duration: 480, easing: 'cubic-bezier(.2,.8,.2,1)' }).finished.then(done, () => {});
+  pane.firstElementChild?.animate([{ transform: 'translate3d(0,-60%,0) scale(1.25)' }, { transform: 'none' }], { duration: 480, easing: 'cubic-bezier(.2,.8,.2,1)' });
+}
+
+// the selected projects: swiped by hand ---------------------------------------
+// the colour of a picture: its strongest one, made dark enough to read on
+const tints = new Map();
+async function tintOf(p) {
+  if (tints.has(p)) return tints.get(p);
+  let tint = '#070707';
+  if (p.cover) {
+    try {
+      const im = new Image();
+      im.src = p.cover;
+      await im.decode();
+      const c = document.createElement('canvas'), g = c.getContext('2d', { willReadFrequently: true });
+      c.width = 10; c.height = 12;
+      g.drawImage(im, 0, 0, 10, 12);
+      const d = g.getImageData(0, 0, 10, 12).data, bins = Array.from({ length: 12 }, () => ({ w: 0, x: 0, y: 0, s: 0 }));
+      for (let i = 0; i < d.length; i += 4) {
+        const [r, gr, b] = [d[i] / 255, d[i + 1] / 255, d[i + 2] / 255], hi = Math.max(r, gr, b), lo = Math.min(r, gr, b), c0 = hi - lo;
+        if (c0 < 0.05) continue;
+        const h = ((hi === r ? (gr - b) / c0 : hi === gr ? 2 + (b - r) / c0 : 4 + (r - gr) / c0) * 60 + 360) % 360, bin = bins[Math.floor(h / 30)];
+        bin.w += c0; bin.x += Math.cos(h * Math.PI / 180) * c0; bin.y += Math.sin(h * Math.PI / 180) * c0; bin.s += c0 * c0;
+      }
+      const top = bins.reduce((a, b) => (b.w > a.w ? b : a));
+      if (top.w > 1) {
+        const h = Math.atan2(top.y, top.x) * 180 / Math.PI, s = clamp(24 + top.s / top.w * 70, 24, 62);
+        tint = `hsl(${h.toFixed(0)} ${s.toFixed(0)}% 17%)`;
+      }
+    } catch (e) { /* stays dark */ }
+  }
+  tints.set(p, tint);
+  return tint;
+}
+let card = -1, step = 1, wideOf = 1, cardsX = -1;
+const cardBits = cards.map((li) => ({ pic: $('.q-pic', li), img: $('img', li), name: $('.q-name', li), kind: $('.q-kind', li) }));
+function measureCards() { step = cards.length > 1 ? cards[1].offsetLeft - cards[0].offsetLeft : 1; wideOf = cards[0].offsetWidth; cardsX = -1; }
+const workNow = $('.q-count b', work), workBar = $('.q-bar i', work);
+function drawCards() {
+  const x = cardsEl.scrollLeft;
+  if (x === cardsX) return;
+  cardsX = x;
+  const here = x / step;
+  cardBits.forEach((c, i) => {
+    const d = i - here;
+    if (!c.pic || Math.abs(d) > 1.6) return;
+    // the picture behind its frame, the frame, the words: three depths
+    if (!reduced) {
+      put(c.pic, `scale(${(1 - Math.min(1, Math.abs(d)) * 0.08).toFixed(4)})`);
+      if (c.img) put(c.img, move(-clamp(d, -1, 1) * wideOf * 0.12, 0));
+      put(c.name, move(d * step * 0.42, 0), 1 - clamp(Math.abs(d) * 1.2));
+      put(c.kind, move(d * step * 0.7, 0), 1 - clamp(Math.abs(d) * 1.4));
+    }
+  });
+  put(workBar, `scaleX(${clamp((here + 1) / selected.length, 0, 1).toFixed(4)})`);
+  const now = clamp(Math.round(here), 0, selected.length - 1);
+  if (now === card) return;
+  card = now;
+  workNow.textContent = now + 1;
+  if (at.near) colour();
+}
+async function colour() {
+  const k = card, tint = await tintOf(selected[k]);
+  if (k === card) work.style.backgroundColor = tint;
+  if (selected[k + 1]) tintOf(selected[k + 1]);
+}
+let cardsAsked = false;
+cardsEl.addEventListener('scroll', () => { if (!cardsAsked) { cardsAsked = true; requestAnimationFrame(() => { cardsAsked = false; drawCards(); }); } }, { passive: true });
+new IntersectionObserver(([e]) => { if (e.isIntersecting && !at.near) { at.near = true; colour(); } }, { rootMargin: '100% 0px' }).observe(work);
+
+// how far down the visitor is, for the sound ----------------------------------
+let heard = '';
 function mix(y) {
-  if (!sound.isEnabled() || !marks) return;
-  const at = y + vh / 2, out = smooth(vh * 0.7, vh * 1.6, y), inTower = smooth(marks.tower, marks.tower + vh, at);
-  const under = smooth(marks.earth, marks.earth + vh, at), deep = smooth(marks.foot - vh * 0.2, marks.foot + vh * 0.5, at);
+  if (!sound.isEnabled()) return;
+  const mid = y + vh / 2, out = smooth(vh * 0.4, vh * 1.4, y), inWork = smooth(at.work, at.work + vh, mid);
+  const under = smooth(at.about - vh * 0.5, at.about + vh * 0.5, mid), deep = smooth(at.end - vh * 0.3, at.end + vh * 0.4, mid);
   const next = {
-    chamber: 1 - out, sky: out * (1 - 0.85 * inTower) * (1 - under), tower: inTower * (1 - under),
-    cave: under * (1 - 0.85 * deep), deep, gallery: 0, towerDepth: clamp((at - marks.tower) / Math.max(1, marks.earth - marks.tower)),
+    chamber: 1 - out, sky: out * (1 - 0.85 * inWork) * (1 - under), tower: inWork * (1 - under), cave: under * (1 - 0.85 * deep), deep, gallery: 0,
+    towerDepth: clamp((mid - at.work) / Math.max(1, at.about - at.work)),
   };
   if (inside) { for (const k of ['chamber', 'sky', 'tower', 'cave', 'deep']) next[k] = 0; next.gallery = 1; }
   const key = Object.values(next).map((v) => v.toFixed(2)).join();
-  if (key !== mixed) { mixed = key; sound.setMix(next); }
+  if (key !== heard) { heard = key; sound.setMix(next); }
 }
 
 // scrolling: at most one look a frame -----------------------------------------
@@ -156,60 +271,64 @@ const top = $('.top');
 function onFrame() {
   asked = false;
   const y = Math.max(0, scrollY);
-  if (y < way + vh || heroWas < 1) drawHero(y);
+  drawHero(y);
+  // (the head of the work and its cards arrive at two speeds)
+  if (!reduced && y + vh > at.work && y < at.work + vh) put(cardsEl, move(0, clamp((at.work - y) / vh) * 110));
+  drawBand(y);
+  drawIndex(y);
+  drawAbout(y);
+  drawFoot(y);
   // the menu goes out of the way going down and comes back going up
   if ((y > lastY) !== (lastY > turnedAt)) turnedAt = lastY;
-  if (y < vh * 0.5) top.classList.remove('is-away');
+  if (y < vh * 0.1) top.classList.remove('is-away');
   else if (Math.abs(y - turnedAt) > 24) top.classList.toggle('is-away', y > turnedAt);
   lastY = y;
   mix(y);
 }
 const ask = () => { if (!asked) { asked = true; requestAnimationFrame(onFrame); } };
 addEventListener('scroll', ask, { passive: true });
-
-let width = 0;
-function layout() {
-  // (the browser's bar coming and going changes only the height: nothing is
-  // laid out anew for that)
+function layout() { measure(); measureHero(); drawCards(); ask(); }
+let width = innerWidth;
+addEventListener('resize', () => {
+  // (the browser's bar coming and going changes only the height)
   if (innerWidth === width) return;
   width = innerWidth;
-  measure();
-  readMarks();
-  ask();
+  const k = card;
+  layout();
+  cardsEl.scrollTo({ left: k * step, behavior: 'instant' });
+});
+new ResizeObserver(layout).observe(main);
+
+// the pictures in the window of the hero, one cut after the other while it is
+// looked at, until the visitor sets off
+let shot = 0;
+function roll() {
+  reel.slice(1).forEach((src) => { const im = new Image(); im.alt = ''; im.src = src; im.decode().then(() => { im.className = 'is-off'; dim.before(im); }, () => {}); });
+  if (reduced) return;
+  setInterval(() => {
+    const all = $$('img', reelEl);
+    if (document.hidden || all.length < 2 || scrollY > vh * 0.25) return;
+    all[shot].classList.add('is-off');
+    shot = (shot + 1) % all.length;
+    all[shot].classList.remove('is-off');
+  }, 1300);
 }
-addEventListener('resize', layout);
-// (what comes in on the way down may move what lies under it)
-new ResizeObserver(readMarks).observe(document.body);
 
-// what is on the screen: windows light up as they reach the middle, words come
-// in once, the band moves only while it is seen
-const watch = (els, margin, change) => {
-  const io = new IntersectionObserver((list) => list.forEach((e) => change(e.target, e.isIntersecting, io)), { rootMargin: margin });
-  els.forEach((el) => io.observe(el));
-};
-const once = (el, on, io) => { if (on) { el.classList.add('is-in'); io.unobserve(el); } };
-watch($$('.p-work .p-view'), '-32% 0px -32% 0px', (el, on) => el.parentElement.classList.toggle('is-lit', on));
-watch([skills], '0px 0px -42% 0px', once);
-watch([head, earthWords, $('.foot-claim'), $('.foot-body')], '0px 0px -14% 0px', once);
-watch([$('.band')], '10% 0px', (el, on) => el.classList.toggle('is-moving', on));
-// (the menu's words are dark while the light stone is under them)
-watch([$('.p-wall', tower)], '-28px 0px -95% 0px', (el, on) => top.classList.toggle('is-light', on));
-
-// layers over the page: the menu, all projects, one project. Each is a step of
-// the browser's history, so the phone's own way back closes it -----------------
+// layers over the page: the menu, one project. Each is a step of the browser's
+// history, so the phone's own way back closes it ------------------------------
 const layers = [];
 let inside = false;
-const page = [$('main'), $('.foot'), top];
+const page = [main, foot, top];
 function cover() {
   const n = layers.length;
   root.classList.toggle('is-covered', n > 0);
   page.forEach((el) => { el.inert = n > 0 && !(el === top && layers[n - 1] === menuLayer); });
-  layers.forEach((l, i) => { l.el.inert = i < n - 1; });
   inside = layers.includes(sheetLayer);
   if (sound.isEnabled()) sound.setMuffled(n > 0 && !inside);
   mix(Math.max(0, scrollY));
 }
-function show(l, from) {
+function openLayer(l, from) {
+  if (layers.includes(l)) return;
   l.from = from || document.activeElement;
   layers.push(l);
   l.el.hidden = false;
@@ -217,19 +336,14 @@ function show(l, from) {
   l.el.classList.add('is-open');
   l.opened?.();
   cover();
+  history.pushState({ jw: layers.length }, '');
 }
 function hide(l) {
   l.el.classList.remove('is-open');
   l.closed?.();
-  const done = () => { if (!layers.includes(l)) l.el.hidden = true; };
-  setTimeout(done, reduced ? 0 : 520);
+  setTimeout(() => { if (!layers.includes(l)) l.el.hidden = true; }, reduced ? 0 : 520);
   cover();
   l.from?.focus?.({ preventScroll: true });
-}
-function openLayer(l, from) {
-  if (layers.includes(l)) return;
-  show(l, from);
-  history.pushState({ jw: layers.length }, '');
 }
 let after = null;   // what happens once the way back has been taken
 function closeLayer(then) {
@@ -248,52 +362,30 @@ addEventListener('popstate', (e) => {
 if (history.state?.jw) history.replaceState(null, '');
 addEventListener('keydown', (e) => { if (e.key === 'Escape') closeLayer(); });
 
-// menu
 const menu = $('.menu'), menuBtn = $('.menu-btn');
 const menuWord = () => { $('.menu-label', menuBtn).textContent = t(layers.includes(menuLayer) ? 'close' : 'menu'); };
-const menuState = (open) => { menuBtn.setAttribute('aria-expanded', open); top.classList.toggle('is-menu', open); };
-const menuLayer = { el: menu, opened() { menuState(true); menuWord(); }, closed() { menuState(false); menuWord(); } };
+const menuState = (open) => { menuBtn.setAttribute('aria-expanded', open); top.classList.toggle('is-menu', open); menuWord(); };
+const menuLayer = { el: menu, opened: () => menuState(true), closed: () => menuState(false) };
+$('.menu-index b').textContent = projects.length;
 menuBtn.addEventListener('click', () => (layers.includes(menuLayer) ? closeLayer() : openLayer(menuLayer, menuBtn)));
-$('.menu-index').addEventListener('click', () => {
-  // (one gives way to the other: no step back in between)
-  hide(layers.pop());
-  show(indexLayer, menuBtn);
-});
+$('.menu-index').addEventListener('click', () => closeLayer(() => goTo('index')));
 
 // the sections: a long way is not scrolled through, it is gone at once
 function goTo(id) {
-  const el = id === 'top' ? null : id === 'work' ? head : document.getElementById(id);
-  const y = !el ? 0 : id === 'work' ? placeOf(el) - 72 : placeOf(el) + (id === 'about' ? vh * 0.55 : 0);
-  scrollTo({ top: y, behavior: reduced || Math.abs(y - scrollY) > vh * 4 ? 'instant' : 'smooth' });
+  const y = { top: 0, work: at.work, index: at.index, about: at.about - vh * 0.12, contact: root.scrollHeight }[id];
+  if (y === undefined) return;
+  scrollTo({ top: y, behavior: reduced || Math.abs(y - scrollY) > vh * 3 ? 'instant' : 'smooth' });
 }
 document.addEventListener('click', (e) => {
   const a = e.target.closest('a[href^="#"]');
   if (!a) return;
   e.preventDefault();
   const id = a.getAttribute('href').slice(1);
-  if (!id) return;
   if (layers.length) closeLayer(() => goTo(id)); else goTo(id);
 });
 
-// all projects: a list, a discipline and a year to choose from ----------------
-const index = make(`<div class="p-index" role="dialog" aria-modal="true" aria-labelledby="p-index-title" hidden>
-  <div class="p-bar"><h2 id="p-index-title"><span data-i18n="projects.all">${t('projects.all')}</span> <b></b></h2>
-    <label class="p-year"><span class="sr" data-i18n="year">${t('year')}</span><select></select><i aria-hidden="true"></i></label>
-    <button class="archive-close" type="button"><span data-i18n="close">${t('close')}</span><i aria-hidden="true"></i></button></div>
-  <div class="p-filter"><div class="p-kinds" role="group"></div></div>
-  <ol class="p-list"></ol>
-</div>`);
-document.body.append(index);
-const indexLayer = { el: index, opened() { $('.archive-close', index).focus({ preventScroll: true }); } };
-const list = $('.p-list', index), yearPick = $('select', index), kindsBox = $('.p-kinds', index);
-kindsBox.append(...$$('.archive-filter button').map((b) => b.cloneNode(true)));
-const kindButtons = $$('button', kindsBox);
-$('.archive').remove();
-$('.room').remove();
-$('.gate').remove();
-list.append(...projects.map((p, i) => make(`<li><button type="button" data-project="${i}">
-  <span class="p-thumb">${picture(p)}</span><span class="p-row"><b>${p.title}</b><span></span></span><span class="p-when">${p.year}</span></button></li>`)));
-const rows = $$('li', list);
+// the filters of the list -----------------------------------------------------
+const yearPick = $('select', index), kindButtons = $$('button', kindsBox), indexCount = $('.q-count b', index);
 const chosen = { kind: '', year: '' };
 const years = [...new Set(projects.map((p) => p.year))].sort((a, b) => b - a);
 const fits = (p, kind, year) => (!kind || p.discipline === kind) && (!year || p.year === year);
@@ -301,33 +393,38 @@ function filter() {
   if (!projects.some((p) => fits(p, chosen.kind, chosen.year))) chosen.kind = '';
   let n = 0;
   rows.forEach((r, i) => { r.hidden = !fits(projects[i], chosen.kind, chosen.year); n += !r.hidden; });
-  $('.p-bar b', index).textContent = n;
+  indexCount.textContent = n;
   kindButtons.forEach((b) => {
     b.setAttribute('aria-pressed', b.dataset.cat === chosen.kind);
     b.disabled = !projects.some((p) => fits(p, b.dataset.cat, chosen.year));
   });
 }
-function writeIndex() {
-  yearPick.replaceChildren(...['', ...years].map((y) => new Option(y || t('years.all'), y, false, y === chosen.year)));
-  rows.forEach((r, i) => { $('.p-row span', r).textContent = cat(projects[i].discipline); });
+function choose(what) {
+  Object.assign(chosen, what);
+  filter();
+  layout();
 }
-writeIndex();
+function writeList() {
+  yearPick.replaceChildren(...['', ...years].map((y) => new Option(y || t('years.all'), y, false, y === chosen.year)));
+  rows.forEach((r, i) => { $('span', r).textContent = `${cat(projects[i].discipline)}, ${projects[i].year}`; });
+  cardBits.forEach((c, i) => { if (c.kind) c.kind.textContent = `${cat(selected[i].discipline)}, ${selected[i].year}`; });
+}
+writeList();
 filter();
-kindButtons.forEach((b) => b.addEventListener('click', () => { chosen.kind = b.dataset.cat; filter(); index.scrollTop = 0; }));
-yearPick.addEventListener('change', () => { chosen.year = yearPick.value; filter(); index.scrollTop = 0; });
-$('.archive-close', index).addEventListener('click', () => closeLayer());
-[$('.work-index', head), allButton].forEach((b) => b.addEventListener('click', () => openLayer(indexLayer, b)));
+kindButtons.forEach((b) => b.addEventListener('click', () => choose({ kind: b.dataset.cat })));
+yearPick.addEventListener('change', () => choose({ year: yearPick.value }));
 
 // one project: its pictures, swiped through, and its words --------------------
 const sheet = make(`<div class="p-sheet" role="dialog" aria-modal="true" aria-labelledby="p-sheet-title" hidden>
-  <div class="p-bar"><p class="p-count" aria-hidden="true"></p>
-    <button class="archive-close" type="button"><span data-i18n="close">${t('close')}</span><i aria-hidden="true"></i></button></div>
+  <div class="p-top"><p class="p-count" aria-hidden="true"></p>
+    <button class="archive-close" type="button">${said('close')}<i aria-hidden="true"></i></button></div>
   <div class="p-pics" tabindex="0"></div>
   <div class="p-text"><p class="ad-meta"><span></span><span></span></p><h2 class="ad-title" id="p-sheet-title"></h2><div class="ad-text"></div>
-    <a class="ad-link" target="_blank" rel="noopener" hidden><span data-i18n="room.view">${t('room.view')}</span><i class="mark" aria-hidden="true"></i></a></div>
+    <a class="ad-link" target="_blank" rel="noopener" hidden>${said('room.view')}<i class="mark" aria-hidden="true"></i></a></div>
+  <button class="p-next" type="button">${said('project.next')}<b></b></button>
 </div>`);
 document.body.append(sheet);
-const pics = $('.p-pics', sheet), count = $('.p-count', sheet);
+const pics = $('.p-pics', sheet), count = $('.p-count', sheet), next = $('.p-next', sheet);
 let open = -1;
 const sheetLayer = { el: sheet, opened() { $('.archive-close', sheet).focus({ preventScroll: true }); } };
 function writeSheet() {
@@ -337,9 +434,10 @@ function writeSheet() {
   $('.ad-title', sheet).textContent = p.title;
   const text = (getLang() === 'de' && d.textDe) || d.text || t('project.soon');
   $('.ad-text', sheet).replaceChildren(...text.split(/\n\s*\n/).map((s) => { const el = document.createElement('p'); el.textContent = s.trim(); return el; }));
-  const a = $('.ad-link', sheet), href = link(p);
-  a.hidden = !href;
-  if (href) a.href = href; else a.removeAttribute('href');
+  const a = $('.ad-link', sheet), href = p.a.getAttribute('href');
+  a.hidden = !href || href === '#';
+  if (a.hidden) a.removeAttribute('href'); else a.href = href;
+  $('b', next).textContent = projects[(open + 1) % projects.length].title;
 }
 const counting = () => {
   const n = pics.children.length, k = clamp(Math.round(pics.scrollLeft / Math.max(1, pics.clientWidth)), 0, n - 1);
@@ -347,7 +445,7 @@ const counting = () => {
   if (count.textContent !== s) count.textContent = s;
 };
 pics.addEventListener('scroll', counting, { passive: true });
-function openProject(i, from) {
+function fillSheet(i) {
   open = i;
   const p = projects[i];
   writeSheet();
@@ -357,20 +455,46 @@ function openProject(i, from) {
     const el = new Image();
     // (only the first two at once, the others as they come near)
     if (k > 1) el.loading = 'lazy';
-    el.decoding = 'async';
+    el.decoding = k ? 'async' : 'sync';
     el.alt = k ? '' : `${p.title}, ${t('cover')}`;
     el.src = src;
     box.append(el);
     return box;
   }));
+  sheet.style.backgroundColor = '#070707';
+  tintOf(p).then((tint) => { if (open === i) sheet.style.backgroundColor = tint; });
+}
+function openProject(i, from) {
+  // the picture touched is the one that opens: it goes from where it stands to
+  // its place in the project
+  const was = from.querySelector('.q-pic')?.getBoundingClientRect();
+  fillSheet(i);
+  if (was) sheet.classList.add('is-lifted');
   openLayer(sheetLayer, from);
   sheet.scrollTop = 0;
   pics.scrollTo({ left: 0, behavior: 'instant' });
   counting();
+  if (!was) return;
+  if (!reduced) {
+    const el = pics.firstElementChild, to = el.getBoundingClientRect();
+    // (as large as the cover is seen in its place: 4 by 5, as in the cards)
+    const w = Math.min(to.width, to.height * 0.8);
+    const move0 = `translate3d(${was.left + was.width / 2 - to.left - to.width / 2}px,${was.top + was.height / 2 - to.top - to.height / 2}px,0) scale(${was.width / w})`;
+    el.animate([{ transform: move0 }, { transform: 'none' }], { duration: 620, easing: 'cubic-bezier(.3,.9,.2,1)' });
+    $('.p-text', sheet).animate([{ opacity: 0, transform: 'translate3d(0,40px,0)' }, { opacity: 1, transform: 'none' }], { duration: 700, delay: 160, easing: 'cubic-bezier(.2,.7,.1,1)', fill: 'backwards' });
+  }
+  setTimeout(() => sheet.classList.remove('is-lifted'), 650);
 }
 document.addEventListener('click', (e) => {
   const b = e.target.closest('[data-project]');
   if (b) openProject(+b.dataset.project, b);
+});
+next.addEventListener('click', () => {
+  fillSheet((open + 1) % projects.length);
+  sheet.scrollTop = 0;
+  pics.scrollTo({ left: 0, behavior: 'instant' });
+  counting();
+  if (!reduced) [pics, $('.p-text', sheet)].forEach((el, k) => el.animate([{ opacity: 0, transform: 'translate3d(0,60px,0)' }, { opacity: 1, transform: 'none' }], { duration: 600, delay: k * 90, easing: 'cubic-bezier(.2,.7,.1,1)', fill: 'backwards' }));
 });
 $('.archive-close', sheet).addEventListener('click', () => closeLayer());
 
@@ -382,7 +506,7 @@ const showSound = () => {
 };
 soundBtn.addEventListener('click', () => {
   sound.setEnabled(!sound.isEnabled());
-  mixed = '';
+  heard = '';
   mix(Math.max(0, scrollY));
   showSound();
 });
@@ -390,6 +514,16 @@ soundBtn.addEventListener('click', () => {
 
 // footer ----------------------------------------------------------------------
 const clean = createPaint($('.foot-claim'), { reduced, thrown: (k) => sound.splat(k) });
+// (the first splash throws itself, so it is seen what a tap on the words does)
+let greeted = false;
+function greet() {
+  if (greeted) return;
+  greeted = true;
+  setTimeout(() => {
+    const words = $$('.foot-in > span'), w = words[words.length - 1], r = w.getBoundingClientRect();
+    if (r.top < innerHeight) w.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: r.left + r.width * 0.42, clientY: r.top + r.height * 0.5 }));
+  }, 700);
+}
 const clock = $('.foot-clock');
 const hhmm = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Europe/Vienna' });
 const tick = () => {
@@ -405,33 +539,22 @@ setInterval(tick, 15000);
 $$('.lang button').forEach((b) => b.addEventListener('click', () => setLang(b.dataset.lang)));
 onLang(() => {
   clean();
-  writeWords();
-  words = $$('span', wordsEl);
-  heroWas = -1;
-  kinds();
-  writeIndex();
+  writeSay();
+  writeList();
   if (open >= 0) writeSheet();
   menuWord();
   showSound();
-  ask();
+  layout();
 });
 showSound();
 
-// in: as soon as the first screen is there --------------------------------------
+// in: as soon as the first screen is there ------------------------------------
 layout();
 onFrame();
-const bar = $('.loader-bar i'), digits = $('.loader-count');
-const first = [document.fonts.ready, ...$$('img', stage).map((el) => el.decode().catch(() => {}))];
-let ready = 0;
-const step = () => {
-  ready++;
-  const k = ready / first.length;
-  bar.style.transform = `scaleX(${k})`;
-  digits.textContent = String(Math.round(k * 100)).padStart(3, '0');
-};
-first.forEach((p) => p.then(step, step));
-Promise.race([Promise.allSettled(first), new Promise((r) => setTimeout(r, 6000))]).then(() => {
+Promise.race([Promise.allSettled([document.fonts.ready, $('img', reelEl).decode()]), new Promise((r) => setTimeout(r, 5000))]).then(() => {
+  layout();
   root.classList.remove('is-loading');
   root.classList.add('is-in');
   setTimeout(() => $('.loader').remove(), 900);
+  setTimeout(roll, 900);
 });
