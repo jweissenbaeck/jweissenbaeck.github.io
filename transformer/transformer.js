@@ -47,6 +47,16 @@ const WORDS = {
     black: 'Black',
     drag: 'Drag the frame to choose what stays.',
     frameLabel: 'The part of the photo that stays. Arrow keys move it.',
+    doneTitle: 'Done.',
+    tweak: 'Change settings',
+    noPreview: 'No preview in this browser',
+    askPhoto: 'Close this photo?',
+    askVideo: 'Close this file?',
+    askBusy: 'Stop and close?',
+    askText: 'It is only open here, so it will be gone, and your settings with it.',
+    askBusyText: 'The conversion is still running and will be stopped.',
+    stay: 'Stay',
+    leave: 'Close',
     drop: 'Drop a video here',
     dropPhoto: 'Drop a photo here',
     tap: 'Choose a video',
@@ -95,6 +105,16 @@ const WORDS = {
     black: 'Schwarz',
     drag: 'Zieh den Rahmen dorthin, was bleiben soll.',
     frameLabel: 'Der Teil des Fotos, der bleibt. Mit den Pfeiltasten verschieben.',
+    doneTitle: 'Fertig.',
+    tweak: 'Einstellungen ändern',
+    noPreview: 'Keine Vorschau in diesem Browser',
+    askPhoto: 'Dieses Foto schließen?',
+    askVideo: 'Diese Datei schließen?',
+    askBusy: 'Abbrechen und schließen?',
+    askText: 'Sie ist nur hier geöffnet und danach weg, samt deinen Einstellungen.',
+    askBusyText: 'Die Umwandlung läuft noch und wird abgebrochen.',
+    stay: 'Bleiben',
+    leave: 'Schließen',
     drop: 'Video hierher ziehen',
     dropPhoto: 'Foto hierher ziehen',
     tap: 'Video wählen',
@@ -157,7 +177,18 @@ const el = {
   save: $('.t-save'),
   saveMeta: $('.t-save-meta'),
   again: $('.t-again'),
-  error: $('.t-error'),
+  tweak: $('.t-tweak'),
+  error: $('.t-panel .t-error'),
+  errorPick: $('.t-error-pick'),
+  main: $('.t-main'),
+  intro: $('.t-intro'),
+  work: $('.t-work'),
+  media: $('.t-media'),
+  ask: $('.t-ask'),
+  askTitle: $('.t-ask-title'),
+  askText: $('.t-ask-text'),
+  askStay: $('.t-ask-stay'),
+  askLeave: $('.t-ask-leave'),
   shape: $('.t-shape'),
   ratios: $('.t-ratios'),
   ways: $('.t-ways'),
@@ -200,6 +231,8 @@ let source = null;      // { kind, file, ext, info, image }
 let job = 0;            // bumps on every new file, so stale answers are dropped
 let cancelled = false;
 let resultURL = '';
+let sourceURL = '';     // the chosen video itself, for its preview
+let downloaded = false; // the result has been saved: closing it loses nothing
 
 /* words on the page ----------------------------------------------------------- */
 // On a phone nothing is dragged, so the box simply asks to be tapped.
@@ -255,7 +288,14 @@ function setMode(next, { keep = false } = {}) {
   buildFormats();
   paint();
 }
-for (const b of document.querySelectorAll('.t-mode button')) b.addEventListener('click', () => setMode(b.dataset.mode));
+for (const b of document.querySelectorAll('.t-mode button')) {
+  b.addEventListener('click', async () => {
+    const next = b.dataset.mode;
+    if (next === mode) return;
+    if (holding() && !(await ask())) return;
+    setMode(next);
+  });
+}
 
 /* the engine ------------------------------------------------------------------- */
 // The 35 MB core is fetched here, with progress, and kept as a blob, so starting
@@ -427,23 +467,81 @@ function kindOf(file, ext) {
 }
 
 /* the steps on screen ---------------------------------------------------------------- */
+// pick: the start page. ready: the file is in, settings beside it. busy: reading
+// the file or converting it. done: the result, ready to save.
 function show(step) {
-  el.drop.hidden = step !== 'pick';
-  el.file.hidden = !(step === 'ready' || step === 'busy');
+  const working = step !== 'pick';
+  const photo = source?.kind === 'photo';
+  const reading = step === 'busy' && !source?.info;
+  el.main.classList.toggle('is-working', working);
+  el.intro.hidden = working;
+  el.drop.hidden = working;
+  el.work.hidden = !working;
+  el.frame.hidden = !(photo && !reading && (step === 'ready' || step === 'busy'));
+  el.media.hidden = !(reading || (!photo && (step === 'ready' || step === 'busy')));
+  el.preview.hidden = step !== 'done';
   el.change.hidden = step !== 'ready';
+  el.shape.hidden = !(photo && step === 'ready');
   el.formats.hidden = step !== 'ready';
   el.go.hidden = step !== 'ready';
   el.busy.hidden = step !== 'busy';
   el.done.hidden = step !== 'done';
-  el.shape.hidden = !(step === 'ready' && source?.kind === 'photo');
-  if (step !== 'ready') el.hint.hidden = true;
-  else if (!el.shape.hidden) requestAnimationFrame(drawFrame);
+  if (step !== 'ready') { el.hint.hidden = true; el.drag.hidden = true; pauseMedia(); }
+  if (!el.frame.hidden) requestAnimationFrame(drawFrame);
 }
 function fail(key) {
-  el.error.textContent = t(key);
-  el.error.hidden = false;
+  const where = el.work.hidden ? el.errorPick : el.error;
+  where.textContent = t(key);
+  where.hidden = false;
 }
-function clearError() { el.error.hidden = true; el.error.textContent = ''; }
+function clearError() {
+  for (const e of [el.error, el.errorPick]) { e.hidden = true; e.textContent = ''; }
+}
+
+// The chosen video (or sound) itself, beside its settings; a quiet box while it is read.
+function setMedia(what) {
+  el.media.replaceChildren();
+  if (what === 'wait') {
+    const box = document.createElement('div');
+    box.className = 't-wait';
+    el.media.append(box);
+    return;
+  }
+  if (!source) return;
+  sourceURL ||= URL.createObjectURL(source.file);
+  const blank = () => {
+    const box = document.createElement('div');
+    box.className = 't-blank';
+    const big = document.createElement('b');
+    big.textContent = source.ext === 'bin' ? '?' : source.ext.toUpperCase();
+    const small = document.createElement('span');
+    small.textContent = source.info?.video ? t('noPreview') : length(source.info?.duration) || '';
+    box.append(big, small);
+    return box;
+  };
+  if (!source.info?.video) {             // sound only
+    const audio = document.createElement('audio');
+    audio.controls = true;
+    audio.preload = 'metadata';
+    audio.src = sourceURL;
+    el.media.append(blank(), audio);
+    return;
+  }
+  const still = source.ext === 'gif';
+  const view = document.createElement(still ? 'img' : 'video');
+  if (!still) {
+    view.controls = true;
+    view.muted = true;
+    view.playsInline = true;
+    view.preload = 'metadata';
+  } else view.alt = '';
+  view.addEventListener('error', () => el.media.replaceChildren(blank()), { once: true });
+  view.src = sourceURL;
+  el.media.append(view);
+}
+function pauseMedia() {
+  for (const m of el.media.querySelectorAll('video, audio')) m.pause();
+}
 
 function progress(p, key) {
   if (key) el.status.textContent = t(key);
@@ -482,6 +580,9 @@ function forget() {
 }
 function letGo(src) {
   src?.image?.close?.();
+  if (sourceURL) URL.revokeObjectURL(sourceURL);
+  sourceURL = '';
+  el.media.replaceChildren();
 }
 
 /* choosing a file ------------------------------------------------------------------------ */
@@ -500,8 +601,10 @@ function beginChoice(file, ext) {
   letGo(source);
   const mine = ++job;
   source = { kind: mode, file, ext, info: null, image: null };
+  downloaded = false;
   el.name.textContent = file.name;
   el.size.textContent = bytes(file.size);
+  setMedia('wait');
   show('busy');
   el.cancel.hidden = true;
   return mine;
@@ -545,6 +648,7 @@ async function chooseVideo(file, ext, kind) {
     }
     const on = el.formats.querySelector('input:checked');
     if (on?.disabled) (el.formats.querySelector('input:not(:disabled)') || {}).checked = true;
+    setMedia('source');
     readyWith([bytes(file.size), length(info.duration)].filter(Boolean).join(' · '));
   } catch (e) {
     if (mine !== job) return;
@@ -690,8 +794,20 @@ function backdrop(g, W, H) {
     g.fillRect(0, 0, W, H);
     return;
   }
-  // The small copy, shrunk to a few pixels and spread out again: a soft wash of the photo's colours.
   const thumb = source.thumb;
+  // Where the browser can blur while drawing: the photo, enlarged to cover, softly blurred.
+  if (typeof g.filter === 'string') {
+    const k = Math.max(W / thumb.width, H / thumb.height) * 1.3;
+    g.save();
+    g.filter = `blur(${Math.max(8, Math.round(Math.max(W, H) / 22))}px)`;
+    g.drawImage(thumb, (W - thumb.width * k) / 2, (H - thumb.height * k) / 2, thumb.width * k, thumb.height * k);
+    g.filter = 'none';
+    g.fillStyle = 'rgba(0,0,0,.14)';
+    g.fillRect(0, 0, W, H);
+    g.restore();
+    return;
+  }
+  // Elsewhere: the small copy, shrunk to a few pixels and spread out again.
   const tw = 12, th = Math.max(1, Math.round(12 * H / W));
   const tiny = document.createElement('canvas');
   tiny.width = tw;
@@ -737,15 +853,19 @@ function buildRatios() {
 }
 
 // The preview: the whole photo with the cut marked, or the fitted result.
+const WIDE = matchMedia('(min-width: 920px)');
 let view = { k: 1 };
 function drawFrame() {
-  if (!source?.thumb || el.shape.hidden) return;
+  if (!source?.thumb || el.frame.hidden) return;
   const { w, h } = source.info;
   const fitted = shape.ratio && shape.way === 'fit';
   const out = fitted ? plan(source.thumb) : null;
   const W0 = fitted ? out.W : w, H0 = fitted ? out.H : h;
-  const room = el.stage.clientWidth || 560;
-  const k = Math.min(room / W0, Math.min(innerHeight * 0.46, 440) / H0);
+  // as large as the stage allows: its inner box beside the settings, or most of a phone's height
+  const pad = parseFloat(getComputedStyle(el.stage).paddingLeft) || 0;
+  const roomW = Math.max(80, el.stage.clientWidth - 2 * pad);
+  const roomH = WIDE.matches ? Math.max(80, el.stage.clientHeight - 2 * pad) : Math.min(innerHeight * 0.56, 520);
+  const k = Math.min(roomW / W0, roomH / H0);
   const cw = Math.max(1, Math.round(W0 * k)), ch = Math.max(1, Math.round(H0 * k));
   const dpr = Math.min(devicePixelRatio || 1, 2);
   const c = el.frame;
@@ -790,7 +910,7 @@ function drawFrame() {
   }
   c.classList.toggle('is-movable', movable);
   c.tabIndex = movable ? 0 : -1;
-  el.drag.hidden = !movable;
+  el.drag.hidden = !(movable && !el.shape.hidden);
 }
 
 function setRatio(key) {
@@ -974,6 +1094,7 @@ async function convert() {
 
 function finish(blob, fmt, extra = '') {
   resultURL = URL.createObjectURL(blob);
+  downloaded = false;
   let view;
   if (fmt === 'mp3') {
     view = document.createElement('audio');
@@ -1024,6 +1145,51 @@ function restart({ focus = true } = {}) {
 el.input.addEventListener('change', () => { const f = el.input.files?.[0]; el.input.value = ''; if (f) choose(f); });
 el.change.addEventListener('click', () => restart());
 el.again.addEventListener('click', () => restart());
+el.tweak.addEventListener('click', () => { forget(); show('ready'); hint(); el.go.focus({ preventScroll: true }); });
+el.save.addEventListener('click', () => { downloaded = true; });
+
+/* before an open file is closed ----------------------------------------------------------- */
+// Switching between video and photo, or following a link away, first asks; closing
+// or reloading the tab gets the browser's own question.
+let leaving = false;
+function holding() {
+  if (!source) return false;
+  return !(downloaded && !el.done.hidden);   // a saved result loses nothing
+}
+function ask() {
+  const busy = !el.busy.hidden && !el.cancel.hidden;
+  el.askTitle.textContent = t(busy ? 'askBusy' : source?.kind === 'photo' ? 'askPhoto' : 'askVideo');
+  el.askText.textContent = t(busy ? 'askBusyText' : 'askText');
+  return new Promise(resolve => {
+    const end = answer => {
+      el.askStay.onclick = el.askLeave.onclick = el.ask.oncancel = el.ask.onclick = null;
+      if (el.ask.open) el.ask.close();
+      resolve(answer);
+    };
+    el.askStay.onclick = () => end(false);
+    el.askLeave.onclick = () => end(true);
+    el.ask.oncancel = e => { e.preventDefault(); end(false); };          // Esc
+    el.ask.onclick = e => {                                              // a click beside the box
+      const r = el.ask.getBoundingClientRect();
+      if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) end(false);
+    };
+    el.ask.showModal();
+    el.askStay.focus();
+  });
+}
+document.addEventListener('click', async e => {
+  const a = e.target.closest('a[href]');
+  if (!a || a === el.save || a.target === '_blank' || e.defaultPrevented) return;
+  if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+  if (!holding()) return;
+  e.preventDefault();
+  if (await ask()) { leaving = true; location.href = a.href; }
+});
+addEventListener('beforeunload', e => {
+  if (!holding() || leaving) return;
+  e.preventDefault();
+  e.returnValue = '';
+});
 el.go.addEventListener('click', convert);
 el.cancel.addEventListener('click', cancel);
 el.formats.addEventListener('change', () => { picked[mode] = format(); hint(); });

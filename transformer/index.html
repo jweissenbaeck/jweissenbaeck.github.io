@@ -15,8 +15,8 @@
 <title>Transformer · Jacob Weissenbäck</title>
 <meta name="description" content="Turn a video into MP4, WebM, GIF or MP3, or a photo into JPG, PNG, WebP or ICO, right in the browser.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 44'%3E%3Crect width='30' height='44' fill='%23070707'/%3E%3Cpath d='M6 40V26A19 19 0 0 1 15 9A19 19 0 0 1 24 26V40Z' fill='%23e9e7e2'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="transformer.css?v=2026122408">
-<script type="module" src="transformer.js?v=2026122408"></script>
+<link rel="stylesheet" href="transformer.css?v=2026122502">
+<script type="module" src="transformer.js?v=2026122502"></script>
 </head>
 <body>
 
@@ -31,69 +31,95 @@
 </header>
 
 <main class="t-main">
-  <h1 class="t-title">Transformer</h1>
-  <p class="t-lead" data-t="lead">Turn a video into MP4, WebM, GIF or MP3.</p>
-
-  <div class="t-card">
-    <!-- 1 · a file -->
-    <label class="t-drop">
-      <input class="t-input" type="file" accept="video/*,audio/*,.mkv,.mov,.m4v,.avi,.wmv,.flv,.3gp,.ts,.mts,.m2ts,.ogv,.mpg,.mpeg,.vob">
-      <span class="t-drop-big" data-t="drop">Drop a video here</span>
-      <span class="t-drop-small" data-t="choose">or click to choose one</span>
-    </label>
-
-    <div class="t-file" hidden>
-      <p class="t-file-name"></p>
-      <p class="t-file-size"></p>
-      <button class="t-link t-change" type="button" data-t="change">Choose another</button>
-    </div>
-
-    <!-- 2 · a photo's shape (photos only) -->
-    <div class="t-shape" hidden>
-      <fieldset class="t-ratios">
-        <legend data-t="ratio">Ratio</legend>
-      </fieldset>
-      <div class="t-ways" hidden>
-        <div class="t-seg t-way" role="group">
-          <button type="button" data-way="crop" data-t="crop" aria-pressed="true">Crop</button><button type="button" data-way="fit" data-t="fit" aria-pressed="false">Fit</button>
-        </div>
-        <div class="t-seg t-fill" role="group" hidden>
-          <button type="button" data-fill="blur" data-t="blur" aria-pressed="true">Blurred</button><button type="button" data-fill="white" data-t="white" aria-pressed="false">White</button><button type="button" data-fill="black" data-t="black" aria-pressed="false">Black</button>
-        </div>
-      </div>
-      <div class="t-stage"><canvas class="t-frame" tabindex="-1"></canvas></div>
-      <p class="t-drag" data-t="drag" hidden>Drag the frame to choose what stays.</p>
-    </div>
-
-    <!-- 3 · into what -->
-    <fieldset class="t-formats" hidden>
-      <legend data-t="into">Into</legend>
-    </fieldset>
-    <p class="t-hint" hidden></p>
-    <button class="t-go" type="button" hidden data-t="go">Convert</button>
-
-    <!-- 3 · while it works -->
-    <div class="t-busy" hidden>
-      <div class="t-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div>
-      <p class="t-status" aria-live="polite"><span class="t-status-text"></span><span class="t-pct"></span></p>
-      <button class="t-link t-cancel" type="button" data-t="cancel">Cancel</button>
-    </div>
-
-    <!-- 4 · done -->
-    <div class="t-done" hidden>
-      <div class="t-preview"></div>
-      <a class="t-save" href="#" download><span data-t="save">Download</span> <span class="t-save-meta"></span></a>
-      <button class="t-link t-again" type="button" data-t="again">Convert another file</button>
-    </div>
-
-    <p class="t-error" role="alert" hidden></p>
+  <!-- the start: a title, one line, and a place for the file -->
+  <div class="t-intro">
+    <h1 class="t-title">Transformer</h1>
+    <p class="t-lead" data-t="lead">Turn a video into MP4, WebM, GIF or MP3.</p>
   </div>
 
+  <label class="t-drop">
+    <input class="t-input" type="file" accept="video/*,audio/*,.mkv,.mov,.m4v,.avi,.wmv,.flv,.3gp,.ts,.mts,.m2ts,.ogv,.mpg,.mpeg,.vob">
+    <span class="t-drop-big" data-t="drop">Drop a video here</span>
+    <span class="t-drop-small" data-t="choose">or click to choose one</span>
+  </label>
+  <p class="t-error t-error-pick" role="alert" hidden></p>
+
+  <!-- once a file is in: the file large on one side, the settings on the other -->
+  <div class="t-work" hidden>
+    <section class="t-view">
+      <div class="t-stage">
+        <canvas class="t-frame" tabindex="-1" hidden></canvas>
+        <div class="t-media" hidden></div>
+        <div class="t-preview" hidden></div>
+      </div>
+      <p class="t-drag" data-t="drag" hidden>Drag the frame to choose what stays.</p>
+      <div class="t-file">
+        <div class="t-file-text">
+          <p class="t-file-name"></p>
+          <p class="t-file-size"></p>
+        </div>
+        <button class="t-link t-change" type="button" data-t="change">Choose another</button>
+      </div>
+    </section>
+
+    <section class="t-panel">
+      <div class="t-shape" hidden>
+        <fieldset class="t-ratios">
+          <legend data-t="ratio">Ratio</legend>
+        </fieldset>
+        <div class="t-ways" hidden>
+          <div class="t-tabs t-way" role="group">
+            <button type="button" data-way="crop" aria-pressed="true"><span data-t="crop">Crop</span></button>
+            <button type="button" data-way="fit" aria-pressed="false"><span data-t="fit">Fit</span></button>
+          </div>
+          <div class="t-swatches t-fill" role="group" hidden>
+            <button type="button" data-fill="blur" aria-pressed="true"><i aria-hidden="true"></i><span data-t="blur">Blurred</span></button>
+            <button type="button" data-fill="white" aria-pressed="false"><i aria-hidden="true"></i><span data-t="white">White</span></button>
+            <button type="button" data-fill="black" aria-pressed="false"><i aria-hidden="true"></i><span data-t="black">Black</span></button>
+          </div>
+        </div>
+      </div>
+
+      <fieldset class="t-formats" hidden>
+        <legend data-t="into">Into</legend>
+      </fieldset>
+      <p class="t-hint" hidden></p>
+      <button class="t-go" type="button" hidden data-t="go">Convert</button>
+
+      <div class="t-busy" hidden>
+        <div class="t-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div>
+        <p class="t-status" aria-live="polite"><span class="t-status-text"></span><span class="t-pct"></span></p>
+        <button class="t-link t-cancel" type="button" data-t="cancel">Cancel</button>
+      </div>
+
+      <div class="t-done" hidden>
+        <p class="t-done-title" data-t="doneTitle">Done.</p>
+        <a class="t-save" href="#" download><span data-t="save">Download</span></a>
+        <p class="t-save-meta"></p>
+        <div class="t-done-more">
+          <button class="t-link t-tweak" type="button" data-t="tweak">Change settings</button>
+          <button class="t-link t-again" type="button" data-t="again">Convert another file</button>
+        </div>
+      </div>
+
+      <p class="t-error" role="alert" hidden></p>
+    </section>
+  </div>
 </main>
+
+<!-- asked before an open file is closed by switching or leaving -->
+<dialog class="t-ask" aria-labelledby="t-ask-title" aria-describedby="t-ask-text">
+  <p class="t-ask-title" id="t-ask-title"></p>
+  <p class="t-ask-text" id="t-ask-text"></p>
+  <div class="t-ask-buttons">
+    <button class="t-ask-stay" type="button" data-t="stay">Stay</button>
+    <button class="t-ask-leave" type="button" data-t="leave">Close</button>
+  </div>
+</dialog>
 
 <footer class="t-foot">
   <a href="../" data-t="back">Portfolio</a>
-  <a href="vendor/NOTICE.txt" data-t="licences">Licences</a>
+  <a href="vendor/NOTICE.txt" target="_blank" rel="noopener" data-t="licences">Licences</a>
 </footer>
 
 <noscript><p class="t-noscript">The Transformer needs JavaScript.</p></noscript>
