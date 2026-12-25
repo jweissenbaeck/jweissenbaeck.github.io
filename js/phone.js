@@ -1,8 +1,8 @@
 // The page on a phone: a version of its own, light where the large one is dark.
 // It is black and white; the only colours are those of the projects' pictures.
-//   hero      the name, and the tools of what I do, falling, piling up on the dock,
-//             thrown about, used (balls.js); over the name they turn it into its opposite.
-//             Below it who I am: my picture glides down from above
+//   hero      the name, as large as the screen, in letters that give way to the
+//             finger (type.js); scrolled, it folds up. Below it who I am: my picture
+//             glides down from above
 //   work      the selected projects, a row of cards with the next one in sight
 //   about     what I do and what I love: the names stand round a drum, as in the
 //             index of the large version; the page turns it, and the picture beside
@@ -15,7 +15,7 @@
 // The page scrolls as the phone itself scrolls. What moves is moved by transform
 // and opacity, by one function a frame (onFrame). The words, the projects and
 // the links are those of index.html.
-import { makeBalls } from './balls.js';
+import { makeName } from './type.js';
 import { burn } from './burn.js';
 import { t, cat, apply as applyLang, setLang, onLang, getLang } from './i18n.js';
 
@@ -63,8 +63,7 @@ const loves = [
 const main = make(`<main>
 <section class="h" id="top" aria-label="Introduction"><div class="h-stage">
   <div class="h-role"><p data-i18n="hero.what"></p><p data-i18n="hero.where"></p></div>
-  <h1 class="h-name" aria-label="Jacob Weissenbäck">${['Jacob', 'Weissenbäck'].map((w) => `<span aria-hidden="true">${[...w].map((c) => `<i>${c}</i>`).join('')}</span>`).join('')}</h1>
-  <div class="h-balls" aria-hidden="true"></div>
+  <h1 class="sr">Jacob Weissenbäck</h1><canvas class="h-name" aria-hidden="true"></canvas>
   <div class="h-me"><div class="h-jack"><img src="img/jacob.webp" alt="Jacob Weissenbäck"></div><h2 data-i18n="nav.me"></h2><p class="h-say"></p></div>
 </div></section>
 <section class="w" id="work" aria-labelledby="work-title">
@@ -144,7 +143,7 @@ const put = (el, transform, opacity = 1) => {
 const move = (x, y, s = 1) => `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0) scale(${s.toFixed(4)})`;
 const topOf = (el) => { let y = 0; for (let e = el; e; e = e.offsetParent) y += e.offsetTop; return y; };
 
-const hero = $('.h'), stage = $('.h-stage'), role = $('.h-role'), name = $('.h-name'), ballBox = $('.h-balls'), me = $('.h-me h2'), jack = $('.h-jack');
+const hero = $('.h'), stage = $('.h-stage'), role = $('.h-role'), name = $('.h-name'), me = $('.h-me h2'), jack = $('.h-jack');
 const work = $('.w'), strip = $('.w-strip'), cards = $$('.w-strip li');
 const about = $('.a'), track = $('.a-track'), way = $('.a-way'), drumBox = $('.a-drum'), names = $$('.a-drum li'), print = $('.a-pic'), prints = $$('.a-pic img');
 let vh = 0, at = {};
@@ -157,7 +156,6 @@ function fit(el, width, most = Infinity) {
 }
 function measure() {
   vh = stage.clientHeight;
-  $$('span', name).forEach((el) => fit(el, name.clientWidth));
   const words = $$('.c-title > span');
   // (as wide as the screen, whatever its width)
   fit(me, $('.h-me').clientWidth - parseFloat(getComputedStyle($('.h-me')).paddingRight), vh * 0.15);
@@ -166,20 +164,20 @@ function measure() {
   // (always the same speed, whatever the length of the words)
   track.style.animationDuration = `${($('p', track).offsetWidth / 62).toFixed(2)}s`;
   measureDrum();
-  balls.resize();
+  type.resize();
   at.rise = riseEls.map(topOf);
   step = Math.max(1, cards[1] ? cards[1].offsetLeft - cards[0].offsetLeft : 1);
   drawnAtX = -1;
 }
 
-// hero: the name and the rounds go up with the page, then the text comes
-const balls = makeBalls(stage, ballBox, { reduced, t, floor: () => innerHeight - 84, seen: () => scrollY < at.way * 0.5 && !layers.length });
+// hero: the name folds up as the page goes on, then the text comes
+const type = makeName(stage, name, { reduced, top: () => role.offsetTop + role.offsetHeight + 14, floor: () => innerHeight - 96, seen: () => scrollY < at.way * 0.5 && !layers.length });
+let wasY = Math.max(0, scrollY);
 function drawHero(y) {
   if (y > at.way + 2 * vh) return;
-  const p = clamp(y / at.way), up = -clamp(p / 0.52) * vh;
-  put(name, move(0, up));
-  put(role, move(0, up));
-  put(ballBox, move(0, up));
+  const p = clamp(y / at.way), f = clamp(p / 0.48);
+  type.scroll(f * f * (3 - 2 * f), y - wasY);
+  put(role, move(0, -60 * clamp((p - 0.3) / 0.16)), 1 - clamp((p - 0.3) / 0.16));
   put(me, 'none', smooth(0.44, 0.52, p));
   // (the picture has its own pace, however the page is scrolled: see phone.css)
   jack.classList.toggle('is-here', p > 0.5);
@@ -195,7 +193,7 @@ function drawHero(y) {
 const near = (list, x) => list.reduce((best, el, i) => { const r = el.getBoundingClientRect(), d = Math.abs(r.left + r.width / 2 - x); return d < best[1] ? [i, d] : best; }, [0, Infinity])[0];
 if (!reduced) {
   document.addEventListener('pointerdown', (e) => {
-    const line = e.target.closest('.h-name span, .c-title > span, .h-say .is-marked');
+    const line = e.target.closest('.c-title > span, .h-say .is-marked');
     if (!line) return;
     line.style.overflow = 'visible';
     const letters = $$('i, b', line), k = near(letters, e.clientX);
@@ -278,13 +276,12 @@ new IntersectionObserver(([e], seen) => {
 drumBox.addEventListener('click', (e) => { const b = e.target.closest('[data-love]'); if (b) scrollTo({ top: at.about + drum.len * b.dataset.love / (names.length - 1), behavior: reduced ? 'instant' : 'smooth' }); });
 
 // scrolling: at most one look a frame -----------------------------------------
-let wasY = Math.max(0, scrollY), asked = false, part = '';
+let asked = false, part = '';
 const ways = $$('.d-main a', dock), pill = $('.d-pill', dock);
 function onFrame() {
   asked = false;
   const y = Math.max(0, scrollY);
   drawHero(y);
-  if (y < at.way * 0.5 && Math.abs(y - wasY) > 2) balls.stir(y - wasY);
   wasY = y;
   drawRise(y);
   drawDrum(y);
@@ -296,7 +293,7 @@ addEventListener('scroll', ask, { passive: true });
 function layout() { measure(); drawCards(); placeDock(); ask(); }
 let width = innerWidth;
 addEventListener('resize', () => {
-  balls.resize();
+  type.resize();
   // (the browser's bar coming and going changes only the height)
   if (innerWidth === width) return;
   width = innerWidth;
@@ -347,7 +344,7 @@ function hide(l) {
   l.el.classList.remove('is-open');
   setTimeout(() => { if (!layers.includes(l)) l.el.hidden = true; }, reduced ? 0 : 560);
   cover();
-  balls.wake();
+  type.wake();
   l.from?.focus?.({ preventScroll: true });
 }
 let after = null;   // what happens once the way back has been taken
@@ -525,6 +522,7 @@ const themeBtn = $('.d-theme');
 const showTheme = () => {
   themeBtn.setAttribute('aria-checked', isDark());
   shadeBar();
+  type.paint();
 };
 // the other one eats its way out from the middle, as fire does through paper: uneven,
 // here faster, there slower, with a grey edge (burn.js)
@@ -601,6 +599,6 @@ Promise.race([Promise.allSettled([document.fonts.load('700 40px Archivo'), docum
   root.classList.remove('is-loading');
   root.classList.add('is-in');
   dock.classList.remove('is-away');
-  balls.start();
+  type.start();
   setTimeout(() => $('.loader')?.remove(), 900);
 });
