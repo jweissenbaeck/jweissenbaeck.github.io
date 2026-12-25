@@ -1,8 +1,8 @@
 // The page on a phone: a version of its own, light where the large one is dark.
 // It is black and white; the only colours are those of the projects' pictures.
-//   hero      the name, and rounds with signs of what I do, falling, lying on the dock,
+//   hero      the name, and tags with what I do, falling, piling up on the dock,
 //             thrown about (balls.js); over the name they turn it into its opposite.
-//             Below it who I am: my picture comes together out of strips
+//             Below it who I am: my picture glides down from above
 //   work      the selected projects, a row of cards with the next one in sight
 //   about     what I do and what I love: the names stand round a drum, as in the
 //             index of the large version; the page turns it, and the picture beside
@@ -16,6 +16,7 @@
 // and opacity, by one function a frame (onFrame). The words, the projects and
 // the links are those of index.html.
 import { makeBalls } from './balls.js';
+import { burn } from './burn.js';
 import { t, cat, apply as applyLang, setLang, onLang, getLang } from './i18n.js';
 
 const root = document.documentElement;
@@ -64,7 +65,7 @@ const main = make(`<main>
   <div class="h-role"><p data-i18n="hero.what"></p><p data-i18n="hero.where"></p></div>
   <h1 class="h-name" aria-label="Jacob Weissenbäck">${['Jacob', 'Weissenbäck'].map((w) => `<span aria-hidden="true">${[...w].map((c) => `<i>${c}</i>`).join('')}</span>`).join('')}</h1>
   <div class="h-balls" aria-hidden="true"></div>
-  <div class="h-me"><div class="h-jack" role="img" aria-label="Jacob Weissenbäck">${`<span><img src="img/jacob-strips.webp" alt=""></span>`.repeat(7)}</div><h2 data-i18n="nav.me"></h2><p class="h-say"></p></div>
+  <div class="h-me"><div class="h-jack"><img src="img/jacob.webp" alt="Jacob Weissenbäck"></div><h2 data-i18n="nav.me"></h2><p class="h-say"></p></div>
 </div></section>
 <section class="w" id="work" aria-labelledby="work-title">
   <div class="w-head"><h2 class="big rise" id="work-title" data-rise="work.title"></h2><p class="w-count" aria-hidden="true"><b>1</b>/${selected.length}</p></div>
@@ -141,7 +142,7 @@ const put = (el, transform, opacity = 1) => {
 const move = (x, y, s = 1) => `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0) scale(${s.toFixed(4)})`;
 const topOf = (el) => { let y = 0; for (let e = el; e; e = e.offsetParent) y += e.offsetTop; return y; };
 
-const hero = $('.h'), stage = $('.h-stage'), role = $('.h-role'), name = $('.h-name'), ballBox = $('.h-balls'), me = $('.h-me h2'), jack = $('.h-jack'), strips = $$('.h-jack span');
+const hero = $('.h'), stage = $('.h-stage'), role = $('.h-role'), name = $('.h-name'), ballBox = $('.h-balls'), me = $('.h-me h2'), jack = $('.h-jack');
 const work = $('.w'), strip = $('.w-strip'), cards = $$('.w-strip li');
 const about = $('.a'), track = $('.a-track'), way = $('.a-way'), drumBox = $('.a-drum'), names = $$('.a-drum li'), print = $('.a-pic'), prints = $$('.a-pic img');
 let vh = 0, at = {};
@@ -170,7 +171,7 @@ function measure() {
 }
 
 // hero: the name and the rounds go up with the page, then the text comes
-const balls = makeBalls(stage, ballBox, { reduced, floor: () => innerHeight - 84, seen: () => scrollY < at.way * 0.5 && !layers.length });
+const balls = makeBalls(stage, ballBox, { reduced, t, floor: () => innerHeight - 84, seen: () => scrollY < at.way * 0.5 && !layers.length });
 function drawHero(y) {
   if (y > at.way + 2 * vh) return;
   const p = clamp(y / at.way), up = -clamp(p / 0.52) * vh;
@@ -178,8 +179,8 @@ function drawHero(y) {
   put(role, move(0, up));
   put(ballBox, move(0, up));
   put(me, 'none', smooth(0.44, 0.52, p));
-  // (the strips come from above and below, one after the other, and meet)
-  strips.forEach((el, i) => { const f = reduced ? 1 : smooth(0, 1, (p - 0.32 - i * 0.022) / 0.26); put(el, `translate3d(0,${((1 - f) * (i % 2 ? 125 : -125)).toFixed(2)}%,0)`, clamp((p - 0.31) / 0.06)); });
+  // (the picture has its own pace, however the page is scrolled: see phone.css)
+  jack.classList.toggle('is-here', p > 0.5);
   const n = sayWords.length;
   sayWords.forEach((w, i) => {
     const f = smooth(0, 1, (p - 0.52 - (i / n) * 0.34) / 0.08), big = w.className ? 0.75 + 0.25 * f : 1;
@@ -187,13 +188,9 @@ function drawHero(y) {
   });
 }
 
-// touched, the strips of the picture swing, and letters hop, those beside them too
+// touched, letters hop, those beside them too
 const near = (list, x) => list.reduce((best, el, i) => { const r = el.getBoundingClientRect(), d = Math.abs(r.left + r.width / 2 - x); return d < best[1] ? [i, d] : best; }, [0, Infinity])[0];
 if (!reduced) {
-  jack.addEventListener('pointerdown', (e) => {
-    const k = near(strips, e.clientX);
-    strips.forEach((el, i) => { const d = Math.abs(i - k), h = 7 * Math.exp(-d * 0.32) * (i % 2 ? 1 : -1); $('img', el).animate([{ translate: '0 0' }, { translate: `0 ${h}%` }, { translate: `0 ${-h * 0.45}%` }, { translate: `0 ${h * 0.15}%` }, { translate: '0 0' }], { duration: 900, delay: d * 45, easing: 'ease-in-out' }); });
-  });
   document.addEventListener('pointerdown', (e) => {
     const line = e.target.closest('.h-name span, .c-title > span');
     if (!line) return;
@@ -526,33 +523,32 @@ const showTheme = () => {
   themeBtn.setAttribute('aria-checked', isDark());
   shadeBar();
 };
-// the other one comes out of the middle: a short beat, then it runs over the whole
-// screen, two rings ahead of it
+// the other one eats its way out from the middle, as fire does through paper: uneven,
+// here faster, there slower, with a grey edge (burn.js)
+const BURN = 1500, FRAMES = 84;
 async function impulse(turn, to) {
-  const x = innerWidth / 2, y = innerHeight / 2, R = Math.hypot(x, y) + 20, easing = 'cubic-bezier(.6,0,.15,1)', time = 1050;
-  const wave = make('<div class="wave" aria-hidden="true"></div>'), size = Math.min(innerWidth, innerHeight), end = 2.5 * R / size;
-  const rings = [{ transform: 'scale(0)', opacity: 1 }, { transform: 'scale(.26)', opacity: 1, offset: 0.2 }, { transform: 'scale(.2)', opacity: 1, offset: 0.34 }, { transform: `scale(${end})`, opacity: 0.5 }];
-  const round = (r) => `circle(${r}px at ${x}px ${y}px)`, grow = [{ clipPath: round(0) }, { clipPath: round(44), offset: 0.2 }, { clipPath: round(28), offset: 0.34 }, { clipPath: round(R) }];
+  const { fresh, left } = burn(innerWidth, innerHeight, FRAMES);
+  // (every frame an outline of its own: one after the other, nothing in between)
+  const film = (list) => [...list, list[list.length - 1]].map((clipPath) => ({ clipPath, easing: 'steps(1, end)' }));
+  const how = { duration: BURN, fill: 'both' };
   if (document.startViewTransition) {
-    const go = document.startViewTransition(() => { turn(); document.body.append(wave); });
+    const go = document.startViewTransition(turn);
     try {
       await go.ready;
-      root.animate(grow, { duration: time, easing, fill: 'both', pseudoElement: '::view-transition-new(root)' });
-      root.animate([{ transform: 'none' }, { transform: 'none', offset: 0.34 }, { transform: 'scale(1.09)' }], { duration: time, easing, fill: 'both', pseudoElement: '::view-transition-old(root)' });
-      root.animate(rings, { duration: time, easing, fill: 'both', pseudoElement: '::view-transition-new(wave)' });
+      root.animate(film(fresh), { ...how, pseudoElement: '::view-transition-new(root)' });
+      root.animate(film(left), { ...how, pseudoElement: '::view-transition-old(root)' });
     } catch (e) { /* (left out by the browser: the change itself is done) */ }
     await go.finished.catch(() => {});
   } else {
-    // (a browser that cannot show both at once: a plain round, and the page under it)
-    const disc = make('<div class="wave-disc" aria-hidden="true"></div>');
-    disc.style.backgroundColor = to === 'dark' ? '#141414' : '#f2f2f2';
-    document.body.append(disc);
-    await disc.animate(grow, { duration: time * 0.8, easing, fill: 'both' }).finished;
+    // (a browser that cannot show both at once: the plain ground, and the page under it)
+    const sheet = make('<div class="burn" aria-hidden="true"></div>');
+    sheet.style.backgroundColor = to === 'dark' ? '#141414' : '#f2f2f2';
+    document.body.append(sheet);
+    await sheet.animate(film(fresh), how).finished;
     turn();
-    await disc.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260, fill: 'both' }).finished;
-    disc.remove();
+    await sheet.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260, fill: 'both' }).finished;
+    sheet.remove();
   }
-  wave.remove();
 }
 let turning = false;
 // (the bulb is light, the moon is dark; anywhere else, it goes over to the other)
@@ -587,7 +583,7 @@ layout();
 onFrame();
 new ResizeObserver(layout).observe(main);
 if (straight) openLayer(allLayer);
-const first = [strips[0].firstElementChild.decode()];
+const first = [$('img', jack).decode()];
 Promise.race([Promise.allSettled([document.fonts.load('700 40px Archivo'), document.fonts.ready, ...first]), new Promise((r) => setTimeout(r, 5000))]).then(() => {
   layout();
   mark();

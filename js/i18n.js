@@ -39,6 +39,7 @@ const STRINGS = {
     // (the version for phones: js/phone.js)
     'nav.projects': 'Projects', 'nav.me': 'About me', 'card.prev': 'Previous project',
     'me.text': 'I’m a {who|UI and UX designer}, specialised in building {scale|scalable} {product|digital products} and {ui|interface design}. On the side, I do {cut|video editing}, {photo|photography} and {ads|advertising}.',
+    'tag.ui': 'UI Design', 'tag.ux': 'UX Design', 'tag.product': 'Digital products', 'tag.cut': 'Video editing', 'tag.photo': 'Photography', 'tag.ads': 'Advertising',
     'love.ads': 'Advertising', 'love.chess': 'Chess', 'love.gym': 'Gym',
     'hello.title': 'Contact', dark: 'Dark mode',
     'hello.write': 'Write an email',
@@ -75,6 +76,7 @@ const STRINGS = {
     wordsTall: ['Alles hat', 'eine Oberfläche.', 'Ich gestalte sie.'],
     'nav.projects': 'Projekte', 'nav.me': 'Über mich', 'card.prev': 'Vorheriges Projekt',
     'me.text': 'Ich bin {who|UI- und UX-Designer} und spezialisiere mich auf die Entwicklung {scale|skalierbarer} {product|digitaler Produkte} und {ui|Interface-Design}. Nebenbei mache ich noch {cut|Videoschnitt}, {photo|Fotografie} und {ads|Advertising}.',
+    'tag.ui': 'UI Design', 'tag.ux': 'UX Design', 'tag.product': 'Digitale Produkte', 'tag.cut': 'Videoschnitt', 'tag.photo': 'Fotografie', 'tag.ads': 'Advertising',
     'love.ads': 'Advertising', 'love.chess': 'Schach', 'love.gym': 'Gym',
     'hello.title': 'Kontakt', dark: 'Dark Mode',
     'hello.write': 'E-Mail schreiben',

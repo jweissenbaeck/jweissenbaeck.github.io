@@ -67,12 +67,15 @@
 /* (white, and laid over as the opposite of what is under them: dark on light ground,
    light on dark, and each letter turns where a round passes) */
 .h-balls { position: absolute; inset: 0; color: #000; mix-blend-mode: difference; pointer-events: none; }
-.h-balls svg { position: absolute; left: 0; top: 0; max-width: none; will-change: transform; transform: translate3d(0, -300px, 0); }
-.h-balls svg:not(.is-full) { color: #fff; }
+/* (never a transition here: their size is measured as soon as it is set) */
+.h-balls, .h-balls div { transition: none !important; }
+.h-balls div { position: absolute; left: 0; top: 0; display: flex; align-items: center; gap: .42em; height: 2.348em; padding: 0 1em 0 .82em; border: .11em solid #fff; border-radius: 2em; color: #fff; font-weight: 640; letter-spacing: -.03em; white-space: nowrap; will-change: transform; transform: translate3d(0, -300px, 0); }
+.h-balls .is-full { background: #fff; color: #000; }
+.h-balls svg { flex: none; width: 1.15em; height: 1.15em; }
 .h-stage { touch-action: pan-y pinch-zoom; }
 .h-me { position: absolute; left: var(--gut); right: var(--gut); top: calc(18px + env(safe-area-inset-top, 0px)); bottom: calc(104px + var(--bar)); display: flex; flex-direction: column; justify-content: flex-end; pointer-events: none; }
 /* (it lies over the name: only what is to be seen can be touched) */
-.h-me h2, .h-jack span, .h-say > * { pointer-events: auto; }
+.h-me h2, .h-jack.is-here, .h-say > * { pointer-events: auto; }
 .h-me h2 { font-size: min(12.4vw, 8svh); font-weight: 680; font-stretch: 112%; line-height: 1; letter-spacing: -.05em; }
 .h-say { margin-top: 20px; font-size: min(6.3vw, 3.55svh); font-weight: 560; line-height: 1.58; letter-spacing: -.03em; }
 /* the words that count, each marked in the manner of what it names */
@@ -91,11 +94,11 @@
 .m-photo::before, .m-photo::after { content: ''; position: absolute; top: 0; bottom: 0; width: .4em; border: solid var(--ink); border-width: 2.5px 0 2.5px 2.5px; border-radius: .22em 0 0 .22em; left: 0; }
 .m-photo::after { left: auto; right: 0; transform: scaleX(-1); }
 .h-say .m-ads { margin-right: 5px; background: var(--paper); transform: rotate(-4deg); box-shadow: inset 0 0 0 2px var(--ink), 3px 3px 0 var(--ink); }
-/* and I, in strips */
-.h-jack { display: flex; flex: 0 1 34svh; min-height: 0; overflow: hidden; border-radius: 26px; }
-.h-jack span { position: relative; flex: 1; overflow: hidden; margin-right: -.5px; will-change: transform; }
-.h-jack img { position: absolute; left: calc(var(--i) * -100%); top: -12%; width: 700%; max-width: none; height: 124%; object-fit: cover; object-position: 50% 36%; }
-.h-jack span:nth-child(1) { --i: 0; } .h-jack span:nth-child(2) { --i: 1; } .h-jack span:nth-child(3) { --i: 2; } .h-jack span:nth-child(4) { --i: 3; } .h-jack span:nth-child(5) { --i: 4; } .h-jack span:nth-child(6) { --i: 5; } .h-jack span:nth-child(7) { --i: 6; } 
+/* and I: gliding down from above, slower and slower, the picture settling in its frame */
+.h-jack { flex: 0 1 34svh; min-height: 0; overflow: hidden; border-radius: 26px; opacity: 0; transform: translate3d(0, -125%, 0); transition: transform .5s cubic-bezier(.5, 0, .9, .5), opacity .4s; will-change: transform; }
+.h-jack img { display: block; width: 100%; height: 100%; max-width: none; object-fit: cover; object-position: 50% 30%; transform: scale(1.35); transform-origin: 50% 35%; transition: transform .5s; will-change: transform; }
+.h-jack.is-here { opacity: 1; transform: none; transition: transform 1.4s cubic-bezier(.16, 1, .3, 1), opacity .9s ease; }
+.h-jack.is-here img { transform: none; transition: transform 1.9s cubic-bezier(.16, 1, .3, 1); }
 .h-me h2 { width: max-content; margin-top: .3em; white-space: nowrap; }
 
 .h-say i { display: inline-block; font-style: normal; will-change: transform, opacity; }
@@ -128,8 +131,8 @@
 .w-cap small { display: block; margin-top: 3px; font-size: 14px; font-weight: 500; line-height: 1.2; white-space: nowrap; }
 /* arrows and the way to all of them: one piece, as wide as the dock */
 .w-steer { display: flex; align-self: center; gap: 4px; width: var(--dock, 300px); height: 60px; flex: none; margin-top: 20px; }
-.w-steer > * { display: flex; align-items: center; justify-content: center; border-radius: 12px; background: var(--ink); color: var(--paper); transition: transform .3s var(--out), border-radius .3s var(--out); }
-.w-steer > *:active { transform: scale(.95); border-radius: 30px; }
+.w-steer > * { display: flex; align-items: center; justify-content: center; border-radius: 12px; background: var(--ink); color: var(--paper); transition: transform .3s var(--out); }
+.w-steer > *:active { transform: scale(.96); }
 .w-steer button { flex: none; width: 60px; }
 .w-prev { border-radius: 30px 12px 12px 30px !important; } .w-next { border-radius: 12px 30px 30px 12px !important; }
 .w-steer .ar { transition: opacity .3s; } .w-steer button:disabled .ar { opacity: .3; }
@@ -292,11 +295,11 @@
 .phone .page h3 { font-size: 18px; font-weight: 640; }
 .phone .page-foot { border-color: var(--wash); }
 
-/* light and dark, one coming out of the middle of the other (moved in phone.js) */
-::view-transition-old(root), ::view-transition-new(root), ::view-transition-new(wave) { animation: none; mix-blend-mode: normal; }
-.wave { position: fixed; left: 50%; top: 50%; width: 100vmin; height: 100vmin; margin: -50vmin 0 0 -50vmin; border: 2px solid #808080; border-radius: 50%; pointer-events: none; view-transition-name: wave; }
-.wave::before { content: ''; position: absolute; inset: -11%; border: 1px solid #808080; border-radius: 50%; opacity: .5; }
-.wave-disc { position: fixed; inset: 0; z-index: 90; }
+/* light and dark, one eating its way through the other (moved in phone.js); between
+   them the ground is seen, that is the edge */
+::view-transition-group(root) { animation: none; background: #8c8c8c; }
+::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+.burn { position: fixed; inset: 0; z-index: 90; }
 
 /* under the finger */
 .c-write, .c-links a, .g-kinds button, .g-back, .d-close, .w-cap { transition: transform .35s cubic-bezier(.3, 1.7, .5, 1), background-color .25s, color .25s; }
