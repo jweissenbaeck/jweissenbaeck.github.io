@@ -13,22 +13,24 @@
 <meta name="googlebot" content="noindex, nofollow, noarchive">
 <meta name="theme-color" content="#070707">
 <title>Transformer · Jacob Weissenbäck</title>
-<meta name="description" content="Turn a video into MP4, WebM, GIF or MP3, or a photo into JPG, PNG, WebP or ICO, right in the browser.">
+<meta name="description" content="Convert or compress videos, photos and sound files, right in the browser.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 44'%3E%3Crect width='30' height='44' fill='%23070707'/%3E%3Cpath d='M6 40V26A19 19 0 0 1 15 9A19 19 0 0 1 24 26V40Z' fill='%23e9e7e2'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="transformer.css?v=2026122502">
-<script type="module" src="transformer.js?v=2026122502"></script>
+<link rel="stylesheet" href="transformer.css?v=2026122504">
+<script type="module" src="transformer.js?v=2026122504"></script>
 </head>
 <body>
 
 <header class="t-top">
   <a class="t-mark" href="../" aria-label="Jacob Weissenbäck, portfolio">JW</a>
-  <div class="t-mode" role="group" aria-label="Video or photo">
-    <button type="button" data-mode="video" data-t="video" aria-pressed="true">Video</button><button type="button" data-mode="photo" data-t="photo" aria-pressed="false">Photo</button>
+  <div class="t-mode" role="group" aria-label="Task">
+    <button type="button" data-task="convert" data-t="convert" aria-pressed="true">Convert</button><button type="button" data-task="compress" data-t="compress" aria-pressed="false">Compress</button>
   </div>
   <div class="t-lang" role="group" aria-label="Language">
     <button type="button" data-lang="en" aria-pressed="true">EN</button><span aria-hidden="true">/</span><button type="button" data-lang="de" aria-pressed="false">DE</button>
   </div>
 </header>
+<!-- what kind of file: video, photo or audio (built by the script) -->
+<nav class="t-sub" aria-label="Kind of file"></nav>
 
 <main class="t-main">
   <!-- the start: a title, one line, and a place for the file -->
@@ -80,9 +82,25 @@
         </div>
       </div>
 
+      <!-- making a video smaller -->
+      <div class="t-small-video" hidden>
+        <fieldset class="t-chips t-targets"><legend data-t="target">Size</legend></fieldset>
+        <fieldset class="t-chips t-reses"><legend data-t="resolution">Resolution</legend></fieldset>
+      </div>
+
+      <!-- making a photo smaller -->
+      <div class="t-small-photo" hidden>
+        <div class="t-quality">
+          <label class="t-label t-q-label" for="t-q"><span data-t="quality">Quality</span><output class="t-q-value" for="t-q">75</output></label>
+          <input class="t-range" id="t-q" type="range" min="10" max="95" step="1" value="75">
+        </div>
+        <fieldset class="t-chips t-sides"><legend data-t="side">Longest side</legend></fieldset>
+      </div>
+
       <fieldset class="t-formats" hidden>
         <legend data-t="into">Into</legend>
       </fieldset>
+      <p class="t-estimate" hidden><span class="t-est-from"></span><span class="t-est-arrow" aria-hidden="true">→</span><b class="t-est-to"></b><span class="t-est-pct"></span></p>
       <p class="t-hint" hidden></p>
       <button class="t-go" type="button" hidden data-t="go">Convert</button>
 

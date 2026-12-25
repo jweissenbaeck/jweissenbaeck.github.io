@@ -1,5 +1,5 @@
-// Transformer: turns a video into MP4, WebM, GIF or MP3, and a photo into JPG,
-// PNG, WebP or ICO, inside the browser.
+// Transformer: converts videos, photos and sound files into other formats, and
+// makes videos and photos smaller, inside the browser.
 //
 // How it stays safe:
 // - Nothing leaves the device. There is no server and no database, so there is
@@ -34,9 +34,35 @@ if (framed) {
 /* words --------------------------------------------------------------------- */
 const WORDS = {
   en: {
+    convert: 'Convert',
+    compress: 'Compress',
     video: 'Video',
     photo: 'Photo',
+    audio: 'Audio',
     lead: 'Turn a video into MP4, WebM, GIF or MP3.',
+    leadAudio: 'Turn a sound file into MP3, M4A, WAV, FLAC or OGG.',
+    leadSmallVideo: 'Make a video smaller, down to a size you choose.',
+    leadSmallPhoto: 'Make a photo smaller, with as little loss as you like.',
+    dropAudio: 'Drop a sound file here',
+    tapAudio: 'Choose a sound file',
+    goSmall: 'Compress',
+    compressing: 'Compressing',
+    smaller: 'Once more, a little smaller',
+    target: 'Size',
+    balanced: 'Balanced',
+    resolution: 'Resolution',
+    quality: 'Quality',
+    side: 'Longest side',
+    format: 'Format',
+    noSound: 'This file has no sound.',
+    noPicture: 'This file has no picture, so there is nothing to make smaller.',
+    wavBig: 'WAV is uncompressed: about 10 MB per minute.',
+    balancedNote: 'Keeps it looking good; how much smaller it gets depends on the video.',
+    scaledTo: 'To fit, the picture is made smaller too: {res}.',
+    pngLossless: 'PNG stays lossless, so it only gets smaller through fewer pixels.',
+    bigger: 'With these settings it would get bigger. Try a lower quality or a smaller size.',
+    alreadySmall: 'This video is already well compressed. Pick a size to make it smaller still.',
+    suffix: 'small',
     leadPhoto: 'Change a photo’s ratio, or turn it into JPG, PNG, WebP or ICO.',
     ratio: 'Ratio',
     original: 'Original',
@@ -52,6 +78,7 @@ const WORDS = {
     noPreview: 'No preview in this browser',
     askPhoto: 'Close this photo?',
     askVideo: 'Close this file?',
+    askAudio: 'Close this sound file?',
     askBusy: 'Stop and close?',
     askText: 'It is only open here, so it will be gone, and your settings with it.',
     askBusyText: 'The conversion is still running and will be stopped.',
@@ -92,9 +119,35 @@ const WORDS = {
     old: 'This browser is too old for the converter. A current Chrome, Firefox, Safari or Edge will do.',
   },
   de: {
+    convert: 'Umwandeln',
+    compress: 'Komprimieren',
     video: 'Video',
     photo: 'Foto',
+    audio: 'Audio',
     lead: 'Macht aus einem Video MP4, WebM, GIF oder MP3.',
+    leadAudio: 'Macht aus einer Audiodatei MP3, M4A, WAV, FLAC oder OGG.',
+    leadSmallVideo: 'Macht ein Video kleiner, bis zu einer Größe, die du wählst.',
+    leadSmallPhoto: 'Macht ein Foto kleiner, mit so wenig Verlust, wie du willst.',
+    dropAudio: 'Audiodatei hierher ziehen',
+    tapAudio: 'Audiodatei wählen',
+    goSmall: 'Komprimieren',
+    compressing: 'Wird komprimiert',
+    smaller: 'Noch einmal, etwas kleiner',
+    target: 'Größe',
+    balanced: 'Ausgewogen',
+    resolution: 'Auflösung',
+    quality: 'Qualität',
+    side: 'Längste Seite',
+    format: 'Format',
+    noSound: 'Diese Datei hat keinen Ton.',
+    noPicture: 'Diese Datei hat kein Bild, es gibt also nichts zu verkleinern.',
+    wavBig: 'WAV ist unkomprimiert: etwa 10 MB pro Minute.',
+    balancedNote: 'Sieht weiterhin gut aus; wie viel kleiner es wird, hängt vom Video ab.',
+    scaledTo: 'Damit es passt, wird auch das Bild kleiner: {res}.',
+    pngLossless: 'PNG bleibt verlustfrei und wird nur über weniger Pixel kleiner.',
+    bigger: 'Mit diesen Einstellungen würde es größer. Versuch eine niedrigere Qualität oder eine kleinere Seite.',
+    alreadySmall: 'Dieses Video ist schon gut komprimiert. Wähl eine Größe, um es noch kleiner zu machen.',
+    suffix: 'klein',
     leadPhoto: 'Ändert das Seitenverhältnis eines Fotos oder macht JPG, PNG, WebP oder ICO daraus.',
     ratio: 'Seitenverhältnis',
     original: 'Original',
@@ -110,6 +163,7 @@ const WORDS = {
     noPreview: 'Keine Vorschau in diesem Browser',
     askPhoto: 'Dieses Foto schließen?',
     askVideo: 'Diese Datei schließen?',
+    askAudio: 'Diese Audiodatei schließen?',
     askBusy: 'Abbrechen und schließen?',
     askText: 'Sie ist nur hier geöffnet und danach weg, samt deinen Einstellungen.',
     askBusyText: 'Die Umwandlung läuft noch und wird abgebrochen.',
@@ -189,6 +243,18 @@ const el = {
   askText: $('.t-ask-text'),
   askStay: $('.t-ask-stay'),
   askLeave: $('.t-ask-leave'),
+  sub: $('.t-sub'),
+  smallVideo: $('.t-small-video'),
+  targets: $('.t-targets'),
+  reses: $('.t-reses'),
+  smallPhoto: $('.t-small-photo'),
+  range: $('.t-range'),
+  qValue: $('.t-q-value'),
+  sides: $('.t-sides'),
+  estimate: $('.t-estimate'),
+  estFrom: $('.t-est-from'),
+  estTo: $('.t-est-to'),
+  estPct: $('.t-est-pct'),
   shape: $('.t-shape'),
   ratios: $('.t-ratios'),
   ways: $('.t-ways'),
@@ -198,21 +264,49 @@ const el = {
   drag: $('.t-drag'),
 };
 
-/* the two modes ----------------------------------------------------------------- */
+/* the modes ------------------------------------------------------------------------ */
+// Two tasks, convert and compress, each for a few kinds of file. A mode is "task/kind".
+const VIDEO_ACCEPT = 'video/*,audio/*,.mkv,.mov,.m4v,.avi,.wmv,.flv,.3gp,.ts,.mts,.m2ts,.ogv,.mpg,.mpeg,.vob';
+const PHOTO_ACCEPT = 'image/*,.heic,.heif,.tif,.tiff,.avif,.svg,.ico,.bmp';
+const AUDIO_ACCEPT = 'audio/*,video/*,.mp3,.m4a,.aac,.wav,.flac,.ogg,.opus,.wma,.aiff,.aif,.amr,.mka,.weba';
 const MODES = {
-  video: {
+  'convert/video': {
+    task: 'convert', kind: 'video', accept: VIDEO_ACCEPT,
     formats: [['mp4', 'MP4'], ['webm', 'WebM'], ['gif', 'GIF'], ['mp3', 'MP3']],
-    accept: 'video/*,audio/*,.mkv,.mov,.m4v,.avi,.wmv,.flv,.3gp,.ts,.mts,.m2ts,.ogv,.mpg,.mpeg,.vob',
     words: { lead: 'lead', drop: 'drop', tap: 'tap' },
   },
-  photo: {
+  'convert/photo': {
+    task: 'convert', kind: 'photo', accept: PHOTO_ACCEPT,
     formats: [['jpg', 'JPG'], ['png', 'PNG'], ['webp', 'WebP'], ['ico', 'ICO']],
-    accept: 'image/*,.heic,.heif,.tif,.tiff,.avif,.svg,.ico,.bmp',
     words: { lead: 'leadPhoto', drop: 'dropPhoto', tap: 'tapPhoto' },
   },
+  'convert/audio': {
+    task: 'convert', kind: 'audio', accept: AUDIO_ACCEPT,
+    formats: [['mp3', 'MP3'], ['m4a', 'M4A'], ['wav', 'WAV'], ['flac', 'FLAC'], ['ogg', 'OGG']],
+    words: { lead: 'leadAudio', drop: 'dropAudio', tap: 'tapAudio' },
+  },
+  'compress/video': {
+    task: 'compress', kind: 'video', accept: VIDEO_ACCEPT,
+    formats: [],
+    words: { lead: 'leadSmallVideo', drop: 'drop', tap: 'tap', go: 'goSmall', into: 'format' },
+  },
+  'compress/photo': {
+    task: 'compress', kind: 'photo', accept: PHOTO_ACCEPT,
+    formats: [['jpg', 'JPG'], ['webp', 'WebP'], ['png', 'PNG']],
+    words: { lead: 'leadSmallPhoto', drop: 'dropPhoto', tap: 'tapPhoto', go: 'goSmall', into: 'format' },
+  },
 };
-let mode = location.hash === '#photo' ? 'photo' : 'video';
-const picked = { video: 'mp4', photo: 'jpg' };   // the last format chosen in each mode
+const KINDS = { convert: ['video', 'photo', 'audio'], compress: ['video', 'photo'] };
+// The address keeps the mode, so a link can open one (#compress/photo); '#photo' was the old name.
+function modeFromHash() {
+  const h = location.hash.slice(1);
+  if (h === 'photo') return 'convert/photo';
+  return Object.hasOwn(MODES, h) ? h : 'convert/video';
+}
+let mode = modeFromHash();
+const M = () => MODES[mode];
+const picked = { 'convert/video': 'mp4', 'convert/photo': 'jpg', 'convert/audio': 'mp3', 'compress/video': '', 'compress/photo': 'jpg' };
+const lastKind = { convert: 'video', compress: 'video' };   // the kind last open under each task
 
 const MAX_BYTES = 2 * 1024 ** 3;
 const MAX_PHOTO_BYTES = 200 * 1024 ** 2;
@@ -220,11 +314,13 @@ const BIG_BYTES = 400 * 1024 ** 2;
 const GIF_SECONDS = 30;
 const MEDIA_EXT = new Set(['mp4', 'm4v', 'mov', 'mkv', 'webm', 'avi', 'wmv', 'flv', '3gp', '3g2', 'ts', 'mts', 'm2ts',
   'ogv', 'ogg', 'mpg', 'mpeg', 'vob', 'gif', 'mp3', 'm4a', 'aac', 'wav', 'flac', 'opus', 'wma', 'aiff', 'aif']);
+const AUDIO_EXT = new Set(['mp3', 'm4a', 'aac', 'wav', 'flac', 'ogg', 'opus', 'wma', 'aiff', 'aif', 'amr', 'mka', 'weba']);
 const IMAGE_EXT = new Set(['jpg', 'jpeg', 'jfif', 'png', 'webp', 'gif', 'bmp', 'avif', 'heic', 'heif', 'tif', 'tiff', 'svg', 'ico']);
 const IMAGE_SIDE = 16384;          // larger sides than this no browser canvas takes
 const IMAGE_PIXELS = 16777216;     // and Safari on phones stops at this many pixels
 
 const MIME = { mp4: 'video/mp4', webm: 'video/webm', gif: 'image/gif', mp3: 'audio/mpeg',
+  m4a: 'audio/mp4', wav: 'audio/wav', flac: 'audio/flac', ogg: 'audio/ogg',
   jpg: 'image/jpeg', png: 'image/png', webp: 'image/webp', ico: 'image/x-icon' };
 
 let source = null;      // { kind, file, ext, info, image }
@@ -239,7 +335,7 @@ let downloaded = false; // the result has been saved: closing it loses nothing
 const TOUCH = matchMedia('(hover: none) and (pointer: coarse)').matches;
 
 function word(k) {
-  const own = MODES[mode].words;
+  const own = M().words;
   if (TOUCH && k === 'drop') return t(own.tap);
   if (TOUCH && k === 'choose') return t('tapSmall');
   return t(own[k] || k);
@@ -249,9 +345,10 @@ function paint() {
   document.documentElement.lang = lang;
   for (const node of document.querySelectorAll('[data-t]')) node.textContent = word(node.dataset.t);
   for (const b of document.querySelectorAll('.t-lang button')) b.setAttribute('aria-pressed', String(b.dataset.lang === lang));
-  for (const b of document.querySelectorAll('.t-mode button')) b.setAttribute('aria-pressed', String(b.dataset.mode === mode));
+  for (const b of document.querySelectorAll('.t-mode button')) b.setAttribute('aria-pressed', String(b.dataset.task === M().task));
+  for (const b of el.sub.querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.kind === M().kind));
   el.frame.setAttribute('aria-label', t('frameLabel'));
-  if (source) hint();
+  if (source) { hint(); if (el.estimate.dataset.on === '1') paintEstimate(); }
 }
 for (const b of document.querySelectorAll('.t-lang button')) {
   b.addEventListener('click', () => {
@@ -264,7 +361,7 @@ for (const b of document.querySelectorAll('.t-lang button')) {
 // The format buttons of the current mode, built from the constants above.
 function buildFormats() {
   for (const old of el.formats.querySelectorAll('label')) old.remove();
-  for (const [value, label] of MODES[mode].formats) {
+  for (const [value, label] of M().formats) {
     const wrap = document.createElement('label');
     const input = document.createElement('input');
     input.type = 'radio';
@@ -276,24 +373,47 @@ function buildFormats() {
     wrap.append(input, span);
     el.formats.append(wrap);
   }
+  el.formats.style.setProperty('--n', String(M().formats.length || 4));
 }
 
 function setMode(next, { keep = false } = {}) {
-  if (next !== 'video' && next !== 'photo') return;
+  if (!Object.hasOwn(MODES, next)) return;
   if (next === mode && !keep) return;
   if (!keep) restart({ focus: false });
   mode = next;
-  history.replaceState(null, '', mode === 'photo' ? '#photo' : location.pathname + location.search);
-  el.input.accept = MODES[mode].accept;
+  lastKind[M().task] = M().kind;
+  history.replaceState(null, '', mode === 'convert/video' ? location.pathname + location.search : '#' + mode);
+  el.input.accept = M().accept;
   buildFormats();
+  buildSub();
   paint();
 }
+
+// The kinds under the chosen task, as tabs under the switch.
+function buildSub() {
+  el.sub.replaceChildren();
+  for (const kind of KINDS[M().task]) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.dataset.kind = kind;
+    b.dataset.t = kind;
+    b.setAttribute('aria-pressed', String(kind === M().kind));
+    el.sub.append(b);
+  }
+}
+async function goTo(next) {
+  if (next === mode) return;
+  if (holding() && !(await ask())) return;
+  setMode(next);
+}
+el.sub.addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (b?.dataset.kind) goTo(M().task + '/' + b.dataset.kind);
+});
 for (const b of document.querySelectorAll('.t-mode button')) {
-  b.addEventListener('click', async () => {
-    const next = b.dataset.mode;
-    if (next === mode) return;
-    if (holding() && !(await ask())) return;
-    setMode(next);
+  b.addEventListener('click', () => {
+    const task = b.dataset.task === 'compress' ? 'compress' : 'convert';
+    if (task !== M().task) goTo(task + '/' + lastKind[task]);
   });
 }
 
@@ -372,14 +492,20 @@ const clock = s => {
 };
 
 function readInfo(lines) {
-  const info = { duration: 0, video: '', audio: '' };
+  const info = { duration: 0, video: '', audio: '', w: 0, h: 0, kbps: 0 };
   for (const line of lines) {
     if (/^\s*Duration:/.test(line)) {
       const d = clock(line);
       if (d > 0) info.duration = d;
+      const b = /bitrate: (\d+) kb\/s/.exec(line);
+      if (b) info.kbps = +b[1];
     }
     const v = /Stream #0:\d+.*?: Video: (\w+)/.exec(line);
-    if (v && !info.video && !/attached pic/.test(line)) info.video = v[1];
+    if (v && !info.video && !/attached pic/.test(line)) {
+      info.video = v[1];
+      const size = /, (\d{2,5})x(\d{2,5})[\s,]/.exec(line);
+      if (size) { info.w = +size[1]; info.h = +size[2]; }
+    }
     const a = /Stream #0:\d+.*?: Audio: (\w+)/.exec(line);
     if (a && !info.audio) info.audio = a[1];
   }
@@ -426,6 +552,22 @@ function commands(format, info, src, out) {
   }
 }
 
+// Sound into another sound format (from a sound file, or the sound of a video).
+function audioCommands(format, info, src, out) {
+  const head = ['-hide_banner', '-i', src, '-map', '0:a:0', '-vn', '-sn', '-dn'];
+  switch (format) {
+    case 'mp3': return [[...head, '-c:a', 'libmp3lame', '-q:a', '2', out]];
+    case 'm4a': {
+      const encode = [...head, '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', out];
+      return info.audio === 'aac' ? [[...head, '-c:a', 'copy', '-movflags', '+faststart', out], encode] : [encode];
+    }
+    case 'wav': return [[...head, '-c:a', 'pcm_s16le', out]];
+    case 'flac': return [[...head, '-c:a', 'flac', out]];
+    case 'ogg': return [[...head, '-c:a', 'libvorbis', '-q:a', '5', out]];
+    default: return [];
+  }
+}
+
 /* small helpers --------------------------------------------------------------------- */
 function bytes(n) {
   const u = ['B', 'KB', 'MB', 'GB'];
@@ -446,21 +588,22 @@ function extOf(name) {
   return /^[a-z0-9]{1,5}$/.test(e) ? e : 'bin';
 }
 // A tidy name for the download: the original name's letters and digits, nothing else.
-function outName(name, format) {
+function outName(name, format, suffix = '') {
   const base = (name || '').replace(/\.[^.]*$/, '')
     .normalize('NFC')
     .replace(/[^\p{L}\p{N} ._()-]+/gu, '_')
     .replace(/\s+/g, ' ')
     .replace(/^[\s._-]+|[\s._-]+$/g, '')
-    .slice(0, 80) || (source?.kind === 'photo' ? 'photo' : 'video');
-  return `${base}.${format}`;
+    .slice(0, 80) || source?.kind || 'file';
+  return `${base}${suffix ? '-' + suffix : ''}.${format}`;
 }
-const format = () => (el.formats.querySelector('input:checked') || {}).value || MODES[mode].formats[0][0];
+const format = () => (el.formats.querySelector('input:checked') || {}).value || (M().formats[0] || [])[0] || '';
 
 // What a file is: 'photo', 'video' (sound included) or '' if it can't be told.
 function kindOf(file, ext) {
   const type = file.type || '';
   if (type === 'image/gif' || ext === 'gif') return '';   // a still or a moving picture: either fits
+  if (type.startsWith('audio/') || AUDIO_EXT.has(ext)) return 'audio';
   if (type.startsWith('image/') || IMAGE_EXT.has(ext)) return 'photo';
   if (/^(video|audio)\//.test(type) || MEDIA_EXT.has(ext)) return 'video';
   return '';
@@ -481,8 +624,12 @@ function show(step) {
   el.media.hidden = !(reading || (!photo && (step === 'ready' || step === 'busy')));
   el.preview.hidden = step !== 'done';
   el.change.hidden = step !== 'ready';
-  el.shape.hidden = !(photo && step === 'ready');
-  el.formats.hidden = step !== 'ready';
+  const small = M().task === 'compress';
+  el.shape.hidden = !(photo && step === 'ready' && !small);
+  el.smallVideo.hidden = !(step === 'ready' && small && !photo);
+  el.smallPhoto.hidden = !(step === 'ready' && small && photo);
+  el.formats.hidden = !(step === 'ready' && M().formats.length);
+  el.estimate.hidden = !(step === 'ready' && small && el.estimate.dataset.on === '1');
   el.go.hidden = step !== 'ready';
   el.busy.hidden = step !== 'busy';
   el.done.hidden = step !== 'done';
@@ -556,13 +703,28 @@ function progress(p, key) {
 function hint() {
   const info = source?.info;
   const lines = [];
-  if (source?.kind === 'video' && info) {
+  const small = source?.task === 'compress';
+  if (small && source.kind === 'video' && info) {
+    const p = videoPlan();
+    if (!p.target) lines.push(t('balancedNote'));
+    else if (p.capped) lines.push(t('scaledTo').replace('{res}', p.res + 'p'));
+    if (source.file.size > BIG_BYTES) lines.push(t('big'));
+  }
+  if (small && source.kind === 'photo' && info) {
+    if (format() === 'png') lines.push(t('pngLossless'));
+    if (format() === 'jpg' && info.clear) lines.push(t('jpgClear'));
+    if (estimated?.key === smallPhotoKey() && estimated.blob.size >= source.file.size) lines.push(t('bigger'));
+  }
+  if (!small && source?.kind === 'audio' && info) {
+    if (format() === 'wav') lines.push(t('wavBig'));
+  }
+  if (!small && source?.kind === 'video' && info) {
     if (!info.video) lines.push(t('noVideo'));
     else if (!info.audio) lines.push(t('noAudio'));
     if (format() === 'gif' && info.duration > GIF_SECONDS) lines.push(t('gifLong'));
     if (source.file.size > BIG_BYTES) lines.push(t('big'));
   }
-  if (source?.kind === 'photo' && info) {
+  if (!small && source?.kind === 'photo' && info) {
     const filled = shape.ratio && shape.way === 'fit';
     if (format() === 'jpg' && info.clear && !filled) lines.push(t('jpgClear'));
     const out = plan(source.image);
@@ -591,8 +753,15 @@ async function choose(file) {
   if (!(file instanceof File)) return;
   const ext = extOf(file.name);
   const kind = kindOf(file, ext);
-  if (kind && kind !== mode) setMode(kind, { keep: true });   // a photo dropped on Video, or the other way round
-  if (mode === 'photo') return choosePhoto(file, ext, kind);
+  // A file of another kind moves to where it belongs: a photo dropped on Video, a song on Photo.
+  // (A video may stay under Audio: then its sound is used.)
+  const task = M().task;
+  let next = mode;
+  if (kind === 'photo' && M().kind !== 'photo') next = task + '/photo';
+  else if (kind === 'video' && M().kind === 'photo') next = task + '/video';
+  else if (kind === 'audio' && M().kind !== 'audio') next = 'convert/audio';
+  if (next !== mode) setMode(next, { keep: true });
+  if (M().kind === 'photo') return choosePhoto(file, ext, kind);
   return chooseVideo(file, ext, kind);
 }
 
@@ -600,7 +769,8 @@ function beginChoice(file, ext) {
   forget();
   letGo(source);
   const mine = ++job;
-  source = { kind: mode, file, ext, info: null, image: null };
+  source = { kind: M().kind, task: M().task, file, ext, info: null, image: null };
+  estimated = null;
   downloaded = false;
   el.name.textContent = file.name;
   el.size.textContent = bytes(file.size);
@@ -641,11 +811,14 @@ async function chooseVideo(file, ext, kind) {
     if (mine !== job) return;
     const info = readInfo(logs.slice(from));
     if (!info.video && !info.audio) { chooseFailed(null, 'unreadable'); return; }
+    if (M().kind === 'audio' && !info.audio) { chooseFailed(null, 'noSound'); return; }
+    if (M().task === 'compress' && !info.video) { chooseFailed(null, 'noPicture'); return; }
     source.info = info;
 
     for (const input of el.formats.querySelectorAll('input')) {
-      input.disabled = input.value === 'mp3' ? !info.audio : !info.video;
+      input.disabled = M().kind === 'video' && (input.value === 'mp3' ? !info.audio : !info.video);
     }
+    if (M().task === 'compress') setupSmallVideo();
     const on = el.formats.querySelector('input:checked');
     if (on?.disabled) (el.formats.querySelector('input:not(:disabled)') || {}).checked = true;
     setMedia('source');
@@ -724,6 +897,7 @@ async function choosePhoto(file, ext, kind) {
     source.thumb = raster(source.image, got.w, got.h, 1400);
     source.info = { w: got.w, h: got.h, clear: hasClear(got.image, got.w, got.h) };
     shape.fx = shape.fy = 0.5;
+    if (M().task === 'compress') setupSmallPhoto();
     for (const input of el.formats.querySelectorAll('input')) input.disabled = false;
     readyWith([bytes(file.size), dims(got.w, got.h)].join(' · '));
   } catch (e) {
@@ -740,6 +914,7 @@ const RATIOS = [['original', 0], ['1:1', 1], ['4:5', 4 / 5], ['3:4', 3 / 4], ['2
 // and where the cut sits, 0..1 across the room it has to move in.
 const shape = { ratio: 0, way: 'crop', fill: 'blur', fx: 0.5, fy: 0.5 };
 const clamp01 = v => Math.max(0, Math.min(1, v));
+const ratioOn = () => (M().task === 'convert' ? shape.ratio : 0);   // compressing keeps the shape
 
 // A plain canvas copy of a picture, at most `most` pixels on its longer side.
 function raster(image, w, h, most = Infinity) {
@@ -768,7 +943,7 @@ function cropRect() {
 function plan(img) {
   const { w, h } = source.info;
   const s = img.width / w;
-  const r = shape.ratio;
+  const r = ratioOn();
   if (!r) return { W: w, H: h, paint: (g, W, H) => g.drawImage(img, 0, 0, W, H) };
   if (shape.way === 'crop') {
     const c = cropRect();
@@ -858,7 +1033,7 @@ let view = { k: 1 };
 function drawFrame() {
   if (!source?.thumb || el.frame.hidden) return;
   const { w, h } = source.info;
-  const fitted = shape.ratio && shape.way === 'fit';
+  const fitted = ratioOn() && shape.way === 'fit';
   const out = fitted ? plan(source.thumb) : null;
   const W0 = fitted ? out.W : w, H0 = fitted ? out.H : h;
   // as large as the stage allows: its inner box beside the settings, or most of a phone's height
@@ -885,7 +1060,7 @@ function drawFrame() {
   if (fitted) out.paint(g, cw, ch);
   else {
     g.drawImage(source.thumb, 0, 0, cw, ch);
-    if (shape.ratio) {
+    if (ratioOn()) {
       const r = cropRect();
       const x = r.x * k, y = r.y * k, rw = r.w * k, rh = r.h * k;
       movable = r.w < w || r.h < h;
@@ -1014,6 +1189,169 @@ async function convertPhoto(fmt, mine) {
   return { blob, w: c.width, h: c.height };
 }
 
+/* making things smaller ------------------------------------------------------------------ */
+const MB = 1000 * 1000;
+const TARGETS = [['auto', 0], ['100', 100], ['50', 50], ['25', 25], ['10', 10]];   // MB; 0 = balanced
+const RESES = [['original', 0], ['1080', 1080], ['720', 720], ['480', 480]];       // the shorter side
+const SIDES = [['original', 0], ['3840', 3840], ['2560', 2560], ['1920', 1920], ['1280', 1280]];
+const small = { target: 'auto', res: 'original', side: 'original', q: 75 };
+
+// A row of radio chips; the words ones (balanced, original) follow the language.
+function buildChips(box, name, items, label) {
+  for (const [key] of items) {
+    const wrap = document.createElement('label');
+    const input = document.createElement('input');
+    input.type = 'radio';
+    input.name = name;
+    input.value = key;
+    input.checked = key === small[name];
+    const span = document.createElement('span');
+    if (key === 'auto') span.dataset.t = 'balanced';
+    else if (key === 'original') span.dataset.t = 'original';
+    else span.textContent = label(key);
+    wrap.append(input, span);
+    box.append(wrap);
+  }
+}
+const chipOff = (box, key) => [...box.querySelectorAll('input')].some(i => i.value === key && i.disabled);
+function pickChip(box, name, key) {
+  small[name] = key;
+  for (const input of box.querySelectorAll('input')) input.checked = input.value === key;
+}
+
+// How a video is made smaller: its bitrates, and how far its picture shrinks.
+function videoPlan(target = +small.target || 0) {
+  const info = source.info;
+  const shortSide = Math.min(info.w, info.h) || 0;
+  let res = +small.res || 0;
+  if (shortSide && res >= shortSide) res = 0;
+  if (!target || !(info.duration > 0)) return { target: 0, res, capped: false, fits: !target };
+  const abit = !info.audio ? 0 : target <= 10 ? 64 : target <= 25 ? 96 : 128;
+  const vbit = Math.floor(target * MB * 8 * 0.92 / info.duration / 1000 - abit);   // kbit/s
+  // Few bits spread over a large picture look worse than over a smaller one.
+  const cap = vbit < 350 ? 360 : vbit < 700 ? 480 : vbit < 1500 ? 720 : vbit < 3000 ? 1080 : 0;
+  let capped = false;
+  if (cap && (!res || res > cap) && (!shortSide || shortSide > cap)) { res = cap; capped = true; }
+  return { target, abit, vbit, res, capped, fits: vbit >= 80 };
+}
+
+function smallCommands(p, info, src, out) {
+  const portrait = info.h > info.w;
+  const vf = p.res ? (portrait ? `scale=${p.res}:-2` : `scale=-2:${p.res}`) : 'scale=trunc(iw/2)*2:trunc(ih/2)*2';
+  const args = ['-hide_banner', '-i', src, '-map', '0:v:0', '-map', '0:a:0?', '-sn', '-dn',
+    '-vf', vf, '-c:v', 'libx264', '-preset', 'veryfast', '-pix_fmt', 'yuv420p'];
+  if (p.target) args.push('-b:v', p.vbit + 'k', '-maxrate', Math.round(p.vbit * 1.4) + 'k', '-bufsize', p.vbit * 2 + 'k');
+  else args.push('-crf', '28');
+  if (info.audio) args.push('-c:a', 'aac', '-b:a', (p.abit || 128) + 'k', '-ac', '2');
+  args.push('-movflags', '+faststart', out);
+  return args;
+}
+
+// A new video: sizes it is already under, or can't reach, are greyed out.
+function setupSmallVideo() {
+  const { info, file } = source;
+  for (const input of el.targets.querySelectorAll('input')) {
+    const mb = +input.value || 0;
+    input.disabled = !!mb && (mb * MB >= file.size * 0.97 || !videoPlan(mb).fits);
+  }
+  const shortSide = Math.min(info.w, info.h) || 0;
+  for (const input of el.reses.querySelectorAll('input')) {
+    input.disabled = !!+input.value && (!shortSide || +input.value >= shortSide);
+  }
+  if (chipOff(el.targets, small.target)) pickChip(el.targets, 'target', 'auto');
+  if (chipOff(el.reses, small.res)) pickChip(el.reses, 'res', 'original');
+  paintEstimate();
+}
+
+// A new photo: the sides it is already under are greyed out; see-through photos start as WebP.
+function setupSmallPhoto() {
+  const long = Math.max(source.info.w, source.info.h);
+  for (const input of el.sides.querySelectorAll('input')) input.disabled = !!+input.value && +input.value >= long;
+  if (chipOff(el.sides, small.side)) pickChip(el.sides, 'side', 'original');
+  const start = source.info.clear && picked[mode] === 'jpg' ? 'webp' : picked[mode];
+  for (const input of el.formats.querySelectorAll('input')) input.checked = input.value === start;
+  estimate();
+}
+
+// The line "48 MB → ≈ 12 MB · −75 %".
+const pct = (from, to) => (to < from ? '−' : '+') + Math.abs(Math.round((1 - to / from) * 100)) + ' %';
+function paintEstimate() {
+  const on = !!source?.info && source.task === 'compress';
+  let to = '', share = '', worse = false;
+  if (on && source.kind === 'video') {
+    const p = videoPlan();
+    if (p.target) { to = '≈ ' + bytes(p.target * MB); share = pct(source.file.size, p.target * MB) + (p.res ? ' · ' + p.res + 'p' : ''); }
+  } else if (on && source.kind === 'photo') {
+    if (estimated?.key === smallPhotoKey()) {
+      to = bytes(estimated.blob.size);
+      share = pct(source.file.size, estimated.blob.size);
+      worse = estimated.blob.size >= source.file.size;
+    } else to = '…';
+  }
+  el.estimate.dataset.on = to ? '1' : '';
+  el.estimate.hidden = !to || el.go.hidden;
+  el.estimate.classList.toggle('is-worse', worse);
+  el.estFrom.textContent = on ? bytes(source.file.size) : '';
+  el.estTo.textContent = to;
+  el.estPct.textContent = share;
+}
+
+const smallPhotoKey = () => `${format()}|${small.q}|${small.side}`;
+let estimated = null;   // { key, blob, w, h }: the last photo made for the estimate
+let estTimer = 0;
+let estJob = 0;
+
+async function encodeSmallPhoto(fmt, q, side, mine) {
+  const { w: W, h: H } = source.info;
+  const k = Math.min(1, side ? side / Math.max(W, H) : 1, IMAGE_SIDE / Math.max(W, H), Math.sqrt(IMAGE_PIXELS / (W * H)));
+  const w = Math.max(1, Math.round(W * k)), h = Math.max(1, Math.round(H * k));
+  const c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  const g = c.getContext('2d');
+  if (fmt === 'jpg') { g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); }
+  g.imageSmoothingEnabled = true;
+  g.imageSmoothingQuality = 'high';
+  g.drawImage(source.image, 0, 0, w, h);
+  let blob;
+  if (fmt === 'png') blob = await canvasBlob(c, 'image/png');
+  else blob = await canvasBlob(c, fmt === 'jpg' ? 'image/jpeg' : 'image/webp', q / 100);
+  if (!blob) throw new Error('memory');
+  if (fmt === 'webp' && blob.type !== 'image/webp') {     // Safari: ffmpeg writes the WebP
+    const png = await canvasBlob(c, 'image/png');
+    const ff = await getEngine();
+    if (mine()) return null;
+    await ff.writeFile('/small.png', new Uint8Array(await png.arrayBuffer()));
+    const code = await ff.exec(['-hide_banner', '-i', '/small.png', '-c:v', 'libwebp', '-quality', String(q), '/small.webp']);
+    if (code !== 0) throw new Error('failed');
+    blob = new Blob([await ff.readFile('/small.webp')], { type: MIME.webp });
+    for (const f of ['/small.png', '/small.webp']) { try { await ff.deleteFile(f); } catch { /* fine */ } }
+  }
+  return { blob, w, h };
+}
+
+// The photo is made in the background while the settings change, so its size shows before saving.
+function estimate() {
+  clearTimeout(estTimer);
+  if (!source?.info || source.kind !== 'photo' || source.task !== 'compress') return;
+  paintEstimate();
+  hint();
+  if (estimated?.key === smallPhotoKey()) return;
+  const key = smallPhotoKey();
+  const forFile = source;
+  estTimer = setTimeout(async () => {
+    const mine = ++estJob;
+    const stale = () => mine !== estJob || source !== forFile;
+    try {
+      const got = await encodeSmallPhoto(format(), small.q, +small.side || 0, stale);
+      if (!got || stale() || key !== smallPhotoKey()) return;
+      estimated = { key, ...got };
+      paintEstimate();
+      hint();
+    } catch (e) { console.warn('[transformer]', e); }
+  }, 220);
+}
+
 /* converting ---------------------------------------------------------------------------- */
 async function convert() {
   if (!source?.info) return;
@@ -1025,11 +1363,19 @@ async function convert() {
   cancelled = false;
   show('busy');
 
+  const shrink = source.task === 'compress';
+  const verb = shrink ? 'compressing' : 'working';
+
   if (source.kind === 'photo') {
     el.cancel.hidden = true;
-    progress(-1, 'working');
+    progress(-1, verb);
     try {
-      const done = await convertPhoto(fmt, mine);
+      let done;
+      if (shrink) {
+        const key = smallPhotoKey();
+        done = estimated?.key === key ? estimated : await encodeSmallPhoto(fmt, small.q, +small.side || 0, () => mine !== job);
+        if (done && mine === job) estimated = { key, ...done };
+      } else done = await convertPhoto(fmt, mine);
       if (!done || mine !== job) return;
       finish(done.blob, fmt, dims(done.w, done.h));
     } catch (e) {
@@ -1042,47 +1388,63 @@ async function convert() {
     return;
   }
 
-  const out = '/output.' + fmt;
+  const vfmt = shrink ? 'mp4' : fmt;
+  const out = '/output.' + vfmt;
   const { info } = source;
-  const span = fmt === 'gif' ? Math.min(info.duration || GIF_SECONDS, GIF_SECONDS) : info.duration;
+  const span = vfmt === 'gif' ? Math.min(info.duration || GIF_SECONDS, GIF_SECONDS) : info.duration;
   el.cancel.hidden = false;
-  progress(span > 0 ? 0 : -1, 'working');
+  let say = verb;
+  progress(span > 0 ? 0 : -1, say);
 
   onLog = line => {
     if (mine !== job || !(span > 0)) return;
     const m = /time=\s*(-?[\d:.]+)/.exec(line);
-    if (m) { const s = clock(m[1]); if (s >= 0) progress(s / span, 'working'); }
+    if (m) { const s = clock(m[1]); if (s >= 0) progress(s / span, say); }
   };
 
   try {
     const ff = await getEngine();
     const src = await mountSource(ff);
-    let ok = false;
-    let from = logs.length;
-    for (const args of commands(fmt, info, src, out)) {
-      from = logs.length;
-      try { await ff.deleteFile(out); } catch { /* not there */ }
-      const code = await ff.exec(args);
-      if (code === 0) { ok = true; break; }
-    }
-    if (mine !== job) return;
-    if (!ok) {
+    const run = async list => {
+      let from = logs.length;
+      for (const args of list) {
+        from = logs.length;
+        try { await ff.deleteFile(out); } catch { /* not there */ }
+        if (await ff.exec(args) === 0) return;
+      }
+      if (mine !== job) return;
       const said = logs.slice(from).join('\n');
       console.warn('[transformer] ffmpeg said:\n' + said.slice(-3000));
       throw new Error(/memory|Cannot allocate|OOM/i.test(said) ? 'memory' : 'failed');
+    };
+    const p = shrink ? videoPlan() : null;
+    await run(shrink ? [smallCommands(p, info, src, out)]
+      : source.kind === 'audio' ? audioCommands(fmt, info, src, out)
+        : commands(fmt, info, src, out));
+    if (mine !== job) return;
+    let data = await ff.readFile(out);
+    // Over the chosen size after all? Once more, with the bitrate cut by as much as it was over.
+    if (p?.target && data.byteLength > p.target * MB) {
+      const vbit = Math.max(60, Math.floor(p.vbit * (p.target * MB / data.byteLength) * 0.95));
+      say = 'smaller';
+      progress(0, say);
+      await run([smallCommands({ ...p, vbit }, info, src, out)]);
+      if (mine !== job) return;
+      data = await ff.readFile(out);
     }
     progress(1, 'finishing');
-    const data = await ff.readFile(out);
     try { await ff.deleteFile(out); } catch { /* fine */ }
     if (mine !== job) return;
     if (!(data instanceof Uint8Array) || !data.byteLength) throw new Error('failed');
-    finish(new Blob([data], { type: MIME[fmt] }), fmt);
+    if (shrink && !p.target && data.byteLength >= source.file.size) throw new Error('alreadySmall');
+    finish(new Blob([data], { type: MIME[vfmt] }), vfmt);
   } catch (e) {
     if (mine !== job) return;
     show('ready');
     hint();
     if (cancelled) return;
     const m = String(e?.message || e);
+    if (m === 'alreadySmall') { fail('alreadySmall'); return; }
     fail(/memory|RuntimeError|out of bounds|unreachable/i.test(m) ? 'memory' : 'failed');
     console.warn('[transformer]', e);
     // A crash can leave the engine's memory in a mess; start it fresh next time.
@@ -1096,7 +1458,8 @@ function finish(blob, fmt, extra = '') {
   resultURL = URL.createObjectURL(blob);
   downloaded = false;
   let view;
-  if (fmt === 'mp3') {
+  const sound = MIME[fmt].startsWith('audio/');
+  if (sound) {
     view = document.createElement('audio');
     view.controls = true;
   } else if (MIME[fmt].startsWith('image/')) {
@@ -1110,12 +1473,14 @@ function finish(blob, fmt, extra = '') {
     view.loop = true;
   }
   view.src = resultURL;
-  el.preview.classList.toggle('is-audio', fmt === 'mp3');
+  el.preview.classList.toggle('is-audio', sound);
   el.preview.classList.toggle('is-photo', source.kind === 'photo');
   el.preview.replaceChildren(view);
   el.save.href = resultURL;
-  el.save.download = outName(source.file.name, fmt);
-  el.saveMeta.textContent = [fmt.toUpperCase(), extra, bytes(blob.size)].filter(Boolean).join(' · ');
+  const shrink = source.task === 'compress';
+  el.save.download = outName(source.file.name, fmt, shrink ? t('suffix') : '');
+  el.saveMeta.textContent = [fmt.toUpperCase(), extra, bytes(blob.size), shrink ? pct(source.file.size, blob.size) : '']
+    .filter(Boolean).join(' · ');
   show('done');
   el.save.focus({ preventScroll: true });
 }
@@ -1158,7 +1523,7 @@ function holding() {
 }
 function ask() {
   const busy = !el.busy.hidden && !el.cancel.hidden;
-  el.askTitle.textContent = t(busy ? 'askBusy' : source?.kind === 'photo' ? 'askPhoto' : 'askVideo');
+  el.askTitle.textContent = t(busy ? 'askBusy' : source?.kind === 'photo' ? 'askPhoto' : source?.kind === 'audio' ? 'askAudio' : 'askVideo');
   el.askText.textContent = t(busy ? 'askBusyText' : 'askText');
   return new Promise(resolve => {
     const end = answer => {
@@ -1192,7 +1557,15 @@ addEventListener('beforeunload', e => {
 });
 el.go.addEventListener('click', convert);
 el.cancel.addEventListener('click', cancel);
-el.formats.addEventListener('change', () => { picked[mode] = format(); hint(); });
+el.formats.addEventListener('change', () => { picked[mode] = format(); hint(); estimate(); });
+el.targets.addEventListener('change', e => { if (e.target.name === 'target') { small.target = e.target.value; paintEstimate(); hint(); } });
+el.reses.addEventListener('change', e => { if (e.target.name === 'res') { small.res = e.target.value; paintEstimate(); hint(); } });
+el.sides.addEventListener('change', e => { if (e.target.name === 'side') { small.side = e.target.value; estimate(); } });
+el.range.addEventListener('input', () => {
+  small.q = Math.max(10, Math.min(95, Math.round(+el.range.value) || 75));
+  el.qValue.textContent = String(small.q);
+  estimate();
+});
 
 // Dropping anywhere on the page works, and a stray drop never opens the file in the tab.
 // (Not in a foreign frame: there the page takes nothing at all.)
@@ -1209,7 +1582,7 @@ if (!framed) {
     const f = e.dataTransfer?.files?.[0];
     if (f) choose(f);
   });
-  addEventListener('hashchange', () => setMode(location.hash === '#photo' ? 'photo' : 'video'));
+  addEventListener('hashchange', () => setMode(modeFromHash()));
 }
 addEventListener('pagehide', forget);
 
@@ -1248,5 +1621,8 @@ el.frame.addEventListener('keydown', e => {
 new ResizeObserver(redraw).observe(el.stage);
 
 buildRatios();
+buildChips(el.targets, 'target', TARGETS, k => k + ' MB');
+buildChips(el.reses, 'res', RESES, k => k + 'p');
+buildChips(el.sides, 'side', SIDES, k => k);
 setMode(mode, { keep: true });
 show('pick');
