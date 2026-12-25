@@ -24,10 +24,11 @@ The portfolio of Jacob Weissenbäck, UI/UX designer from Salzburg. It is one con
 
 A phone gets a version of its own, made from the same words and projects in `index.html`. It has no 3D and loads none of its libraries. It is one morning, and its colours come from the picture it opens with:
 
-- **Hero:** sky, name, mountains and rocks lie one behind the other. Scrolling, the name sets behind the mountains and the land fills the screen.
-- **Selected Work:** a pile of cards, swiped by hand. The ground takes the hue of each cover, always equally light.
-- **What I do:** a picture whose outline turns from one shape into the next with every skill.
-- **Contact:** the address to write to or to copy, the profiles, and the land again.
+- **Hero:** sky, name, the fortress of Salzburg and its old town lie one behind the other. Scrolling, the name sets behind the fortress and the town fills the screen.
+- **About me:** a few sentences, read word by word (`me.text` in `js/i18n.js`).
+- **Selected Work:** a row of cards, swiped or moved with two arrows. The ground takes the hue of each cover, always equally light.
+- **What I do:** a tile for each skill, each showing it at work.
+- **Contact:** the address to write to or to copy, the profiles, and the town again.
 - **All projects:** a page of its own (`/#projects`), two columns with filters.
 - **The dock:** the glass bar at the lower edge is the navigation. It opens into the menu (language, sound, profiles), and over a project it holds the way out.
 
@@ -103,7 +104,8 @@ The second paragraph …" data-text-de="Lumina ist …">
 |---|---|---|
 | Textures and 3D models (concrete, stone, rock, wood, boulders) | [Poly Haven](https://polyhaven.com/) | CC0 |
 | Example pictures of the template projects (`img/examples`): views cut from the panoramas Lilienstein, Venice Sunset, Spiaggia di Mondello, Kiara 1 Dawn, Shanghai Bund, Rooftop Night, Wide Street 01, Hansaplatz; the app mockups drawn for this site from them | [Poly Haven](https://polyhaven.com/hdris) | CC0 |
-| The layers of the phone version's hero (`img/dawn-*.webp`), cut from the panorama Kiara 1 Dawn | [Poly Haven](https://polyhaven.com/a/kiara_1_dawn) | CC0 |
+| The sky of the phone version (`img/dawn-sky.webp`), from the panorama Kiara 1 Dawn | [Poly Haven](https://polyhaven.com/a/kiara_1_dawn) | CC0 |
+| Salzburg in the phone version (`img/salzburg-*.webp`), cut out and coloured from a photograph of 12 March 2025 | [Heidegger, Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Salzburg_-_Festung_Hohensalzburg_a_Katedr%C3%A1la_svat%C3%A9ho_Ruperta_a_Virgila.jpg) | CC0 |
 | IBM Plex Mono | IBM | SIL Open Font License 1.1 (`fonts/OFL.txt`) |
 | Archivo (phone version) | The Archivo Project Authors | SIL Open Font License 1.1 (`fonts/OFL-Archivo.txt`) |
 | three.js, Lenis | | MIT |

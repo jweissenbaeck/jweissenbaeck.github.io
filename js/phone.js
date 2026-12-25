@@ -1,15 +1,15 @@
 // The page on a phone: a version of its own, light where the large one is dark.
 // It is one morning: its colours come from the picture it opens with.
-//   hero      sky, name, mountains and rocks, one behind the other. Scrolling,
-//             the name sets behind the mountains and the land fills the screen
-//   work      the selected projects as a pile of cards, swiped by hand; the
-//             ground takes the hue of each one, always equally light
-//   about     what I do: a picture whose outline turns from one shape into the
-//             next with every skill
-//   contact   the sky again
+//   hero      sky, name, the fortress of Salzburg and its old town, one behind the
+//             other. Scrolling, the name sets behind the fortress, the town fills
+//             the screen, and on it stands who I am
+//   work      the selected projects, a row of cards with the next one in sight;
+//             the ground takes the hue of each one, always equally light
+//   about     what I do: a tile for each skill, each showing it at work
+//   contact   the sky and the town again
 //   projects  a page of its own (#projects): every project, in two columns
-// The dock at the lower edge is the one control: it opens into the menu, and
-// over a project it becomes that project's.
+// The dock at the lower edge is the one control: it opens into the menu (and
+// stays open until it is closed), and over a project it becomes that project's.
 // The page scrolls as the phone itself scrolls. What moves is moved by transform
 // and opacity, by one function a frame (onFrame). The words, the projects and
 // the links are those of index.html.
@@ -46,32 +46,39 @@ const rights = $('.foot-meta p').textContent;
 const outside = profiles.map((p) => `<a href="${p.href}" target="_blank" rel="noopener">${p.name}<i class="ar ar-up" aria-hidden="true"></i></a>`).join('');
 const picture = (p, lazy = true) => (p.cover ? `<img src="${p.cover}" alt=""${lazy ? ' loading="lazy"' : ''} decoding="async">` : `<b class="letter" aria-hidden="true">${p.title[0]}</b>`);
 
+// what I do: each skill shown at work in a few lines (they move in phone.css) ----
+const some = (kind, k) => { const own = selected.filter((p) => p.cover && p.discipline === kind); return own.length ? picture(own[k % own.length]) : ''; };
+const skillArt = [
+  ['ui', '<span class="ui-switch"><i></i></span><span class="ui-slide"><i></i></span><span class="ui-press"><i></i></span>'],
+  ['product', '<span></span><span></span><span></span>'],
+  ['graphic', '<i></i><i></i><i></i><i></i>'],
+  ['web', '<span class="web-bar"><i></i><i></i><i></i></span><span class="web-page"><b></b><i></i><i></i><b></b><i></i><i></i></span>'],
+  ['camera', `${some('Video Editing', 0)}<span class="cam-frame"><i></i><i></i><i></i><i></i></span><b></b>`],
+  ['edit', `<span class="cut-row">${[0, 1, 2, 3].map((k) => `<i>${some('Video Editing', k)}</i>`).join('')}</span><span class="cut-row"><i></i><i></i><i></i></span><b></b>`],
+  ['photo', `${some('Photography', 1)}<span class="cam-frame"><i></i><i></i><i></i><i></i></span><b></b>`],
+  ['motion', '<svg viewBox="0 0 100 60" preserveAspectRatio="none"><path d="M0 60C45 60 20 0 100 0" fill="none" stroke="currentColor" stroke-width="2" vector-effect="non-scaling-stroke"/></svg><span><i></i></span>'],
+];
+
 // the page --------------------------------------------------------------------
 const main = make(`<main>
 <section class="h" id="top" aria-label="Introduction"><div class="h-stage">
   <div class="h-sky"><img src="img/dawn-sky.webp" alt=""></div>
   <div class="h-role"><p data-i18n="hero.what"></p><p data-i18n="hero.where"></p></div>
   <h1 class="h-name" aria-label="Jacob Weissenbäck"><span aria-hidden="true">Jacob</span><span aria-hidden="true">Weissenbäck</span></h1>
-  <div class="h-far"><img src="img/dawn-far.webp" alt=""></div>
-  <div class="h-near"><img src="img/dawn-near.webp" alt=""></div>
-  <p class="h-say"></p>
+  <div class="h-far"><img src="img/salzburg-far.webp" alt=""></div>
+  <div class="h-near"><img src="img/salzburg-near.webp" alt=""></div>
+  <div class="h-me"><h2 data-i18n="nav.me"></h2><p class="h-say"></p></div>
 </div></section>
 <section class="w" id="work" aria-labelledby="work-title">
-  <div class="w-head"><h2 class="big rise" id="work-title" data-rise="work.title"></h2><p class="w-count" aria-hidden="true"><b>1</b>/${selected.length}</p></div>
-  <div class="w-deck">
-    <ol class="w-cards">${selected.map((p) => `<li><button type="button" data-project="${projects.indexOf(p)}" aria-label="${p.title}">${picture(p, false)}</button></li>`).join('')}</ol>
-    <div class="w-swipe" tabindex="-1" aria-hidden="true">${selected.map(() => '<i></i>').join('')}</div>
-    <div class="w-cap glass" aria-hidden="true"><p><b></b><span></span></p><i class="ar"></i></div>
-  </div>
-  <a class="w-all" href="#projects"><span class="w-minis" aria-hidden="true">${selected.slice(-3).map((p) => `<i>${picture(p)}</i>`).join('')}</span>${said('projects.all')}<b>${projects.length}</b><i class="ar" aria-hidden="true"></i></a>
+  <h2 class="big rise" id="work-title" data-rise="work.title"></h2>
+  <ol class="w-strip">${selected.map((p) => `<li><button type="button" data-project="${projects.indexOf(p)}"><span class="w-pic">${picture(p, false)}</span><span class="w-cap glass"><span><b>${p.title}</b><small></small></span><i class="ar" aria-hidden="true"></i></span></button></li>`).join('')}</ol>
+  <div class="w-steer"><button class="w-prev" type="button"><i class="ar ar-back" aria-hidden="true"></i></button><p class="w-count" aria-hidden="true"><b>1</b> / ${selected.length}</p><button class="w-next" type="button"><i class="ar" aria-hidden="true"></i></button></div>
+  <a class="w-all" href="#projects">${said('projects.all')}<b>${projects.length}</b><i class="ar" aria-hidden="true"></i></a>
 </section>
 <section class="a" id="about" aria-labelledby="about-title">
   <h2 class="sr" id="about-title" data-i18n="whatido"></h2>
   <div class="a-band" aria-hidden="true"><div class="a-track">${'<p><span data-i18n="band.0"></span><i></i><span data-i18n="band.1"></span><i></i><span data-i18n="band.2"></span><i></i></p>'.repeat(3)}</div></div>
-  <div class="a-way"><div class="a-stage">
-    <div class="a-pic" aria-hidden="true"><div class="a-shape"></div></div>
-    <ul class="a-list">${[0, 1, 2, 3, 4, 5, 6, 7].map((k) => `<li data-i18n="skill.${k}"></li>`).join(' ')}</ul>
-  </div></div>
+  <ul class="k-grid">${skillArt.map(([kind, art], k) => `<li class="k k-${kind}"><div class="k-art" aria-hidden="true">${art}</div><h3 data-i18n="skill.${k}"></h3></li>`).join('')}</ul>
 </section>
 </main>`);
 const foot = make(`<footer class="c" id="contact"><img class="c-sky" src="img/dawn-sky.webp" alt="">
@@ -79,7 +86,7 @@ const foot = make(`<footer class="c" id="contact"><img class="c-sky" src="img/da
   <a class="c-write" href="${mail}">${said('hello.write')}<i class="ar" aria-hidden="true"></i></a>
   <button class="c-copy glass" type="button"><span aria-live="polite"></span><i class="copy" aria-hidden="true"></i></button>
   <div class="c-links">${outside}</div>
-  <div class="c-land"><div class="c-hills"><img src="img/dawn-far.webp" alt=""><img src="img/dawn-near.webp" alt=""></div><div class="c-meta"><p>${rights}</p><p><a href="legal.html#imprint" data-i18n="imprint"></a><a href="legal.html#privacy" data-i18n="privacy"></a></p></div></div>
+  <div class="c-land"><div class="c-town"><img src="img/salzburg-far.webp" alt=""><img src="img/salzburg-near.webp" alt=""></div><div class="c-meta"><p>${rights}</p><p><a href="legal.html#imprint" data-i18n="imprint"></a><a href="legal.html#privacy" data-i18n="privacy"></a></p></div></div>
 </footer>`);
 const all = make(`<div class="g" role="dialog" aria-modal="true" aria-labelledby="all-title" hidden>
   <button class="g-back glass" type="button"><i class="ar ar-back" aria-hidden="true"></i>${said('room.back')}</button>
@@ -96,13 +103,13 @@ const sheet = make(`<div class="s" role="dialog" aria-labelledby="s-title" hidde
 </div>`);
 const dock = make(`<div class="d glass is-away">
   <div class="d-more" id="more" hidden>
-    <div class="d-ways"><a href="#top" data-i18n="nav.home"></a><a href="#about" data-i18n="whatido"></a></div>
-    <div class="d-set"><span class="d-lang" role="group" aria-label="Language / Sprache"><button type="button" data-lang="en" lang="en">English</button><button type="button" data-lang="de" lang="de">Deutsch</button></span>
+    <div class="d-ways"><a href="#top" data-i18n="nav.home"></a><a href="#work" data-i18n="work.title"></a><a href="#about" data-i18n="whatido"></a></div>
+    <div class="d-set"><span class="d-lang" role="group" aria-label="Language / Sprache"><button type="button" data-lang="en" lang="en" aria-label="English">EN</button><button type="button" data-lang="de" lang="de" aria-label="Deutsch">DE</button></span>
       <button class="d-sound" type="button"><span class="d-bars" aria-hidden="true"><i></i><i></i><i></i></span><span class="d-word"></span></button></div>
     <div class="d-out">${outside}</div>
   </div>
   <nav class="d-row d-main" aria-label="Menu"><i class="d-pill" aria-hidden="true"></i>
-    <a href="#work" data-i18n="nav.work"></a><a href="#projects" data-i18n="nav.projects"></a><a href="#contact" data-i18n="nav.contact"></a>
+    <a href="#me" data-i18n="nav.me"></a><a href="#contact" data-i18n="nav.contact"></a><a href="#projects" data-i18n="nav.projects"></a>
     <button class="d-btn" type="button" aria-expanded="false" aria-controls="more"><i aria-hidden="true"></i></button></nav>
   <div class="d-row d-sheet" inert><button class="d-close" type="button"><i aria-hidden="true"></i>${said('close')}</button><p aria-hidden="true"></p></div>
 </div>`);
@@ -121,7 +128,7 @@ function writeWords() {
     el.innerHTML = s.split(' ').map((w) => `<span aria-hidden="true">${[...w].map((c) => `<i>${c}</i>`).join('')}</span>`).join(' ');
     el._letters = $$('i', el);
   });
-  say.innerHTML = t('hello').split(' ').map((w) => `<i>${w}</i>`).join(' ');
+  say.innerHTML = t('me.text').split(' ').map((w) => `<i>${w}</i>`).join(' ');
   sayWords = $$('i', say);
 }
 applyLang();
@@ -136,11 +143,11 @@ const put = (el, transform, opacity = 1) => {
 const move = (x, y, s = 1) => `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0) scale(${s.toFixed(4)})`;
 const topOf = (el) => { let y = 0; for (let e = el; e; e = e.offsetParent) y += e.offsetTop; return y; };
 
-const hero = $('.h'), stage = $('.h-stage'), sky = $('.h-sky'), role = $('.h-role'), name = $('.h-name'), far = $('.h-far'), near = $('.h-near');
-const work = $('.w'), deck = $('.w-deck'), swipe = $('.w-swipe'), cards = $$('.w-cards li'), cap = $('.w-cap');
-const about = $('.a'), track = $('.a-track'), way = $('.a-way'), shape = $('.a-shape'), skills = $$('.a-list li');
-const land = $('.c-hills');
-let vw = 0, vh = 0, at = {};
+const hero = $('.h'), stage = $('.h-stage'), sky = $('.h-sky'), role = $('.h-role'), name = $('.h-name'), far = $('.h-far'), near = $('.h-near'), me = $('.h-me h2');
+const work = $('.w'), strip = $('.w-strip'), cards = $$('.w-strip li');
+const about = $('.a'), track = $('.a-track'), tiles8 = $$('.k');
+const land = $('.c-town');
+let vh = 0, at = {};
 
 // lines set exactly as wide as their place
 function fit(el, width, most = Infinity) {
@@ -149,32 +156,32 @@ function fit(el, width, most = Infinity) {
   el.style.fontSize = `${Math.min(most, 100 * width / w).toFixed(2)}px`;
 }
 function measure() {
-  vw = stage.clientWidth;
   vh = stage.clientHeight;
   $$('span', name).forEach((el) => fit(el, name.clientWidth));
   const title = $('.c-title'), inner = foot.clientWidth - 40;
   title.style.fontSize = '100px';
   title.style.fontSize = `${Math.min(vh * 0.24, 100 * inner / title.getBoundingClientRect().width).toFixed(2)}px`;
-  at = { way: hero.offsetHeight - 2 * vh, work: topOf(work), about: topOf(about), skills: topOf(way), end: topOf(foot), page: root.scrollHeight };
-  at.turn = way.offsetHeight - vh;
+  at = { way: hero.offsetHeight - 2 * vh, work: topOf(work), about: topOf(about), end: topOf(foot), page: root.scrollHeight };
   at.set = $('p', track).getBoundingClientRect().width;
-  at.far = far.offsetTop;
+  // (so far up that the houses have left the place of the words)
+  at.up = Math.max(far.offsetTop - vh * 0.06, far.offsetTop + far.offsetWidth * 0.72 - $('.h-me').offsetTop);
   at.rise = riseEls.map(topOf);
-  cardW = deck.clientWidth;
+  step = Math.max(1, cards[1] ? cards[1].offsetLeft - cards[0].offsetLeft : 1);
   drawnAtX = -1;
 }
 
 // hero: the land comes up faster the nearer it is, the name goes down behind it
 function drawHero(y) {
   if (y > at.way + 2 * vh) return;
-  const p = clamp(y / at.way), z = clamp(p / 0.56), k = reduced ? 0 : 1, up = at.far - vh * 0.06, on = smooth(0.56, 1, p) * vh * 0.42;
+  const p = clamp(y / at.way), z = clamp(p / 0.56), k = reduced ? 0 : 1, up = at.up, on = smooth(0.56, 1, p) * vh * 0.42;
   put(sky, move(0, -z * vh * 0.1 * k));
   put(name, move(0, z * vh * 0.2 * k), 1 - smooth(0.75, 1, z));
   put(role, move(0, -z * vh * 0.1 * k), 1 - smooth(0.1, 0.5, z));
   put(far, move(0, -z * up - on, 1 + z * 0.16 * k));
-  put(near, move(0, -z * up * 1.24 - on, 1 + z * 0.4 * k));
+  put(near, move(0, -z * up * 1.2 - on, 1 + z * 0.16 * k));
+  put(me, 'none', smooth(0.4, 0.5, p));
   const n = sayWords.length;
-  sayWords.forEach((w, i) => { const f = smooth(0, 1, (p - 0.46 - (i / n) * 0.42) / 0.09); put(w, reduced ? 'none' : move(0, (1 - f) * 14), clamp((p - 0.4) / 0.08) * mixed(0.16, 1, f)); });
+  sayWords.forEach((w, i) => { const f = smooth(0, 1, (p - 0.46 - (i / n) * 0.38) / 0.09); put(w, reduced ? 'none' : move(0, (1 - f) * 14), clamp((p - 0.4) / 0.08) * mixed(0.16, 1, f)); });
 }
 
 // titles: the letters come up out of their line
@@ -231,49 +238,41 @@ function tintOf(p) {
   return asking.get(p);
 }
 
-// the pile: a clear strip over it is what the finger scrolls; the cards follow it.
-// The first is drawn away to the side, the next ones come up from under it -------
-let cardW = 1, drawnAtX = -1, drawnSpread = -1, card = -1, spread = 0;
-const capTitle = $('b', cap), capKind = $('span', cap), workNow = $('.w-count b', work), cardPics = cards.map((li) => $('button', li).firstElementChild);
+// the selected projects: a row the phone itself scrolls, with the next card always
+// in sight, and two arrows for those who do not swipe ---------------------------
+let step = 1, drawnAtX = -1, card = -1;
+const workNow = $('.w-count b', work), prev = $('.w-prev'), nextCard = $('.w-next'), cardPics = cards.map((li) => $('.w-pic', li).firstElementChild);
 function drawCards() {
-  const here = clamp(swipe.scrollLeft / Math.max(1, swipe.clientWidth), 0, cards.length - 1);
-  if (here === drawnAtX && spread === drawnSpread) return;
-  drawnAtX = here; drawnSpread = spread;
+  const here = clamp(strip.scrollLeft / step, 0, cards.length - 1);
+  if (here === drawnAtX) return;
+  drawnAtX = here;
   cards.forEach((li, i) => {
-    const d = i - here;
-    if (d <= -1 || d > 3.4) { put(li, 'none', 0); return; }
-    if (d < 0) {
-      put(li, `translate3d(${(d * (vw + cardW) / 2 * 1.1).toFixed(1)}px,${(d * -10).toFixed(1)}px,0) rotate(${reduced ? 0 : (d * 11).toFixed(2)}deg)`);
-      put(cardPics[i], move(reduced ? 0 : -d * cardW * 0.16, 0, 1.0001));
-    } else {
-      const k = Math.min(d, 3), open = 1 + spread * 2.6;
-      put(li, `translate3d(0,${(-k * 13 * open).toFixed(1)}px,0) scale(${(1 - k * 0.065).toFixed(4)}) rotate(${(reduced ? 0 : k * spread * (i % 2 ? 5 : -5)).toFixed(2)}deg)`, 1 - smooth(2, 3, d));
-      put(cardPics[i], 'none');
-    }
+    const d = clamp(i - here, -1.5, 1.5);
+    if (Math.abs(i - here) > 2.5 && li._t) return;
+    put(li, reduced ? 'none' : `scale(${(1 - Math.min(1, Math.abs(d)) * 0.07).toFixed(4)})`);
+    put(cardPics[i], reduced ? 'none' : move(-d * step * 0.09, 0));
   });
   const a = Math.floor(here), k = here - a, from = tints.get(selected[a]), to = tints.get(selected[Math.min(a + 1, selected.length - 1)]);
   work.style.backgroundColor = css(from.map((v, i) => mixed(v, to[i], smooth(0.1, 0.9, k))));
   const now = Math.round(here);
   if (now === card) return;
-  const dir = now > card ? 1 : -1, first = card < 0;
   card = now;
   workNow.textContent = now + 1;
-  writeCap();
-  if (!reduced && !first) [capTitle, capKind].forEach((el, i) => el.animate([{ transform: `translate3d(0,${dir * 18}px,0)`, opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 380, delay: i * 40, easing: EASE, fill: 'backwards' }));
+  prev.disabled = now === 0;
+  nextCard.disabled = now === cards.length - 1;
   shadeBar();
 }
-function writeCap() {
-  if (card < 0) return;
-  const p = selected[card];
-  capTitle.textContent = p.title;
-  capKind.textContent = `${cat(p.discipline)}, ${p.year}`;
-}
-cards.forEach((li, i) => { li.style.zIndex = cards.length - i; });
 let cardsAsked = false;
-swipe.addEventListener('scroll', () => { if (!cardsAsked) { cardsAsked = true; requestAnimationFrame(() => { cardsAsked = false; drawCards(); }); } }, { passive: true });
-swipe.addEventListener('click', () => openProject(projects.indexOf(selected[card]), $('button', cards[card])));
-// (by keyboard or a screen reader: the card reached is the one on top)
-cards.forEach((li, i) => $('button', li).addEventListener('focus', () => swipe.scrollTo({ left: i * swipe.clientWidth, behavior: 'instant' })));
+strip.addEventListener('scroll', () => { if (!cardsAsked) { cardsAsked = true; requestAnimationFrame(() => { cardsAsked = false; drawCards(); }); } }, { passive: true });
+const toCard = (i) => strip.scrollTo({ left: i * step, behavior: reduced ? 'instant' : 'smooth' });
+prev.addEventListener('click', () => toCard(card - 1));
+nextCard.addEventListener('click', () => toCard(card + 1));
+// (seen for the first time, the row stirs once to the side: it can be moved)
+if (!reduced) new IntersectionObserver(([e], seen) => {
+  if (!e.isIntersecting) return;
+  seen.disconnect();
+  if (card <= 0) strip.animate([{ transform: 'none' }, { transform: 'translate3d(-46px,0,0)', offset: 0.45 }, { transform: 'none' }], { duration: 1100, delay: 250, easing: 'cubic-bezier(.4,0,.2,1)' });
+}, { threshold: 0.8 }).observe(strip);
 // (the hues are found one after the other, before they are needed)
 new IntersectionObserver(async ([e], seen) => {
   if (!e.isIntersecting) return;
@@ -281,41 +280,14 @@ new IntersectionObserver(async ([e], seen) => {
   for (const p of selected) { await tintOf(p); drawnAtX = -1; drawCards(); }
 }, { rootMargin: '150% 0px' }).observe(work);
 
-// what I do: one outline for each skill, in polar form; between two of them the
-// outline is on its way from one to the other -----------------------------------
-const POINTS = 120, square = (n, c) => (a) => c / (Math.abs(Math.cos(a)) ** n + Math.abs(Math.sin(a)) ** n) ** (1 / n), waves = (n, c, d) => (a) => c + d * Math.cos(n * a);
-const outlines = [square(5, 0.86), waves(8, 0.9, 0.085), () => 0.98, waves(4, 0.83, 0.15), square(1.35, 0.98), waves(12, 0.92, 0.065), waves(3, 0.86, 0.12), waves(6, 0.88, 0.11)]
-  .map((f) => Array.from({ length: POINTS }, (_, i) => f(i / POINTS * Math.PI * 2)));
-// (each skill shows work of its kind)
-const fitting = ['UI / UX Design', 'UI / UX Design', 'UI / UX Design', 'UI / UX Design', 'Video Editing', 'Video Editing', 'Photography', 'Photography'];
-const used = {};
-const shown = fitting.map((kind) => { const own = selected.filter((p) => p.cover && p.discipline === kind), pool = own.length ? own : selected; used[kind] = (used[kind] ?? -1) + 1; return pool[used[kind] % pool.length]; });
-shape.innerHTML = shown.map((p) => picture(p)).join('');
-const skillPics = [...shape.children];
-let skill = -1;
-function drawSkills(y) {
-  if (y + vh < at.skills || y > at.end + vh) return;
-  const p = clamp((y - at.skills + vh * 0.25) / (at.turn + vh * 0.25)) * (skills.length - 0.001), i = Math.floor(p), k = smooth(0.55, 1, p - i);
-  if (!reduced || i !== skill) {
-    const a = outlines[i], b = outlines[Math.min(i + 1, outlines.length - 1)], turn = reduced ? 0 : p * 0.32;
-    let s = '';
-    for (let n = 0; n < POINTS; n++) {
-      const r = mixed(a[n], b[n], reduced ? 0 : k) * 50, w = n / POINTS * Math.PI * 2 + turn;
-      s += `${n ? ',' : ''}${(50 + r * Math.cos(w)).toFixed(2)}% ${(50 + r * Math.sin(w)).toFixed(2)}%`;
-    }
-    shape.style.clipPath = `polygon(${s})`;
-  }
-  skillPics.forEach((im, n) => { const d = p - n, on = n <= i + 1 && n >= i; put(im, on && !reduced ? move(0, 0, 1.16 - 0.1 * clamp(d)) : 'none', n === i ? 1 : n === i + 1 ? smooth(0.72, 0.95, p - i) : 0); });
-  if (i === skill) return;
-  skills[skill]?.classList.remove('is-now');
-  skill = i;
-  skills[i].classList.add('is-now');
-}
+// what I do: a tile comes up when it is reached, and moves only while in sight
+const seeTiles = new IntersectionObserver((list) => list.forEach((e) => { e.target.classList.toggle('is-live', e.isIntersecting); if (e.isIntersecting) e.target.classList.add('is-seen'); }), { rootMargin: '0px 0px -8% 0px' });
+tiles8.forEach((el) => seeTiles.observe(el));
 
 // the band drifts with the page
 function drawBand(y) {
   if (reduced || y + vh < at.about || y > at.about + 400 || !at.set) return;
-  track.style.transform = `translate3d(${(-((y - at.about + vh) * 0.5) % at.set).toFixed(2)}px,0,0)`;
+  track.style.transform = `translate3d(${(-((y - at.about + vh) * 0.32) % at.set).toFixed(2)}px,0,0)`;
 }
 
 // how far down the visitor is, for the sound ----------------------------------
@@ -341,23 +313,21 @@ function onFrame() {
   const y = Math.max(0, scrollY);
   drawHero(y);
   drawRise(y);
-  if (y + vh > at.work && y < at.work + vh) { spread = reduced ? 0 : 1 - smooth(0.25, 1, (y + vh - at.work) / vh); drawCards(); }
-  if (!reduced && y + vh > at.end) put(land, move(0, (1 - clamp((y + vh - at.end) / (at.page - at.end))) * vh * 0.16));
-  // (the shapes and the band follow the finger softly and glide to their rest,
+  if (!reduced && y + vh > at.end) put(land, move(0, (1 - clamp((y + vh - at.end) / vh)) * vh * 0.14));
+  // (the band follows the finger softly and glides to its rest,
   // instead of starting and stopping with it)
   const now = performance.now(), gone = Math.min(50, now - drawnAt);
   drawnAt = now;
   soft = reduced || Math.abs(y - soft) > vh * 2 ? y : mixed(y, soft, Math.exp(-gone / 120));
   if (Math.abs(y - soft) < 0.3) soft = y;
   drawBand(soft);
-  drawSkills(soft);
-  const mid = y + vh * 0.5, is = y > at.page - vh * 1.4 && mid > at.end ? 'contact' : mid > at.about ? 'about' : mid > at.work ? 'work' : y > at.way * 0.45 ? 'land' : 'top';
+  const mid = y + vh * 0.5, is = y > at.page - vh * 1.4 && mid > at.end ? 'contact' : mid > at.about ? 'about' : mid > at.work ? 'work' : y > at.way * 0.45 ? 'me' : 'top';
   if (is !== part) { part = is; mark(); shadeBar(); }
   mix(y);
   if (soft !== y) ask();
 }
 const ask = () => { if (!asked) { asked = true; requestAnimationFrame(onFrame); } };
-addEventListener('scroll', () => { if (moreOpen) more(false); ask(); }, { passive: true });
+addEventListener('scroll', ask, { passive: true });
 function layout() { measure(); drawCards(); placeDock(); ask(); }
 let width = innerWidth;
 addEventListener('resize', () => {
@@ -366,13 +336,13 @@ addEventListener('resize', () => {
   width = innerWidth;
   const k = card;
   layout();
-  swipe.scrollTo({ left: k * swipe.clientWidth, behavior: 'instant' });
+  strip.scrollTo({ left: k * step, behavior: 'instant' });
   if (!all.hidden) drawAll();
 });
 // the browser's own bar takes the colour of what is under it
 const themeEl = $('meta[name="theme-color"]');
 function shadeBar() {
-  const c = layers.includes(sheetLayer) ? css(tints.get(projects[open])) : layers.includes(allLayer) ? '#ebe6ff' : { top: '#9ea3e6', land: css(INK), work: css(tints.get(selected[Math.max(0, card)])), about: '#ffcb57', contact: '#b3b0ff' }[part];
+  const c = layers.includes(sheetLayer) ? css(tints.get(projects[open])) : layers.includes(allLayer) ? '#ebe6ff' : { top: '#9ea3e6', me: css(INK), work: css(tints.get(selected[Math.max(0, card)])), about: '#ffcb57', contact: '#b3b0ff' }[part];
   if (c && themeEl.content !== c) themeEl.content = c;
 }
 
@@ -439,12 +409,11 @@ $('.d-close').addEventListener('click', () => closeLayer());
 
 // the sections: a long way is not scrolled through, it is gone at once
 function goTo(id) {
-  const y = { top: 0, work: at.work, about: at.about, contact: at.page }[id];
+  const y = { top: 0, me: at.way, work: at.work, about: at.about, contact: at.page }[id];
   if (y === undefined) return;
   scrollTo({ top: y, behavior: reduced || Math.abs(y - scrollY) > vh * 2.5 ? 'instant' : 'smooth' });
 }
 document.addEventListener('click', (e) => {
-  if (moreOpen && !e.target.closest('.d')) more(false);
   const b = e.target.closest('[data-project]');
   if (b) { openProject(+b.dataset.project, b); return; }
   const a = e.target.closest('a[href^="#"]');
@@ -462,7 +431,8 @@ const moreEl = $('.d-more', dock), moreBtn = $('.d-btn', dock), rowMain = $('.d-
 // (its size goes over from one of its forms to the other)
 function placeDock() {
   const row = layers.includes(sheetLayer) ? rowSheet : rowMain;
-  dock.style.width = `${moreOpen ? Math.min(innerWidth - 24, 400) : row.offsetWidth}px`;
+  root.style.setProperty('--dock', `${rowMain.offsetWidth}px`);
+  dock.style.width = `${row.offsetWidth}px`;
   dock.style.height = `${row.offsetHeight + (moreOpen ? moreEl.offsetHeight : 0)}px`;
 }
 function mark() {
@@ -496,7 +466,7 @@ function drawAll() {
   put(cols[1], reduced ? 'none' : move(0, mixed(44, cols[0].offsetHeight - cols[1].offsetHeight, p)));
 }
 let allAsked = false;
-all.addEventListener('scroll', () => { if (moreOpen) more(false); if (!allAsked) { allAsked = true; requestAnimationFrame(() => { allAsked = false; drawAll(); }); } }, { passive: true });
+all.addEventListener('scroll', () => { if (!allAsked) { allAsked = true; requestAnimationFrame(() => { allAsked = false; drawAll(); }); } }, { passive: true });
 function filter(anew) {
   if (!projects.some((p) => fits(p, chosen.kind, chosen.year))) chosen.kind = '';
   const list = tiles.filter((_, i) => fits(projects[i], chosen.kind, chosen.year));
@@ -516,7 +486,7 @@ yearPick.addEventListener('change', () => { chosen.year = yearPick.value; filter
 function writeLists() {
   yearPick.replaceChildren(...['', ...years].map((y) => new Option(y || t('years.all'), y, false, y === chosen.year)));
   tiles.forEach((li, i) => { $('.g-kind', li).textContent = `${cat(projects[i].discipline)}, ${projects[i].year}`; });
-  writeCap();
+  cards.forEach((li, i) => { $('small', li).textContent = `${cat(selected[i].discipline)}, ${selected[i].year}`; });
 }
 writeLists();
 filter();
@@ -566,7 +536,7 @@ function fillSheet(i) {
 function openProject(i, from) {
   // the picture touched is the one that opens: it goes from where it stands to
   // its place in the project
-  const el = from.querySelector('.g-pic') || from, was = el.getBoundingClientRect();
+  const el = from.querySelector('.g-pic, .w-pic') || from, was = el.getBoundingClientRect();
   fillSheet(i);
   sheet.classList.add('is-lifted');
   openLayer(sheetLayer, from);
@@ -616,7 +586,7 @@ copyBtn.addEventListener('click', async () => {
 // language --------------------------------------------------------------------
 $$('.d-lang button').forEach((b) => b.addEventListener('click', () => setLang(b.dataset.lang)));
 const showLang = () => $$('.d-lang button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.lang === getLang()));
-function words() { showLang(); showCopy(); showSound(); moreBtn.setAttribute('aria-label', t(moreOpen ? 'close' : 'menu')); }
+function words() { showLang(); showCopy(); showSound(); moreBtn.setAttribute('aria-label', t(moreOpen ? 'close' : 'menu')); prev.setAttribute('aria-label', t('card.prev')); nextCard.setAttribute('aria-label', t('project.next')); }
 onLang(() => {
   words();
   writeWords();
@@ -638,11 +608,10 @@ Promise.race([Promise.allSettled([document.fonts.load('700 40px Archivo'), docum
   layout();
   mark();
   // (what the phone has to prepare before it can draw it for the first time, cards,
-  // shadows, glass, is drawn once behind the loader, not during the first scroll)
+  // tiles, glass, is drawn once behind the loader, not during the first scroll)
   const once = make('<div class="once" aria-hidden="true" inert></div>');
-  once.append(work.cloneNode(true));
+  once.append(work.cloneNode(true), about.cloneNode(true));
   $$('[id]', once).forEach((el) => el.removeAttribute('id'));
-  once.firstElementChild.removeAttribute('id');
   document.body.append(once);
   return new Promise((r) => setTimeout(r, 260)).then(() => once.remove());
 }).then(() => {
