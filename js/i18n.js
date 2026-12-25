@@ -37,10 +37,11 @@ const STRINGS = {
     words: ['Everything has a surface.', 'I design it.'],
     wordsTall: ['Everything', 'has a surface.', 'I design it.'],
     // (the version for phones: js/phone.js)
-    'nav.projects': 'Projects', 'nav.home': 'Start', 'nav.me': 'About me', 'card.prev': 'Previous project',
-    'me.text': 'I’m Jacob, a UI/UX designer from Salzburg. Besides apps and websites, I work with photography, video and motion design.',
+    'nav.projects': 'Projects', 'nav.me': 'About me', 'card.prev': 'Previous project',
+    'me.text': 'I’m a {who|UI and UX designer}, specialised in building {scale|scalable} {product|digital products} and {ui|interface design}. On the side, I do {cut|video editing}, {photo|photography} and {ads|advertising}.',
+    'love.ads': 'Advertising', 'love.chess': 'Chess', 'love.gym': 'Gym',
     'hello.title': 'Contact me',
-    'hello.write': 'Write an email', 'hello.copy': 'Copy the address', 'hello.copied': 'Address copied',
+    'hello.write': 'Write an email',
   },
   de: {
     skip: 'Zu den Arbeiten',
@@ -72,10 +73,11 @@ const STRINGS = {
     'foot.write': 'Schreib mir', imprint: 'Impressum', privacy: 'Datenschutz', 'foot.time': 'Salzburg',
     words: ['Alles hat eine Oberfläche.', 'Ich gestalte sie.'],
     wordsTall: ['Alles hat', 'eine Oberfläche.', 'Ich gestalte sie.'],
-    'nav.projects': 'Projekte', 'nav.home': 'Start', 'nav.me': 'Über mich', 'card.prev': 'Vorheriges Projekt',
-    'me.text': 'Ich bin Jacob, UI/UX Designer aus Salzburg. Neben Apps und Websites beschäftige ich mich mit Fotografie, Video und Motion Design.',
+    'nav.projects': 'Projekte', 'nav.me': 'Über mich', 'card.prev': 'Vorheriges Projekt',
+    'me.text': 'Ich bin {who|UI- und UX-Designer} und spezialisiere mich auf die Entwicklung {scale|skalierbarer} {product|digitaler Produkte} und {ui|Interface-Design}. Nebenbei mache ich noch {cut|Videoschnitt}, {photo|Fotografie} und {ads|Advertising}.',
+    'love.ads': 'Advertising', 'love.chess': 'Schach', 'love.gym': 'Gym',
     'hello.title': 'Schreib mir',
-    'hello.write': 'E-Mail schreiben', 'hello.copy': 'Adresse kopieren', 'hello.copied': 'Adresse kopiert',
+    'hello.write': 'E-Mail schreiben',
   },
 };
 

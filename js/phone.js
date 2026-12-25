@@ -1,12 +1,14 @@
 // The page on a phone: a version of its own, light where the large one is dark.
-// It is one morning: its colours come from the picture it opens with.
-//   hero      sky, name, the fortress of Salzburg and its old town, one behind the
-//             other. Scrolling, the name sets behind the fortress, the town fills
-//             the screen, and on it stands who I am
+// It is made like a print: flat colours, and one ink for everything on them.
+//   hero      name, the fortress of Salzburg and its old town, one behind the other.
+//             Scrolling, the name sets behind the fortress, the town goes by, and
+//             below it stands who I am, and I come up to say hello
 //   work      the selected projects, a row of cards with the next one in sight;
 //             the ground takes the hue of each one, always equally light
-//   about     what I do: a tile for each skill, each showing it at work
-//   contact   the sky and the town again
+//   about     what I do and what I love: the names stand round a drum, as in the
+//             index of the large version; the page turns it, and the picture beside
+//             it is that of the name on the line
+//   contact   one button, three links, and the small print round a hill
 //   projects  a page of its own (#projects): every project, in two columns
 // The dock at the lower edge is the one control: it opens into the menu (and
 // stays open until it is closed), and over a project it becomes that project's.
@@ -39,54 +41,51 @@ const projects = $$('.work-list .win').map((a) => {
   };
 });
 const selected = projects.filter((p) => p.selected);
-const mail = $('.foot-mail').href, address = mail.replace('mailto:', '');
+const mail = $('.foot-mail').href;
 const profiles = $$('.foot-links a').map((a) => ({ href: a.href, name: a.textContent.trim() }));
 const kinds = $$('.archive-filter button').map((b) => b.cloneNode(true));
 const rights = $('.foot-meta p').textContent;
 const outside = profiles.map((p) => `<a href="${p.href}" target="_blank" rel="noopener">${p.name}<i class="ar ar-up" aria-hidden="true"></i></a>`).join('');
 const picture = (p, lazy = true) => (p.cover ? `<img src="${p.cover}" alt=""${lazy ? ' loading="lazy"' : ''} decoding="async">` : `<b class="letter" aria-hidden="true">${p.title[0]}</b>`);
 
-// what I do: each skill shown at work in a few lines (they move in phone.css) ----
-const some = (kind, k) => { const own = selected.filter((p) => p.cover && p.discipline === kind); return own.length ? picture(own[k % own.length]) : ''; };
-const skillArt = [
-  ['ui', '<span class="ui-switch"><i></i></span><span class="ui-slide"><i></i></span><span class="ui-press"><i></i></span>'],
-  ['product', '<span></span><span></span><span></span>'],
-  ['graphic', '<i></i><i></i><i></i><i></i>'],
-  ['web', '<span class="web-bar"><i></i><i></i><i></i></span><span class="web-page"><b></b><i></i><i></i><b></b><i></i><i></i></span>'],
-  ['camera', `${some('Video Editing', 0)}<span class="cam-frame"><i></i><i></i><i></i><i></i></span><b></b>`],
-  ['edit', `<span class="cut-row">${[0, 1, 2, 3].map((k) => `<i>${some('Video Editing', k)}</i>`).join('')}</span><span class="cut-row"><i></i><i></i><i></i></span><b></b>`],
-  ['photo', `${some('Photography', 1)}<span class="cam-frame"><i></i><i></i><i></i><i></i></span><b></b>`],
-  ['motion', '<svg viewBox="0 0 100 60" preserveAspectRatio="none"><path d="M0 60C45 60 20 0 100 0" fill="none" stroke="currentColor" stroke-width="2" vector-effect="non-scaling-stroke"/></svg><span><i></i></span>'],
+// what I do and what I love: each with its picture (img/print), and the colour it
+// is printed on ----------------------------------------------------------------
+const loves = [
+  ['skill.0', 'interface', '#ff6a3d'], ['skill.1', 'product', '#ffc93c'], ['skill.2', 'graphic', '#ff9ec4'], ['skill.3', 'web', '#8fb8ff'],
+  ['skill.4', 'video', '#a8e05f'], ['skill.5', 'cut', '#ff6a3d'], ['skill.6', 'photo', '#ffc93c'], ['skill.7', 'motion', '#ff9ec4'],
+  ['love.ads', 'advertising', '#8fb8ff'], ['love.chess', 'chess', '#a8e05f'], ['love.gym', 'gym', '#ff6a3d'],
 ];
 
 // the page --------------------------------------------------------------------
+// (a round with a wavy edge: one sees it roll)
+const scallop = (n, r, d) => `M${Array.from({ length: 180 }, (_, i) => { const a = i / 90 * Math.PI, q = r + d * Math.cos(a * n); return `${(Math.cos(a) * q).toFixed(1)} ${(Math.sin(a) * q).toFixed(1)}`; }).join('L')}Z`;
 const main = make(`<main>
 <section class="h" id="top" aria-label="Introduction"><div class="h-stage">
-  <div class="h-sky"><img src="img/dawn-sky.webp" alt=""></div>
   <div class="h-role"><p data-i18n="hero.what"></p><p data-i18n="hero.where"></p></div>
   <h1 class="h-name" aria-label="Jacob Weissenbäck"><span aria-hidden="true">Jacob</span><span aria-hidden="true">Weissenbäck</span></h1>
   <div class="h-far"><img src="img/salzburg-far.webp" alt=""></div>
   <div class="h-near"><img src="img/salzburg-near.webp" alt=""></div>
-  <div class="h-me"><h2 data-i18n="nav.me"></h2><p class="h-say"></p></div>
+  <div class="h-me"><div class="h-jack"><svg class="h-disc" viewBox="-54 -54 108 108" aria-hidden="true"><path d="${scallop(14, 48, 4)}"/></svg><span class="h-pop"><img src="img/jacob.webp" alt="Jacob Weissenbäck"></span><b class="h-hi">Servus!</b></div><h2 data-i18n="nav.me"></h2><p class="h-say"></p></div>
 </div></section>
 <section class="w" id="work" aria-labelledby="work-title">
-  <h2 class="big rise" id="work-title" data-rise="work.title"></h2>
+  <div class="w-head"><h2 class="big rise" id="work-title" data-rise="work.title"></h2><p class="w-count" aria-hidden="true"><b>1</b>/${selected.length}</p></div>
   <ol class="w-strip">${selected.map((p) => `<li><button type="button" data-project="${projects.indexOf(p)}"><span class="w-pic">${picture(p, false)}</span><span class="w-cap glass"><span><b>${p.title}</b><small></small></span><i class="ar" aria-hidden="true"></i></span></button></li>`).join('')}</ol>
-  <div class="w-steer"><button class="w-prev" type="button"><i class="ar ar-back" aria-hidden="true"></i></button><p class="w-count" aria-hidden="true"><b>1</b> / ${selected.length}</p><button class="w-next" type="button"><i class="ar" aria-hidden="true"></i></button></div>
-  <a class="w-all" href="#projects">${said('projects.all')}<b>${projects.length}</b><i class="ar" aria-hidden="true"></i></a>
+  <div class="w-steer"><button class="w-prev" type="button"><i class="ar ar-back" aria-hidden="true"></i></button><a class="w-all" href="#projects">${said('projects.all')}<b>${projects.length}</b></a><button class="w-next" type="button"><i class="ar" aria-hidden="true"></i></button></div>
 </section>
 <section class="a" id="about" aria-labelledby="about-title">
   <h2 class="sr" id="about-title" data-i18n="whatido"></h2>
-  <div class="a-band" aria-hidden="true"><div class="a-track">${'<p><span data-i18n="band.0"></span><i></i><span data-i18n="band.1"></span><i></i><span data-i18n="band.2"></span><i></i></p>'.repeat(3)}</div></div>
-  <ul class="k-grid">${skillArt.map(([kind, art], k) => `<li class="k k-${kind}"><div class="k-art" aria-hidden="true">${art}</div><h3 data-i18n="skill.${k}"></h3></li>`).join('')}</ul>
+  <div class="a-way"><div class="a-stage">
+    <div class="a-band" aria-hidden="true"><div class="a-track">${`<p>${[1, 0, 2, 4].map((k) => `<span data-i18n="band.${k}"></span><i></i>`).join('')}</p>`.repeat(3)}</div></div>
+    <div class="a-drum"><ol>${loves.map(([key, , c], i) => `<li style="--c:${c}"><button type="button" data-love="${i}" data-i18n="${key}"></button></li>`).join('')}</ol></div>
+    <div class="a-pic" aria-hidden="true"></div>
+  </div></div>
 </section>
 </main>`);
-const foot = make(`<footer class="c" id="contact"><img class="c-sky" src="img/dawn-sky.webp" alt="">
+const foot = make(`<footer class="c" id="contact">
   <h2 class="c-title rise" data-rise="hello.title"></h2>
   <a class="c-write" href="${mail}">${said('hello.write')}<i class="ar" aria-hidden="true"></i></a>
-  <button class="c-copy glass" type="button"><span aria-live="polite"></span><i class="copy" aria-hidden="true"></i></button>
   <div class="c-links">${outside}</div>
-  <div class="c-land"><div class="c-town"><img src="img/salzburg-far.webp" alt=""><img src="img/salzburg-near.webp" alt=""></div><div class="c-meta"><p>${rights}</p><p><a href="legal.html#imprint" data-i18n="imprint"></a><a href="legal.html#privacy" data-i18n="privacy"></a></p></div></div>
+  <div class="c-hill"><svg viewBox="0 0 390 80"><path id="c-arc" d="M-20 74.5A676 676 0 0 1 410 74.5" fill="none"/><text text-anchor="middle"><textPath href="#c-arc" startOffset="50%">${rights}<tspan dx="13"><a href="legal.html#imprint" data-i18n="imprint"></a></tspan><tspan dx="13"><a href="legal.html#privacy" data-i18n="privacy"></a></tspan></textPath></text></svg></div>
 </footer>`);
 const all = make(`<div class="g" role="dialog" aria-modal="true" aria-labelledby="all-title" hidden>
   <button class="g-back glass" type="button"><i class="ar ar-back" aria-hidden="true"></i>${said('room.back')}</button>
@@ -103,7 +102,6 @@ const sheet = make(`<div class="s" role="dialog" aria-labelledby="s-title" hidde
 </div>`);
 const dock = make(`<div class="d glass is-away">
   <div class="d-more" id="more" hidden>
-    <div class="d-ways"><a href="#top" data-i18n="nav.home"></a><a href="#work" data-i18n="work.title"></a><a href="#about" data-i18n="whatido"></a></div>
     <div class="d-set"><span class="d-lang" role="group" aria-label="Language / Sprache"><button type="button" data-lang="en" lang="en" aria-label="English">EN</button><button type="button" data-lang="de" lang="de" aria-label="Deutsch">DE</button></span>
       <button class="d-sound" type="button"><span class="d-bars" aria-hidden="true"><i></i><i></i><i></i></span><span class="d-word"></span></button></div>
     <div class="d-out">${outside}</div>
@@ -128,7 +126,8 @@ function writeWords() {
     el.innerHTML = s.split(' ').map((w) => `<span aria-hidden="true">${[...w].map((c) => `<i>${c}</i>`).join('')}</span>`).join(' ');
     el._letters = $$('i', el);
   });
-  say.innerHTML = t('me.text').split(' ').map((w) => `<i>${w}</i>`).join(' ');
+  // ({kind|words}: words that are marked, each in the manner of what it names)
+  say.innerHTML = t('me.text').match(/\{[^}]+\}\S*|\S+/g).map((w) => { const m = w.match(/^\{(\w+)\|([^}]+)\}(.*)$/); return m ? `<i class="is-marked"><mark class="m-${m[1]}">${m[2]}</mark>${m[3]}</i>` : `<i>${w}</i>`; }).join(' ');
   sayWords = $$('i', say);
 }
 applyLang();
@@ -143,10 +142,9 @@ const put = (el, transform, opacity = 1) => {
 const move = (x, y, s = 1) => `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0) scale(${s.toFixed(4)})`;
 const topOf = (el) => { let y = 0; for (let e = el; e; e = e.offsetParent) y += e.offsetTop; return y; };
 
-const hero = $('.h'), stage = $('.h-stage'), sky = $('.h-sky'), role = $('.h-role'), name = $('.h-name'), far = $('.h-far'), near = $('.h-near'), me = $('.h-me h2');
+const hero = $('.h'), stage = $('.h-stage'), role = $('.h-role'), name = $('.h-name'), far = $('.h-far'), near = $('.h-near'), me = $('.h-me h2'), jack = $('.h-jack'), disc = $('.h-disc');
 const work = $('.w'), strip = $('.w-strip'), cards = $$('.w-strip li');
-const about = $('.a'), track = $('.a-track'), tiles8 = $$('.k');
-const land = $('.c-town');
+const about = $('.a'), track = $('.a-track'), way = $('.a-way'), drumBox = $('.a-drum'), names = $$('.a-drum li'), print = $('.a-pic');
 let vh = 0, at = {};
 
 // lines set exactly as wide as their place
@@ -158,11 +156,13 @@ function fit(el, width, most = Infinity) {
 function measure() {
   vh = stage.clientHeight;
   $$('span', name).forEach((el) => fit(el, name.clientWidth));
-  const title = $('.c-title'), inner = foot.clientWidth - 40;
+  const title = $('.c-title'), words = $$('.c-title > span');
   title.style.fontSize = '100px';
-  title.style.fontSize = `${Math.min(vh * 0.24, 100 * inner / title.getBoundingClientRect().width).toFixed(2)}px`;
+  title.style.fontSize = `${Math.min(vh * 0.21, 100 * (foot.clientWidth - 40) / Math.max(...words.map((el) => el.getBoundingClientRect().width))).toFixed(2)}px`;
   at = { way: hero.offsetHeight - 2 * vh, work: topOf(work), about: topOf(about), end: topOf(foot), page: root.scrollHeight };
-  at.set = $('p', track).getBoundingClientRect().width;
+  // (always the same speed, whatever the length of the words)
+  track.style.animationDuration = `${($('p', track).offsetWidth / 62).toFixed(2)}s`;
+  measureDrum();
   // (so far up that the houses have left the place of the words)
   at.up = Math.max(far.offsetTop - vh * 0.06, far.offsetTop + far.offsetWidth * 0.72 - $('.h-me').offsetTop);
   at.rise = riseEls.map(topOf);
@@ -170,18 +170,28 @@ function measure() {
   drawnAtX = -1;
 }
 
+let jackUp = false;
+// (touched, I duck and come up again)
+jack.addEventListener('click', () => { jack.classList.remove('is-up'); setTimeout(() => jack.classList.toggle('is-up', jackUp), 420); });
 // hero: the land comes up faster the nearer it is, the name goes down behind it
 function drawHero(y) {
   if (y > at.way + 2 * vh) return;
   const p = clamp(y / at.way), z = clamp(p / 0.56), k = reduced ? 0 : 1, up = at.up, on = smooth(0.56, 1, p) * vh * 0.42;
-  put(sky, move(0, -z * vh * 0.1 * k));
   put(name, move(0, z * vh * 0.2 * k), 1 - smooth(0.75, 1, z));
   put(role, move(0, -z * vh * 0.1 * k), 1 - smooth(0.1, 0.5, z));
   put(far, move(0, -z * up - on, 1 + z * 0.16 * k));
   put(near, move(0, -z * up * 1.2 - on, 1 + z * 0.16 * k));
-  put(me, 'none', smooth(0.4, 0.5, p));
+  put(me, 'none', smooth(0.44, 0.52, p));
+  // (the round rolls in from the side, as far as it turns; there, I come up in it)
+  const roll = 1 - smooth(0.36, 0.6, p), from = innerWidth * 1.05;
+  put(jack, move(roll * from * k, 0), p < 0.34 ? 0 : 1);
+  put(disc, `rotate(${(roll * from / (disc.clientWidth / 2) * k).toFixed(3)}rad)`);
+  if (p > 0.58 !== jackUp && (p > 0.58 || p < 0.5)) { jackUp = !jackUp; jack.classList.toggle('is-up', jackUp); }
   const n = sayWords.length;
-  sayWords.forEach((w, i) => { const f = smooth(0, 1, (p - 0.46 - (i / n) * 0.38) / 0.09); put(w, reduced ? 'none' : move(0, (1 - f) * 14), clamp((p - 0.4) / 0.08) * mixed(0.16, 1, f)); });
+  sayWords.forEach((w, i) => {
+    const f = smooth(0, 1, (p - 0.52 - (i / n) * 0.34) / 0.08), big = w.className ? 0.75 + 0.25 * f : 1;
+    put(w, reduced ? 'none' : move(0, (1 - f) * 14, big), clamp((p - 0.46) / 0.06) * mixed(w.className ? 0 : 0.18, 1, f));
+  });
 }
 
 // titles: the letters come up out of their line
@@ -196,7 +206,6 @@ function drawRise(y) {
 
 // colours: of each picture only the hue is taken. Lightness and strength are the
 // same for all, so every ground fits the others and the words on it --------------
-const INK = [33, 16, 38];
 const lin = (v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
 const gam = (v) => Math.round(255 * clamp(v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055));
 function hueOf([r, g, b]) {
@@ -241,7 +250,7 @@ function tintOf(p) {
 // the selected projects: a row the phone itself scrolls, with the next card always
 // in sight, and two arrows for those who do not swipe ---------------------------
 let step = 1, drawnAtX = -1, card = -1;
-const workNow = $('.w-count b', work), prev = $('.w-prev'), nextCard = $('.w-next'), cardPics = cards.map((li) => $('.w-pic', li).firstElementChild);
+const workNow = $('.w-count b', work), prev = $('.w-prev'), nextCard = $('.w-next'), badge = $('.w-all b'), cardPics = cards.map((li) => $('.w-pic', li).firstElementChild);
 function drawCards() {
   const here = clamp(strip.scrollLeft / step, 0, cards.length - 1);
   if (here === drawnAtX) return;
@@ -253,7 +262,7 @@ function drawCards() {
     put(cardPics[i], reduced ? 'none' : move(-d * step * 0.09, 0));
   });
   const a = Math.floor(here), k = here - a, from = tints.get(selected[a]), to = tints.get(selected[Math.min(a + 1, selected.length - 1)]);
-  work.style.backgroundColor = css(from.map((v, i) => mixed(v, to[i], smooth(0.1, 0.9, k))));
+  work.style.backgroundColor = badge.style.backgroundColor = css(from.map((v, i) => mixed(v, to[i], smooth(0.1, 0.9, k))));
   const now = Math.round(here);
   if (now === card) return;
   card = now;
@@ -267,12 +276,6 @@ strip.addEventListener('scroll', () => { if (!cardsAsked) { cardsAsked = true; r
 const toCard = (i) => strip.scrollTo({ left: i * step, behavior: reduced ? 'instant' : 'smooth' });
 prev.addEventListener('click', () => toCard(card - 1));
 nextCard.addEventListener('click', () => toCard(card + 1));
-// (seen for the first time, the row stirs once to the side: it can be moved)
-if (!reduced) new IntersectionObserver(([e], seen) => {
-  if (!e.isIntersecting) return;
-  seen.disconnect();
-  if (card <= 0) strip.animate([{ transform: 'none' }, { transform: 'translate3d(-46px,0,0)', offset: 0.45 }, { transform: 'none' }], { duration: 1100, delay: 250, easing: 'cubic-bezier(.4,0,.2,1)' });
-}, { threshold: 0.8 }).observe(strip);
 // (the hues are found one after the other, before they are needed)
 new IntersectionObserver(async ([e], seen) => {
   if (!e.isIntersecting) return;
@@ -280,15 +283,61 @@ new IntersectionObserver(async ([e], seen) => {
   for (const p of selected) { await tintOf(p); drawnAtX = -1; drawCards(); }
 }, { rootMargin: '150% 0px' }).observe(work);
 
-// what I do: a tile comes up when it is reached, and moves only while in sight
-const seeTiles = new IntersectionObserver((list) => list.forEach((e) => { e.target.classList.toggle('is-live', e.isIntersecting); if (e.isIntersecting) e.target.classList.add('is-seen'); }), { rootMargin: '0px 0px -8% 0px' });
-tiles8.forEach((el) => seeTiles.observe(el));
-
-// the band drifts with the page
-function drawBand(y) {
-  if (reduced || y + vh < at.about || y > at.about + 400 || !at.set) return;
-  track.style.transform = `translate3d(${(-((y - at.about + vh) * 0.32) % at.set).toFixed(2)}px,0,0)`;
+// what I do and love: the names round a drum. The page turns it, from the first to
+// the last, and each name rests on the line for a moment ------------------------
+const STEP = 15 * Math.PI / 180, drum = { R: 200, len: 1, pos: -1, on: -1 };
+function measureDrum() {
+  const h = drumBox.clientHeight, list = $('ol', drumBox), room = print.offsetLeft - drumBox.offsetLeft - 14;
+  drum.R = h * 0.47;
+  const lh = drum.R * Math.sin(STEP);
+  list.style.fontSize = '100px';
+  const longest = Math.max(...names.map((li) => li.offsetWidth));
+  list.style.fontSize = `${Math.min(lh * 0.86, 100 * room / longest).toFixed(1)}px`;
+  list.style.setProperty('--lh', `${lh.toFixed(1)}px`);
+  drum.len = way.offsetHeight - 1.12 * vh;
+  drum.pos = -1;
 }
+function drawDrum(y) {
+  if (drum.pos >= 0 && (y + vh < at.about || y > at.end)) return;
+  const n = names.length, q = clamp((y - at.about) / drum.len) * (n - 1), k = Math.floor(q), pos = k + smooth(0.14, 0.86, q - k);
+  if (pos === drum.pos) return;
+  drum.pos = pos;
+  names.forEach((li, i) => {
+    let d = (((i - pos) % n) + n) % n;
+    if (d > n / 2) d -= n;
+    const a = d * STEP, near = Math.max(0, 1 - Math.abs(d));
+    put(li, `translate3d(0,${(Math.sin(a) * drum.R).toFixed(1)}px,${((Math.cos(a) - 1) * drum.R).toFixed(1)}px) rotateX(${(-a).toFixed(4)}rad)`, Math.max(near, 0.34 * clamp((5.4 - Math.abs(d)) / 2.6)));
+  });
+  const on = Math.round(pos);
+  if (on === drum.on) return;
+  if (drum.on >= 0) { names[drum.on].classList.remove('is-on'); if (y > at.about - vh * 0.5) sound.tick(); }
+  names[on].classList.add('is-on');
+  drum.on = on;
+  showPrint(on);
+}
+// the new picture rises over the old one, and leans a little to the other side
+let printAt = 0;
+function showPrint(i) {
+  const el = new Image(), now = performance.now(), quick = now - printAt < 260;
+  printAt = now;
+  el.alt = '';
+  el.decoding = 'async';
+  el.style.backgroundColor = loves[i][2];
+  el.src = `img/print/${loves[i][1]}.webp`;
+  print.append(el);
+  while (print.children.length > 4) print.firstElementChild.remove();
+  if (reduced) { print.replaceChildren(el); return; }
+  print.style.transform = `rotate(${i % 2 ? 3 : -3}deg)`;
+  el.animate(quick ? [{ opacity: 0 }, { opacity: 1 }] : [{ clipPath: 'inset(100% 0 0 0)', transform: 'scale(1.14)' }, { clipPath: 'inset(0 0 0 0)', transform: 'none' }], { duration: quick ? 220 : 620, easing: EASE }).onfinish = () => { while (el.previousElementSibling) el.previousElementSibling.remove(); };
+}
+// (all of them fetched before the drum is reached)
+new IntersectionObserver(([e], seen) => {
+  if (!e.isIntersecting) return;
+  seen.disconnect();
+  loves.forEach(([, file]) => { new Image().src = `img/print/${file}.webp`; });
+}, { rootMargin: '120% 0px' }).observe(about);
+// (a name touched comes to the line)
+drumBox.addEventListener('click', (e) => { const b = e.target.closest('[data-love]'); if (b) scrollTo({ top: at.about + drum.len * b.dataset.love / (names.length - 1), behavior: reduced ? 'instant' : 'smooth' }); });
 
 // how far down the visitor is, for the sound ----------------------------------
 let heard = '';
@@ -306,25 +355,17 @@ function mix(y) {
 }
 
 // scrolling: at most one look a frame -----------------------------------------
-let soft = scrollY, drawnAt = 0, asked = false, part = '';
+let asked = false, part = '';
 const ways = $$('.d-main a', dock), pill = $('.d-pill', dock);
 function onFrame() {
   asked = false;
   const y = Math.max(0, scrollY);
   drawHero(y);
   drawRise(y);
-  if (!reduced && y + vh > at.end) put(land, move(0, (1 - clamp((y + vh - at.end) / vh)) * vh * 0.14));
-  // (the band follows the finger softly and glides to its rest,
-  // instead of starting and stopping with it)
-  const now = performance.now(), gone = Math.min(50, now - drawnAt);
-  drawnAt = now;
-  soft = reduced || Math.abs(y - soft) > vh * 2 ? y : mixed(y, soft, Math.exp(-gone / 120));
-  if (Math.abs(y - soft) < 0.3) soft = y;
-  drawBand(soft);
+  drawDrum(y);
   const mid = y + vh * 0.5, is = y > at.page - vh * 1.4 && mid > at.end ? 'contact' : mid > at.about ? 'about' : mid > at.work ? 'work' : y > at.way * 0.45 ? 'me' : 'top';
   if (is !== part) { part = is; mark(); shadeBar(); }
   mix(y);
-  if (soft !== y) ask();
 }
 const ask = () => { if (!asked) { asked = true; requestAnimationFrame(onFrame); } };
 addEventListener('scroll', ask, { passive: true });
@@ -342,7 +383,7 @@ addEventListener('resize', () => {
 // the browser's own bar takes the colour of what is under it
 const themeEl = $('meta[name="theme-color"]');
 function shadeBar() {
-  const c = layers.includes(sheetLayer) ? css(tints.get(projects[open])) : layers.includes(allLayer) ? '#ebe6ff' : { top: '#9ea3e6', me: css(INK), work: css(tints.get(selected[Math.max(0, card)])), about: '#ffcb57', contact: '#b3b0ff' }[part];
+  const c = layers.includes(sheetLayer) ? css(tints.get(projects[open])) : layers.includes(allLayer) ? '#fff4ec' : { top: '#ff6a3d', me: '#ff6a3d', work: css(tints.get(selected[Math.max(0, card)])), about: '#1a1412', contact: '#ff6a3d' }[part];
   if (c && themeEl.content !== c) themeEl.content = c;
 }
 
@@ -409,7 +450,7 @@ $('.d-close').addEventListener('click', () => closeLayer());
 
 // the sections: a long way is not scrolled through, it is gone at once
 function goTo(id) {
-  const y = { top: 0, me: at.way, work: at.work, about: at.about, contact: at.page }[id];
+  const y = { top: 0, me: at.way, work: at.work, contact: at.page }[id];
   if (y === undefined) return;
   scrollTo({ top: y, behavior: reduced || Math.abs(y - scrollY) > vh * 2.5 ? 'instant' : 'smooth' });
 }
@@ -572,21 +613,10 @@ const showSound = () => {
 soundBtn.addEventListener('click', () => { sound.setEnabled(!sound.isEnabled()); heard = ''; mix(Math.max(0, scrollY)); showSound(); });
 ['pointerdown', 'touchend'].forEach((type) => addEventListener(type, () => sound.wake(), { passive: true }));
 
-// the address, for those who write from somewhere else ------------------------
-const copyBtn = $('.c-copy'), copyWord = $('span', copyBtn);
-let copied = 0;
-const showCopy = () => { copyWord.textContent = copied ? t('hello.copied') : address; copyBtn.setAttribute('aria-label', `${t('hello.copy')}: ${address}`); };
-copyBtn.addEventListener('click', async () => {
-  try { await navigator.clipboard.writeText(address); } catch (e) { location.href = mail; return; }
-  clearTimeout(copied);
-  copied = setTimeout(() => { copied = 0; showCopy(); }, 1800);
-  showCopy();
-});
-
 // language --------------------------------------------------------------------
 $$('.d-lang button').forEach((b) => b.addEventListener('click', () => setLang(b.dataset.lang)));
 const showLang = () => $$('.d-lang button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.lang === getLang()));
-function words() { showLang(); showCopy(); showSound(); moreBtn.setAttribute('aria-label', t(moreOpen ? 'close' : 'menu')); prev.setAttribute('aria-label', t('card.prev')); nextCard.setAttribute('aria-label', t('project.next')); }
+function words() { showLang(); showSound(); moreBtn.setAttribute('aria-label', t(moreOpen ? 'close' : 'menu')); prev.setAttribute('aria-label', t('card.prev')); nextCard.setAttribute('aria-label', t('project.next')); }
 onLang(() => {
   words();
   writeWords();
@@ -603,12 +633,12 @@ layout();
 onFrame();
 new ResizeObserver(layout).observe(main);
 if (straight) openLayer(allLayer);
-const first = $$('.h-stage img').map((im) => im.decode());
+const first = $$('.h-far img, .h-near img').map((im) => im.decode());
 Promise.race([Promise.allSettled([document.fonts.load('700 40px Archivo'), document.fonts.ready, ...first]), new Promise((r) => setTimeout(r, 5000))]).then(() => {
   layout();
   mark();
   // (what the phone has to prepare before it can draw it for the first time, cards,
-  // tiles, glass, is drawn once behind the loader, not during the first scroll)
+  // the drum, glass, is drawn once behind the loader, not during the first scroll)
   const once = make('<div class="once" aria-hidden="true" inert></div>');
   once.append(work.cloneNode(true), about.cloneNode(true));
   $$('[id]', once).forEach((el) => el.removeAttribute('id'));
