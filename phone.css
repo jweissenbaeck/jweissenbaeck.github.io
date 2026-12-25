@@ -9,7 +9,7 @@
   --night: #151515;      /* dark in both: the ground of the drum */
   --cave: var(--night);
   --day: #f2f2f2;
-  --grey: #d0d0d0;       /* what lies between the two */
+  --grey: #d0d0d0; --soft: #6c6c6c;       /* what lies between the two */
   --work: #fff;
   --glass: rgba(255,255,255,.64); --glass-more: rgba(255,255,255,.82); --edge: rgba(255,255,255,.38); --shine: rgba(255,255,255,.75);
   --wash: rgba(0,0,0,.09);
@@ -19,7 +19,7 @@
   scrollbar-gutter: auto; color-scheme: light; -webkit-tap-highlight-color: transparent;
 }
 .phone[data-theme="dark"] {
-  --ink: #f2f2f2; --paper: #141414; --cave: #0a0a0a; --work: #1e1e1e; --grey: #dedede;
+  --ink: #f2f2f2; --paper: #141414; --cave: #0a0a0a; --work: #1e1e1e; --grey: #dedede; --soft: #929292;
   --glass: rgba(36,36,36,.66); --glass-more: rgba(36,36,36,.86); --edge: rgba(255,255,255,.12); --shine: rgba(255,255,255,.18);
   --wash: rgba(255,255,255,.13);
   color-scheme: dark;
@@ -90,23 +90,10 @@
 /* (it lies over the name: only what is to be seen can be touched) */
 .h-me h2, .h-jack.is-here, .h-say > * { pointer-events: auto; }
 .h-me h2 { font-size: min(12.4vw, 8svh); font-weight: 680; font-stretch: 112%; line-height: 1; letter-spacing: -.05em; }
-.h-say { margin-top: 20px; font-size: min(6.3vw, 3.55svh); font-weight: 560; line-height: 1.58; letter-spacing: -.03em; }
-/* the words that count, each marked in the manner of what it names */
-.h-say mark { position: relative; display: inline-block; padding: 0 .38em; border-radius: .36em; background: none; color: inherit; line-height: 1.26; white-space: nowrap; }
-.h-say .m-who { background: var(--ink); color: var(--paper); border-radius: 1em; padding: 0 .55em; }
-.h-say .m-scale { margin: 0 .12em; border-radius: 0; box-shadow: inset 0 0 0 2px var(--ink); }
-.m-scale::before, .m-scale::after { content: ''; position: absolute; top: -4px; bottom: -4px; width: 9px; border: solid var(--ink); border-width: 9px 0; outline: 0; }
-.m-scale::before { left: -4px; } .m-scale::after { right: -4px; }
-.h-say .m-product { background: var(--grey); color: var(--night); transform: rotate(-1.2deg); }
-.h-say .m-ui { background: #fff; color: var(--night); box-shadow: inset 0 0 0 2px var(--night); border-radius: 1em; padding-right: 1.75em; }
-.m-ui::before { content: ''; position: absolute; right: .28em; top: 50%; width: 1.2em; height: .74em; margin-top: -.37em; border-radius: 1em; background: var(--night); }
-.m-ui::after { content: ''; position: absolute; right: .36em; top: 50%; width: .56em; height: .56em; margin-top: -.28em; border-radius: 50%; background: #fff; animation: knob 4s infinite cubic-bezier(.3, 1.4, .5, 1); }
-@keyframes knob { 0%, 40% { transform: translateX(-.46em); } 52%, 90% { transform: none; } 100% { transform: translateX(-.46em); } }
-.h-say .m-cut { background: var(--night); color: var(--day); border: solid var(--grey); border-width: 2px .42em; border-radius: .3em; line-height: 1.14; }
-.h-say .m-photo { padding: 0 .42em; }
-.m-photo::before, .m-photo::after { content: ''; position: absolute; top: 0; bottom: 0; width: .4em; border: solid var(--ink); border-width: 2.5px 0 2.5px 2.5px; border-radius: .22em 0 0 .22em; left: 0; }
-.m-photo::after { left: auto; right: 0; transform: scaleX(-1); }
-.h-say .m-ads { margin-right: 5px; background: var(--paper); transform: rotate(-4deg); box-shadow: inset 0 0 0 2px var(--ink), 3px 3px 0 var(--ink); }
+.h-say { margin-top: 20px; font-size: min(7.3vw, 4svh); font-weight: 560; line-height: 1.24; letter-spacing: -.04em; color: var(--soft); }
+/* the words that count: only darker and heavier, and they open up as they are read */
+.h-say .is-marked { color: var(--ink); font-weight: 780; transform-origin: 0 70%; }
+.h-say b { display: inline-block; font-weight: inherit; transform-origin: 50% 90%; }
 /* and I: gliding down from above, slower and slower, the picture settling in its frame */
 .h-jack { flex: 0 1 34svh; min-height: 0; overflow: hidden; border-radius: 26px; opacity: 0; transform: translate3d(0, -125%, 0); transition: transform .5s cubic-bezier(.5, 0, .9, .5), opacity .4s; will-change: transform; }
 .h-jack img { display: block; width: 100%; height: 100%; max-width: none; object-fit: cover; object-position: 50% 30%; transform: scale(1.35); transform-origin: 50% 35%; transition: transform .5s; will-change: transform; }
@@ -288,7 +275,7 @@
 @media (orientation: landscape) {
   .h-stage { --base: 52svh; --w: min(100vw - 2 * var(--gut), 76svh); }
   .h-name { left: 7vw; }
-  .h-me { display: block; top: auto; bottom: calc(92px + var(--bar)); padding-right: 32vw; } .h-say { font-size: 5.6svh; } .h-jack { position: absolute; right: 0; bottom: 0; width: 29vw; height: 66svh; } .h-me h2 { margin-top: 0; }
+  .h-me { display: block; top: auto; bottom: calc(92px + var(--bar)); padding-right: 32vw; } .h-say { font-size: 6.6svh; } .h-jack { position: absolute; right: 0; bottom: 0; width: 29vw; height: 66svh; } .h-me h2 { margin-top: 0; }
   .big { font-size: 13vh; }
   .w { --ch: 56svh; padding: 22px 0 calc(100px + var(--bar)); min-height: 0; }
   .w-strip { margin-top: 12px; }

@@ -126,8 +126,10 @@ function writeWords() {
     el.innerHTML = s.split(' ').map((w) => `<span aria-hidden="true">${[...w].map((c) => `<i>${c}</i>`).join('')}</span>`).join(' ');
     el._letters = $$('i', el);
   });
-  // ({kind|words}: words that are marked, each in the manner of what it names)
-  say.innerHTML = t('me.text').match(/\{[^}]+\}\S*|\S+/g).map((w) => { const m = w.match(/^\{(\w+)\|([^}]+)\}(.*)$/); return m ? `<i class="is-marked"><mark class="m-${m[1]}">${m[2]}</mark>${m[3]}</i>` : `<i>${w}</i>`; }).join(' ');
+  // ({kind|words}: the words that count; they are in letters, so that they can hop)
+  const text = t('me.text'), one = (w) => `<i class="is-marked">${[...w].map((c) => `<b>${c}</b>`).join('')}</i>`;
+  const parts = text.match(/\{[^}]+\}\S*|\S+/g).flatMap((w) => { const m = w.match(/^\{\w+\|([^}]+)\}(.*)$/); return m ? m[1].split(' ').map((v, i, all) => one(i === all.length - 1 ? v + m[2] : v)) : [`<i>${w}</i>`]; });
+  say.innerHTML = `<span class="sr">${text.replace(/\{\w+\|([^}]+)\}/g, '$1')}</span>${parts.map((w) => w.replace('<i', '<i aria-hidden="true"')).join(' ')}`;
   sayWords = $$('i', say);
 }
 applyLang();
@@ -183,8 +185,9 @@ function drawHero(y) {
   jack.classList.toggle('is-here', p > 0.5);
   const n = sayWords.length;
   sayWords.forEach((w, i) => {
-    const f = smooth(0, 1, (p - 0.52 - (i / n) * 0.34) / 0.08), big = w.className ? 0.75 + 0.25 * f : 1;
-    put(w, reduced ? 'none' : move(0, (1 - f) * 14, big), clamp((p - 0.46) / 0.06) * mixed(w.className ? 0 : 0.18, 1, f));
+    const f = smooth(0, 1, (p - 0.52 - (i / n) * 0.34) / 0.08);
+    // (the words that count are pressed together at first)
+    put(w, reduced ? 'none' : `translate3d(0,${((1 - f) * 14).toFixed(1)}px,0) scale(${w.className ? (0.4 + 0.6 * f).toFixed(4) : 1},1)`, clamp((p - 0.46) / 0.06) * mixed(w.className ? 0 : 0.18, 1, f));
   });
 }
 
@@ -192,10 +195,10 @@ function drawHero(y) {
 const near = (list, x) => list.reduce((best, el, i) => { const r = el.getBoundingClientRect(), d = Math.abs(r.left + r.width / 2 - x); return d < best[1] ? [i, d] : best; }, [0, Infinity])[0];
 if (!reduced) {
   document.addEventListener('pointerdown', (e) => {
-    const line = e.target.closest('.h-name span, .c-title > span');
+    const line = e.target.closest('.h-name span, .c-title > span, .h-say .is-marked');
     if (!line) return;
     line.style.overflow = 'visible';
-    const letters = $$('i', line), k = near(letters, e.clientX);
+    const letters = $$('i, b', line), k = near(letters, e.clientX);
     letters.forEach((el, i) => { const d = Math.abs(i - k), h = 0.2 * Math.exp(-d * 0.8); if (h > 0.01) el.animate([{ translate: '0 0', scale: '1 1' }, { translate: '0 0', scale: `1 ${1 - h * 0.8}` }, { translate: `0 ${-h}em`, scale: `1 ${1 + h * 0.6}` }, { translate: '0 0', scale: `1 ${1 - h * 0.3}` }, { translate: '0 0', scale: '1 1' }], { duration: 620, delay: d * 38, easing: 'ease-in-out' }); });
   });
 }
