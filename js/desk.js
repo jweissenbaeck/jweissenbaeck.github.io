@@ -19,6 +19,7 @@
 import { makeDrop, NAME, CUT } from './drop.js';
 import { makeWater } from './water.js';
 import { makeLens } from './lens.js';
+import { makeInk } from './ink.js';
 import { burn } from './burn.js';
 import { CV, said as word, span, lasted, since } from './cv.js';
 import { TOOLS } from './tools.js';
@@ -72,7 +73,7 @@ const main = make(`<main>
   <h1 class="h-name" aria-label="Jacob Weissenbäck"><svg viewBox="0 0 ${NAME.w} ${cutAt}" aria-hidden="true"><path d="${NAME.d}"/></svg><svg viewBox="0 ${cutAt} ${NAME.w} ${(NAME.h * (1 - CUT)).toFixed(1)}" aria-hidden="true"><path d="${NAME.d}"/></svg></h1>
   <div class="h-role"><p data-i18n="hero.what"></p><p data-i18n="hero.where"></p></div>
   <canvas class="h-drop" aria-hidden="true"></canvas>
-  <div class="h-me"><h2 data-i18n="nav.me"></h2><p class="h-say"></p><dl class="h-tools"></dl></div>
+  <div class="h-me"><canvas class="h-ink" aria-hidden="true"></canvas><h2 data-i18n="nav.me"></h2><p class="h-say"></p><dl class="h-tools"></dl></div>
   <div class="h-place"><div class="h-jack"><img src="img/jacob.webp" alt="Jacob Weissenbäck"></div></div>
 </div></section>
 <section class="w" id="work" aria-labelledby="work-title"><div class="w-way"><div class="w-stage">
@@ -139,7 +140,7 @@ function writeWords() {
   // (every word in a frame of its own, out of which it comes up)
   const text = t('me.lead'), lang = getLang();
   say.innerHTML = `<span class="sr">${text}</span>${text.split(' ').map((w) => `<span class="h-word" aria-hidden="true"><i>${w}</i></span>`).join(' ')}`;
-  $('.h-tools').innerHTML = TOOLS.map(({ name: n, list }, i) => `<div style="--n:${i}"><dt>${word(n, lang)}</dt><dd>${list.map(([tool, box, drawn]) => `<span><svg viewBox="${box}" aria-hidden="true">${drawn}</svg><em>${tool}</em></span>`).join('')}</dd></div>`).join('');
+  $('.h-tools').innerHTML = TOOLS.map(({ name: n, list }, i) => `<div style="--n:${i}"><dt>${word(n, lang)}</dt><dd>${list.map(([tool, box, drawn]) => `<span><svg viewBox="${box}" aria-hidden="true">${drawn}</svg>${tool}</span>`).join('')}</dd></div>`).join('');
   const many = $('.d-main a[href="#projects"]');
   many.setAttribute('aria-label', `${t('nav.projects')} (${projects.length})`);
   many.innerHTML = `${t('nav.projects')}<sup aria-hidden="true">${projects.length}</sup>`;
@@ -193,7 +194,7 @@ function measure() {
   lines = [];
   let last = -99;
   $$('.h-word', say).forEach((w) => { if (w.offsetTop > last + 4) { last = w.offsetTop; lines.push([]); } lines[lines.length - 1].push(w.firstElementChild); });
-  shelf.set();
+  layInk();
   // (the title of the projects stays on one line beside its buttons)
   const title = $('.w-head h2'), head_ = title.parentElement, narrow = getComputedStyle(head_).flexDirection === 'column';
   fit(title, head_.clientWidth - 2 * gut - (narrow ? 0 : $('.w-steer').offsetWidth + 40), Math.min(vw * 0.074, vh * 0.13));
@@ -211,106 +212,21 @@ function measure() {
   drawnAt = -1;
 }
 
-// my tools, in cards that make room for one another: the one under the mouse opens and shows its
-// signs large, the others draw together until only their signs are left. It has to stay calm:
-// only the edges of the cards glide, without any bounce; what is in them never travels, it
-// fades out where it was and in where it belongs. (without a mouse, a tap opens a card)
-const shelf = (() => {
-  const box = $('.h-tools'), under_ = make('<div class="t-under" aria-hidden="true"></div>'), GAP = 8;
-  let cards_ = [], grounds = [], ready = false, wait = 0, meant = -1, on = -1, plan = [], W = 0, H = 0, running = false, last = 0;
-  box.before(under_);
-  const edge = (at) => ({ at, to: at, v: 0 }), STIFF = 150;
-  function pull_(s, dt) { s.v += ((s.to - s.at) * STIFF - s.v * 2 * Math.sqrt(STIFF)) * dt; s.at += s.v * dt; if (Math.abs(s.to - s.at) < 0.05 && Math.abs(s.v) < 0.5) { s.at = s.to; s.v = 0; return false; } return true; }
-  function set() {
-    on = meant = -1; grounds = []; ready = false; clearTimeout(wait);
-    under_.replaceChildren();
-    box.classList.remove('is-live');
-    if (reduced) return;
-    const els = [...box.children];
-    els.forEach((el) => { el.classList.remove('is-on'); $$('dt, svg, em', el).forEach((e) => { e.style.transform = ''; e.style.opacity = ''; }); });
-    W = box.clientWidth; H = box.clientHeight;
-    if (els.some((el) => el.offsetTop !== els[0].offsetTop)) return;   // (in two rows there is no room for it)
-    cards_ = els.map((el, i) => {
-      const r = el.getBoundingClientRect(), of = (e) => { const q = e.getBoundingClientRect(); return { x: q.left - r.left, y: q.top - r.top, w: q.width, h: q.height }; };
-      const tools_ = $$('dd > span', el).map((s) => ({ svg: $('svg', s), em: $('em', s), a: of($('svg', s)), b: of($('em', s)) })), columns = [...new Set(tools_.map((q) => Math.round(q.a.x)))];
-      return { i, el, x: el.offsetLeft, w: el.offsetWidth, dt: $('dt', el), d: of($('dt', el)), tools: tools_, columns };
-    });
-    cards_.forEach((c) => {
-      const shell = make(`<i style="--n:${c.i}"><i></i></i>`);
-      under_.append(shell);
-      c.all = [c.dt, ...c.tools.flatMap((q) => [q.svg, q.em])];
-      c.look = c.next = ''; c.worn = []; c.seen = 1;
-      grounds.push({ el: shell.firstElementChild, l: edge(c.x), r: edge(c.x + c.w) });
-    });
-    under_.style.height = `${H}px`;
-    box.classList.add('is-live');
-    ready = true;
-    aim(-1);
-    draw();
-  }
-  // where everything stands when card k is open (-1: as laid out)
-  function aim(k) {
-    const sign = cards_[0].tools[0].a.w, air = sign * 0.5, shut = cards_.map((c) => Math.max(sign * 2.5, c.columns.length * sign + (c.columns.length - 1) * air + sign * 1.4));
-    const wide_ = W - GAP * (cards_.length - 1) - shut.reduce((a, b, i) => a + (i === k ? 0 : b), 0);
-    let x = 0;
-    plan = cards_.map((c, i) => { const w = k < 0 ? c.w : i === k ? wide_ : shut[i], at_ = k < 0 ? c.x : x; x += w + GAP; return [at_, at_ + w]; });
-    cards_.forEach((c, i) => {
-      const [l, r] = plan[i], dx = l - c.x;
-      grounds[i].l.to = l; grounds[i].r.to = r;
-      // (how the card looks, as one style for each of its parts; the same look needs no fading)
-      const looks = [], tell = (px, py, ps = 1, po = 1) => looks.push([`translate(${px.toFixed(2)}px,${py.toFixed(2)}px)${ps === 1 ? '' : ` scale(${ps.toFixed(4)})`}`, po]);
-      c.next = k < 0 ? '' : i === k ? 'open' : `shut ${l.toFixed(1)}`;
-      c.looks = looks;
-      if (k < 0) return;
-      if (i === k) {
-        const pad = c.d.x * 1.35, each = (r - l - 2 * pad + sign * 0.4) / c.tools.length, large = Math.min(H * 0.38, each * 0.66), foot_ = H - c.d.y - c.tools[0].b.h;
-        tell(dx + pad - c.d.x, 0);
-        c.tools.forEach((q, j) => { const tx = pad + j * each; tell(dx + tx - q.a.x, foot_ - H * 0.06 - large - q.a.y, large / q.a.w); tell(dx + tx - q.b.x, foot_ - q.b.y); });
-        return;
-      }
-      const inner = c.columns.length * sign + (c.columns.length - 1) * air, left = (r - l - inner) / 2, rows_ = Math.ceil(c.tools.length / c.columns.length), top_ = (H - rows_ * sign - (rows_ - 1) * air) / 2;
-      tell(0, 0, 1, 0);
-      c.tools.forEach((q, j) => { const tx = left + Math.floor(j / rows_) * (sign + air); tell(dx + tx - q.a.x, top_ + (j % rows_) * (sign + air) - q.a.y); tell(0, 0, 1, 0); });
-    });
-  }
-  function wear(c) { c.look = c.next; c.worn = c.looks.map((q) => q[1]); c.all.forEach((e, n) => { e.style.transform = c.looks[n]?.[0] ?? ''; }); c.el.classList.toggle('is-on', c.look === 'open'); }
-  function draw() {
-    for (const g of grounds) { g.el.style.transform = `translate(${g.l.at.toFixed(2)}px,0)`; g.el.style.width = `${Math.max(0, g.r.at - g.l.at).toFixed(2)}px`; }
-    for (const c of cards_) c.all.forEach((e, n) => { const o = c.seen * (c.worn[n] ?? 1); e.style.opacity = o === 1 ? '' : o.toFixed(3); });
-  }
-  function frame(now) {
-    if (!ready) { running = false; return; }
-    const gone = clamp((now - last) / 1000, 0.001, 0.05);
-    let moves = false;
-    last = now;
-    for (const g of grounds) for (const s of [g.l, g.r]) { let still = false; for (let t = gone; t > 0; t -= 0.008) still = !pull_(s, Math.min(t, 0.008)); if (!still) moves = true; }
-    cards_.forEach((c, i) => {
-      if (c.look !== c.next) { c.seen = Math.max(0, c.seen - gone / 0.1); if (!c.seen) wear(c); moves = true; return; }
-      const g = grounds[i], there = Math.max(Math.abs(g.l.to - g.l.at), Math.abs(g.r.to - g.r.at)) < (c.look === 'open' ? 90 : 36);   // (the card first, then what is in it)
-      if (c.seen < 1) { if (there) c.seen = Math.min(1, c.seen + gone / 0.24); moves = true; }
-    });
-    draw();
-    if (moves) requestAnimationFrame(frame); else running = false;
-  }
-  function open_(k) {
-    if (!ready || k === meant) return;
-    clearTimeout(wait);
-    meant = k;
-    if (k === on) return;
-    // (a mouse that only passes by sets nothing in motion)
-    wait = setTimeout(() => {
-      on = k;
-      aim(k);
-      grounds.forEach((g, i) => g.el.classList.toggle('is-on', i === k));
-      if (!running) { running = true; last = performance.now(); requestAnimationFrame(frame); }
-    }, k < 0 ? 160 : 90);
-  }
-  const at_ = (e) => { const x = e.clientX - box.getBoundingClientRect().left; return plan.findIndex(([l, r]) => x >= l && x <= r); };
-  box.addEventListener('pointermove', (e) => { if (e.pointerType !== 'mouse' || !ready || !who.classList.contains('is-here')) return; const k = at_(e); if (k >= 0) open_(k); }, { passive: true });
-  box.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') open_(-1); });
-  box.addEventListener('click', (e) => { if (e.pointerType === 'mouse' || !ready) return; const k = at_(e); open_(k === on ? -1 : k); });
-  return { set };
-})();
+// the sentence about me is ink, and the mouse stirs the water it stands in (js/ink.js)
+const inky = $('.h-ink'), ink = mouse && !reduced ? makeInk(inky, { isDark }) : null;
+function layInk() {
+  if (!ink) return;
+  // (it reaches to my picture and never onto it)
+  const upright = pic.w > vw * 0.7, left = who.offsetLeft, top = who.offsetTop, from = upright ? pic.y + pic.h : 0, look = getComputedStyle(say), size = parseFloat(look.fontSize);
+  const words = $$('.h-word', say).map((w) => { const i = w.firstElementChild, y = w.offsetTop + i.offsetTop - (i.offsetParent === w ? 0 : w.offsetTop), x = i.offsetLeft + (i.offsetParent === w ? w.offsetLeft : 0); return { text: i.textContent, x: x + left, y: y + top - from + i.offsetHeight / 2 + size * 0.34, w: i.offsetWidth }; });
+  ink.set({ x: -left, y: from - top, w: upright ? vw : pic.x, h: vh - from }, words, { font: `600 ${size}px Archivo, sans-serif`, spacing: look.letterSpacing });
+}
+stage.addEventListener('pointermove', (e) => {
+  if (!ink || e.pointerType !== 'mouse' || !who.classList.contains('is-here')) return;
+  const r = inky.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+  if (x < 0 || y < 0 || x > r.width || y > r.height) ink.leave(); else ink.stir(x, y);
+}, { passive: true });
+stage.addEventListener('pointerleave', () => ink?.leave());
 
 // hero: the water, the name parting, my picture between its lines, the text ---------
 let began = 0;
