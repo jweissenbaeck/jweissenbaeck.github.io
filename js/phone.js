@@ -124,6 +124,7 @@ const dock = make(`<div class="d glass is-away">
   <div class="d-row d-sheet" inert><button class="d-close" type="button"><i aria-hidden="true"></i>${said('close')}</button><p aria-hidden="true"></p></div>
 </div>`);
 for (const el of [...document.body.children]) if (!el.matches('.skip, .loader, script')) el.remove();
+document.getElementById('wait')?.remove();
 document.body.append(main, foot, all, vita, sheet, dock);
 $('.skip').href = '#work';
 

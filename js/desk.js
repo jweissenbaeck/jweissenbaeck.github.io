@@ -92,7 +92,7 @@ const main = make(`<main>
 const foot = make(`<footer class="c" id="contact">
   <h2 class="c-title rise" data-rise="hello.title"></h2>
   <div class="c-row"><a class="c-write live" href="${mail}">${said('hello.write')}<i class="ar" aria-hidden="true"></i></a><div class="c-links">${outside.replace(/<a /g, '<a class="live" ')}</div></div>
-  <div class="c-water"><svg><path class="w-row"/><path class="w-row"/><path class="w-row"/><path id="c-arc" fill="none"/><text text-anchor="middle"><textPath href="#c-arc" startOffset="50%">${rights}<tspan dx="1.6em"><a href="legal.html#imprint" data-i18n="imprint"></a></tspan><tspan dx="1.6em"><a href="legal.html#privacy" data-i18n="privacy"></a></tspan><tspan dx="1.6em"><a class="c-cv" download=""><tspan>CV</tspan><tspan dx=".3em">↓</tspan></a></tspan></textPath></text></svg></div>
+  <div class="c-water"><svg><path class="w-row"/><path class="w-row"/><path class="w-row"/><path id="c-arc" fill="none"/><text text-anchor="middle"><textPath href="#c-arc" startOffset="50%">${rights}<tspan dx="1.6em"><a href="legal.html#imprint" data-i18n="imprint"></a></tspan><tspan dx="1.6em"><a href="legal.html#privacy" data-i18n="privacy"></a></tspan></textPath></text></svg></div>
 </footer>`);
 const all = make(`<div class="g" role="dialog" aria-modal="true" aria-labelledby="all-title" data-lenis-prevent hidden>
   <div class="g-top"><button class="g-back glass live" type="button"><i class="ar ar-back" aria-hidden="true"></i>${said('room.back')}</button><div class="g-kinds glass" role="group"></div></div>
@@ -113,7 +113,7 @@ const dock = make(`<div class="d glass is-away">
   <div class="d-more" id="more" hidden>
     <div class="d-set"><span class="d-lang" role="group" aria-label="Language / Sprache"><button type="button" data-lang="en" lang="en" aria-label="English">EN</button><button type="button" data-lang="de" lang="de" aria-label="Deutsch">DE</button></span>
       <button class="d-theme" type="button" role="switch" data-i18n-aria="dark"><svg class="t-light" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 17.5c0-2.2-3-3.6-3-7.5a6 6 0 0 1 12 0c0 3.900-3 5.300-3 7.500ZM9.500 21h5"/></svg><i aria-hidden="true"></i><svg class="t-dark" viewBox="0 0 24 24" aria-hidden="true"><path d="M19.500 14.500A8 8 0 0 1 9.500 4.500a8 8 0 1 0 10 10Z"/></svg></button></div>
-    <div class="d-out">${outside}<a class="d-cv" download><span>CV</span><i class="ar ar-down" aria-hidden="true"></i></a></div>
+    <div class="d-out">${outside}</div>
   </div>
   <nav class="d-row d-main" aria-label="Menu"><i class="d-soft" aria-hidden="true"></i><i class="d-pill" aria-hidden="true"></i>
     <a href="#me" data-i18n="nav.me"></a><a href="#contact" data-i18n="nav.contact"></a><a href="#projects" data-i18n="nav.projects"></a><a href="#cv" data-i18n="nav.cv"></a>
@@ -123,6 +123,7 @@ const dock = make(`<div class="d glass is-away">
 const bubble = make('<div class="k" aria-hidden="true"><canvas></canvas><span></span></div>');
 const job = make('<dialog class="j" aria-labelledby="j-title"></dialog>');
 for (const el of [...document.body.children]) if (!el.matches('.skip, .loader, script')) el.remove();
+document.getElementById('wait')?.remove();
 document.body.append(main, foot, all, vita, sheet, dock, bubble, job);
 $('.skip').href = '#work';
 
@@ -1000,7 +1001,6 @@ function words() {
   moreBtn.setAttribute('aria-label', t(moreOpen ? 'close' : 'menu'));
   prev.setAttribute('aria-label', t('card.prev')); nextCard.setAttribute('aria-label', t('project.next'));
   // (the PDF in the language of the page)
-  $$('.c-cv, .d-cv').forEach((a) => { a.setAttribute('href', pdf()); a.setAttribute('aria-label', `CV, ${t('cv.save')}`); });
   $('span', bubble).textContent = t('cursor.view');
 }
 onLang(() => {

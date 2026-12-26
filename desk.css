@@ -162,7 +162,7 @@
 .w-row + .w-row + .w-row { opacity: 1; }
 .c-water text { fill: var(--day); font-size: calc(17px * var(--u)); font-weight: 560; letter-spacing: -.01em; }
 /* (the seam round the letters makes them easier to hit) */
-.c-water a:not(.c-cv), .c-cv tspan:first-child { text-decoration: underline; }
+.c-water a { text-decoration: underline; }
 .c-water a { text-underline-offset: 4px; stroke: transparent; stroke-width: 18px; pointer-events: all; }
 
 /* the dock: the ways, and folded away in it language, light and profiles ----------------- */
@@ -188,7 +188,7 @@
 .d-lang button { min-height: calc(42px * var(--u)); padding: 0 calc(18px * var(--u)); border-radius: calc(21px * var(--u)); font-size: calc(15px * var(--u)); font-weight: 600; transition: background-color .25s, color .25s; }
 .d-lang button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
 .d-theme { display: flex; align-items: center; gap: calc(10px * var(--u)); min-height: calc(48px * var(--u)); padding: 0 calc(14px * var(--u)); border-radius: calc(24px * var(--u)); background: var(--wash); }
-.d-out { display: flex; gap: calc(22px * var(--u)); margin: calc(6px * var(--u)) calc(10px * var(--u)) 0; } .d-out .d-cv { margin-left: auto; }
+.d-out { display: flex; justify-content: space-between; gap: calc(22px * var(--u)); margin: calc(6px * var(--u)) calc(10px * var(--u)) 0; }
 .d-out a { display: inline-flex; align-items: center; gap: calc(8px * var(--u)); min-height: calc(44px * var(--u)); font-size: calc(16px * var(--u)); font-weight: 600; text-decoration: none; }
 .d-out .ar { width: calc(13px * var(--u)); height: calc(11px * var(--u)); } .d-out .ar::after { width: calc(7px * var(--u)); height: calc(7px * var(--u)); margin-top: calc(-3.5px * var(--u)); }
 .d-theme > * { flex: none; }
