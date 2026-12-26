@@ -113,7 +113,7 @@ const dock = make(`<div class="d glass is-away">
   <div class="d-more" id="more" hidden>
     <div class="d-set"><span class="d-lang" role="group" aria-label="Language / Sprache"><button type="button" data-lang="en" lang="en" aria-label="English">EN</button><button type="button" data-lang="de" lang="de" aria-label="Deutsch">DE</button></span>
       <button class="d-theme" type="button" role="switch" data-i18n-aria="dark"><svg class="t-light" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 17.5c0-2.2-3-3.6-3-7.5a6 6 0 0 1 12 0c0 3.900-3 5.300-3 7.500ZM9.500 21h5"/></svg><i aria-hidden="true"></i><svg class="t-dark" viewBox="0 0 24 24" aria-hidden="true"><path d="M19.500 14.500A8 8 0 0 1 9.500 4.500a8 8 0 1 0 10 10Z"/></svg></button></div>
-    <div class="d-out">${outside}<a class="d-cv" download><span>CV</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.500 2.500H7A2.500 2.500 0 0 0 4.500 5v14A2.500 2.500 0 0 0 7 21.500h10a2.500 2.500 0 0 0 2.500-2.500V8.500ZM13.500 2.500v6h6"/><path class="d-fall" d="M12 11.500v6m-2.700-2.600 2.700 2.700 2.700-2.700"/></svg></a></div>
+    <div class="d-out">${outside}<a class="d-cv" download><span>CV</span><i class="ar ar-down" aria-hidden="true"></i></a></div>
   </div>
   <nav class="d-row d-main" aria-label="Menu"><i class="d-soft" aria-hidden="true"></i><i class="d-pill" aria-hidden="true"></i>
     <a href="#me" data-i18n="nav.me"></a><a href="#contact" data-i18n="nav.contact"></a><a href="#projects" data-i18n="nav.projects"></a><a href="#cv" data-i18n="nav.cv"></a>
@@ -430,20 +430,15 @@ function shadeBar() {
 }
 
 // under the mouse ---------------------------------------------------------------
-// a button fills slowly with ink from where the mouse comes in, and runs dry to where it
-// leaves. What lies on it is there twice, once in each colour, so that words and arrow
-// change exactly along the edge of the ink (.live in desk.css)
+// a button fills from below. What lies on it is there twice, once in each colour, so that
+// words and arrow change exactly along the surface (.live in desk.css)
 if (mouse && !reduced) {
   let live = null;
-  const spot = (el, e) => { const b = el.getBoundingClientRect(), x = clamp(e.clientX - b.left, 0, b.width), y = clamp(e.clientY - b.top, 0, b.height); el.style.setProperty('--x', `${x.toFixed(0)}px`); el.style.setProperty('--y', `${y.toFixed(0)}px`); return Math.hypot(Math.max(x, b.width - x), Math.max(y, b.height - y)); };
-  const leave = (e) => { if (!live) return; spot(live, e); live.classList.remove('is-live'); live = null; };
-  document.addEventListener('pointerover', (e) => {
-    const el = e.pointerType === 'mouse' ? e.target.closest?.('.live') : null;
+  const over = (el) => {
     if (el === live) return;
-    leave(e);
-    if (!el) return;
+    live?.classList.remove('is-live');
     live = el;
-    el.style.setProperty('--d', `${Math.ceil(spot(el, e)) + 2}px`);
+    if (!el) return;
     if (!$('.live-ink', el)) {
       const ink = make(`<span class="live-ink" aria-hidden="true">${el.innerHTML}</span>`);
       ink.addEventListener('transitionend', (v) => { if (v.target === ink && !el.classList.contains('is-live')) ink.remove(); });
@@ -451,8 +446,9 @@ if (mouse && !reduced) {
       void ink.offsetWidth;
     }
     el.classList.add('is-live');
-  });
-  root.addEventListener('pointerleave', leave);
+  };
+  document.addEventListener('pointerover', (e) => over(e.pointerType === 'mouse' ? e.target.closest?.('.live') : null));
+  root.addEventListener('pointerleave', () => over(null));
 }
 // a drop of glass beside the pointer says what a click does here
 const bub = { x: 0, y: 0, tx: 0, ty: 0, key: '', running: false, last: 0, had: false };

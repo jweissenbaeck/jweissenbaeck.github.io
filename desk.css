@@ -175,7 +175,6 @@
 .d-lang button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
 .d-theme { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 14px; border-radius: 24px; background: var(--wash); }
 .d-out { display: flex; gap: 22px; margin: 6px 10px 0; } .d-out .d-cv { margin-left: auto; }
-.d-cv svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .d-out a { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; font-size: 16px; font-weight: 600; text-decoration: none; }
 .d-out .ar { width: 13px; height: 11px; } .d-out .ar::after { width: 7px; height: 7px; margin-top: -3.5px; }
 .d-theme > * { flex: none; }
@@ -278,19 +277,17 @@
 .burn { position: fixed; inset: 0; z-index: 90; }
 
 /* under the mouse, and under the finger -------------------------------------------------- */
-/* a button that fills slowly from where the mouse comes in (its place comes from desk.js);
-   its arrow stays where it is and only grows a little longer */
+/* a button that fills from below like a glass, its surface a little curved; the words and the
+   arrow stay as they are and only change their colour */
 .live { position: relative; overflow: hidden; isolation: isolate; }
-.live-ink { position: absolute; inset: 0; display: flex; align-items: center; justify-content: inherit; gap: inherit; padding: inherit; border-radius: inherit; background: var(--ink); color: var(--paper); pointer-events: none; clip-path: circle(0 at var(--x) var(--y)); transition: clip-path 1.5s cubic-bezier(.45, .05, .25, 1); }
-.is-live .live-ink { clip-path: circle(var(--d) at var(--x) var(--y)); }
+.live-ink { position: absolute; inset: 0; display: flex; align-items: center; justify-content: inherit; gap: inherit; padding: inherit; border-radius: inherit; background: var(--ink); color: var(--paper); pointer-events: none; clip-path: ellipse(110% 0% at 50% 100%); transition: clip-path .55s cubic-bezier(.4, 0, .2, 1); }
+.is-live .live-ink { clip-path: ellipse(110% 118% at 50% 100%); }
 :is(.c-write, .v-save) { border: 2px solid var(--ink); box-sizing: border-box; }
 :is(.c-write, .v-save) .live-ink { background: var(--work); color: var(--ink); }
-.ar::before { transition: left .7s var(--settle); }
 .live, .g-kinds button, .d-close { transition: transform .4s var(--bounce), background-color .4s, color .4s; } :is(.live, .g-kinds button, .d-close):active { transform: scale(.97); }
 .w-all, .w-end a { transition: background-color .5s; }
 .d-out a { background: linear-gradient(currentColor, currentColor) 0 calc(50% + .72em) / 0 2px no-repeat; transition: background-size .5s var(--settle); }
 @media (hover: hover) {
-  :is(.live, .d-next, .w-end a):hover .ar::before { left: -7px; } .live:hover .ar-up::before { left: -4px; }
   .w-all:hover { background: color-mix(in srgb, var(--ink) 80%, var(--work)); }
   .d-out a:hover { background-size: 100% 2px; }
   .g-kinds button:not([aria-pressed="true"]):hover { background: var(--wash); }
