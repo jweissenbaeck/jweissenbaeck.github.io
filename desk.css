@@ -86,10 +86,10 @@
 .h-tools.is-live > div { background: none; }
 .t-under { position: absolute; left: 0; right: 0; bottom: 0; }
 .t-under > i { --k: clamp(0, var(--come) * 2.2 - var(--n, 0) * .4, 1); position: absolute; inset: 0; opacity: var(--k); transform: translate3d(0, calc((1 - var(--k)) * 26px), 0); }
-.t-under > i > i, .t-under > .t-ink { position: absolute; inset: 0 auto 0 0; border-radius: 22px; background: var(--work); }
-.t-under > .t-ink { background: var(--ink); opacity: 0; transition: opacity .28s; } .t-under > .t-ink.is-on { opacity: 1; }
-.h-tools :is(dt, em) { transition: color .3s; } .h-tools .is-on, .h-tools .is-on dt { color: var(--paper); }
-.h-tools em { font-style: normal; } .h-tools svg { transform-origin: 0 0; transition: color .3s; }
+.t-under > i > i { position: absolute; inset: 0 auto 0 0; border-radius: 22px; background: var(--work); transition: background-color .35s; }
+.t-under > i > i.is-on { background: var(--ink); }
+.h-tools .is-on, .h-tools .is-on dt { color: var(--paper); }
+.h-tools em { font-style: normal; } .h-tools svg { transform-origin: 0 0; }
 .h-tools :is(dt, dd) { margin: 0; }
 .h-tools dt { margin-bottom: .8em; color: var(--soft); }
 .h-tools dd { display: grid; grid-template-rows: repeat(3, auto); grid-auto-flow: column; justify-content: start; gap: .66em 1em; }

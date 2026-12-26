@@ -211,18 +211,18 @@ function measure() {
   drawnAt = -1;
 }
 
-// my tools, in cards that make room for one another: the one under the mouse opens, its signs
-// grow and stand side by side, the others draw together until only their signs are left. An
-// ink-coloured ground glides from card to card. Everything hangs on springs of its own.
-// (js moves what the style sheet has laid out; without a mouse, a tap opens a card)
+// my tools, in cards that make room for one another: the one under the mouse opens and shows its
+// signs large, the others draw together until only their signs are left. It has to stay calm:
+// only the edges of the cards glide, without any bounce; what is in them never travels, it
+// fades out where it was and in where it belongs. (without a mouse, a tap opens a card)
 const shelf = (() => {
   const box = $('.h-tools'), under_ = make('<div class="t-under" aria-hidden="true"></div>'), GAP = 8;
-  let cards_ = [], parts = [], grounds = [], ink = null, on = -1, plan = [], W = 0, H = 0, running = false, last = 0;
+  let cards_ = [], grounds = [], ready = false, wait = 0, meant = -1, on = -1, plan = [], W = 0, H = 0, running = false, last = 0;
   box.before(under_);
-  const spring = (at, stiff, soft = 0.82) => ({ at, to: at, v: 0, stiff, soft });
-  function pull_(s, dt) { s.v += ((s.to - s.at) * s.stiff - s.v * 2 * Math.sqrt(s.stiff) * s.soft) * dt; s.at += s.v * dt; if (Math.abs(s.to - s.at) < 0.002 && Math.abs(s.v) < 0.02) { s.at = s.to; s.v = 0; return false; } return true; }
+  const edge = (at) => ({ at, to: at, v: 0 }), STIFF = 150;
+  function pull_(s, dt) { s.v += ((s.to - s.at) * STIFF - s.v * 2 * Math.sqrt(STIFF)) * dt; s.at += s.v * dt; if (Math.abs(s.to - s.at) < 0.05 && Math.abs(s.v) < 0.5) { s.at = s.to; s.v = 0; return false; } return true; }
   function set() {
-    on = -1; parts = []; grounds = []; ink = null;
+    on = meant = -1; grounds = []; ready = false; clearTimeout(wait);
     under_.replaceChildren();
     box.classList.remove('is-live');
     if (reduced) return;
@@ -235,21 +235,17 @@ const shelf = (() => {
       const tools_ = $$('dd > span', el).map((s) => ({ svg: $('svg', s), em: $('em', s), a: of($('svg', s)), b: of($('em', s)) })), columns = [...new Set(tools_.map((q) => Math.round(q.a.x)))];
       return { i, el, x: el.offsetLeft, w: el.offsetWidth, dt: $('dt', el), d: of($('dt', el)), tools: tools_, columns };
     });
-    const line = (el, key, stiff) => { const p = { el, x: spring(0, stiff), y: spring(0, stiff), s: spring(1, stiff, 0.7), o: spring(1, 210, 1), key }; parts.push(p); return p; };
     cards_.forEach((c) => {
-      c.head = line(c.dt, 'dt', 190);
-      c.tools.forEach((q, j) => { q.p = line(q.svg, 'svg', 210 - j * 13); q.n = line(q.em, 'em', 200 - j * 13); });
       const shell = make(`<i style="--n:${c.i}"><i></i></i>`);
       under_.append(shell);
-      grounds.push({ el: shell.firstElementChild, l: spring(c.x, 190, 0.9), r: spring(c.x + c.w, 190, 0.9) });
+      c.all = [c.dt, ...c.tools.flatMap((q) => [q.svg, q.em])];
+      c.look = c.next = ''; c.worn = []; c.seen = 1;
+      grounds.push({ el: shell.firstElementChild, l: edge(c.x), r: edge(c.x + c.w) });
     });
-    const el = make('<i class="t-ink"></i>');
-    under_.append(el);
-    ink = { el, l: spring(0, 190, 0.9), r: spring(0, 190, 0.9) };
     under_.style.height = `${H}px`;
     box.classList.add('is-live');
+    ready = true;
     aim(-1);
-    [...parts.flatMap((p) => [p.x, p.y, p.s, p.o]), ...grounds.flatMap((g) => [g.l, g.r])].forEach((s) => { s.at = s.to; });
     draw();
   }
   // where everything stands when card k is open (-1: as laid out)
@@ -261,55 +257,58 @@ const shelf = (() => {
     cards_.forEach((c, i) => {
       const [l, r] = plan[i], dx = l - c.x;
       grounds[i].l.to = l; grounds[i].r.to = r;
-      const tell = (p, px, py, ps, po) => { p.x.to = px; p.y.to = py; p.s.to = ps; p.o.to = po; p.o.stiff = po ? 150 : 1400; };   // (names go at once and come back calmly)
-      if (k < 0) { tell(c.head, 0, 0, 1, 1); c.tools.forEach((q) => { tell(q.p, 0, 0, 1, 1); tell(q.n, 0, 0, 1, 1); }); return; }
+      // (how the card looks, as one style for each of its parts; the same look needs no fading)
+      const looks = [], tell = (px, py, ps = 1, po = 1) => looks.push([`translate(${px.toFixed(2)}px,${py.toFixed(2)}px)${ps === 1 ? '' : ` scale(${ps.toFixed(4)})`}`, po]);
+      c.next = k < 0 ? '' : i === k ? 'open' : `shut ${l.toFixed(1)}`;
+      c.looks = looks;
+      if (k < 0) return;
       if (i === k) {
         const pad = c.d.x * 1.35, each = (r - l - 2 * pad + sign * 0.4) / c.tools.length, large = Math.min(H * 0.38, each * 0.66), foot_ = H - c.d.y - c.tools[0].b.h;
-        tell(c.head, dx + pad - c.d.x, 0, 1, 1);
-        c.tools.forEach((q, j) => { const tx = pad + j * each; tell(q.p, dx + tx - q.a.x, foot_ - H * 0.06 - large - q.a.y, large / q.a.w, 1); tell(q.n, dx + tx - q.b.x, foot_ - q.b.y, 1, 1); });
+        tell(dx + pad - c.d.x, 0);
+        c.tools.forEach((q, j) => { const tx = pad + j * each; tell(dx + tx - q.a.x, foot_ - H * 0.06 - large - q.a.y, large / q.a.w); tell(dx + tx - q.b.x, foot_ - q.b.y); });
         return;
       }
       const inner = c.columns.length * sign + (c.columns.length - 1) * air, left = (r - l - inner) / 2, rows_ = Math.ceil(c.tools.length / c.columns.length), top_ = (H - rows_ * sign - (rows_ - 1) * air) / 2;
-      tell(c.head, dx + left - c.d.x, 0, 1, 0);
-      c.tools.forEach((q, j) => { const tx = left + Math.floor(j / rows_) * (sign + air); tell(q.p, dx + tx - q.a.x, top_ + (j % rows_) * (sign + air) - q.a.y, 1, 1); tell(q.n, dx + tx - q.b.x + sign * 0.6, top_ + (j % rows_) * (sign + air) - q.a.y, 1, 0); });
+      tell(0, 0, 1, 0);
+      c.tools.forEach((q, j) => { const tx = left + Math.floor(j / rows_) * (sign + air); tell(dx + tx - q.a.x, top_ + (j % rows_) * (sign + air) - q.a.y); tell(0, 0, 1, 0); });
     });
   }
+  function wear(c) { c.look = c.next; c.worn = c.looks.map((q) => q[1]); c.all.forEach((e, n) => { e.style.transform = c.looks[n]?.[0] ?? ''; }); c.el.classList.toggle('is-on', c.look === 'open'); }
   function draw() {
-    for (const p of parts) {
-      const still = !p.x.at && !p.y.at && p.s.at === 1;
-      p.el.style.transform = still ? '' : `translate(${p.x.at.toFixed(2)}px,${p.y.at.toFixed(2)}px)${p.key === 'svg' ? ` scale(${p.s.at.toFixed(4)})` : ''}`;
-      p.el.style.opacity = p.o.at === 1 ? '' : clamp(p.o.at).toFixed(3);
-    }
-    for (const g of [...grounds, ink]) { g.el.style.transform = `translate(${g.l.at.toFixed(2)}px,0)`; g.el.style.width = `${Math.max(0, g.r.at - g.l.at).toFixed(2)}px`; }
+    for (const g of grounds) { g.el.style.transform = `translate(${g.l.at.toFixed(2)}px,0)`; g.el.style.width = `${Math.max(0, g.r.at - g.l.at).toFixed(2)}px`; }
+    for (const c of cards_) c.all.forEach((e, n) => { const o = c.seen * (c.worn[n] ?? 1); e.style.opacity = o === 1 ? '' : o.toFixed(3); });
   }
   function frame(now) {
-    if (!ink) { running = false; return; }
-    let left = clamp((now - last) / 1000, 0.001, 0.05), moves = true;
+    if (!ready) { running = false; return; }
+    const gone = clamp((now - last) / 1000, 0.001, 0.05);
+    let moves = false;
     last = now;
-    const all_ = [...parts.flatMap((p) => [p.x, p.y, p.s, p.o]), ...[...grounds, ink].flatMap((g) => [g.l, g.r])];
-    while (left > 0) { const dt = Math.min(left, 0.008); left -= dt; moves = false; for (const s of all_) if (pull_(s, dt)) moves = true; }
+    for (const g of grounds) for (const s of [g.l, g.r]) { let still = false; for (let t = gone; t > 0; t -= 0.008) still = !pull_(s, Math.min(t, 0.008)); if (!still) moves = true; }
+    cards_.forEach((c, i) => {
+      if (c.look !== c.next) { c.seen = Math.max(0, c.seen - gone / 0.1); if (!c.seen) wear(c); moves = true; return; }
+      const g = grounds[i], there = Math.max(Math.abs(g.l.to - g.l.at), Math.abs(g.r.to - g.r.at)) < (c.look === 'open' ? 90 : 36);   // (the card first, then what is in it)
+      if (c.seen < 1) { if (there) c.seen = Math.min(1, c.seen + gone / 0.24); moves = true; }
+    });
     draw();
     if (moves) requestAnimationFrame(frame); else running = false;
   }
   function open_(k) {
-    if (!ink || k === on) return;
-    const was = on;
-    on = k;
-    aim(k);
-    // (the ground stretches: the edge in front hurries, the one behind follows)
-    const [l, r] = plan[k < 0 ? was : k];
-    if (was < 0) { ink.l.at = grounds[k].l.at; ink.r.at = grounds[k].r.at; ink.l.v = ink.r.v = 0; }
-    const right = l > ink.l.at;
-    ink.l.stiff = was < 0 || k < 0 ? 190 : right ? 105 : 260; ink.r.stiff = was < 0 || k < 0 ? 190 : right ? 260 : 105;
-    ink.l.to = l; ink.r.to = r;
-    ink.el.classList.toggle('is-on', k >= 0);
-    cards_.forEach((c, i) => c.el.classList.toggle('is-on', i === k));
-    if (!running) { running = true; last = performance.now(); requestAnimationFrame(frame); }
+    if (!ready || k === meant) return;
+    clearTimeout(wait);
+    meant = k;
+    if (k === on) return;
+    // (a mouse that only passes by sets nothing in motion)
+    wait = setTimeout(() => {
+      on = k;
+      aim(k);
+      grounds.forEach((g, i) => g.el.classList.toggle('is-on', i === k));
+      if (!running) { running = true; last = performance.now(); requestAnimationFrame(frame); }
+    }, k < 0 ? 160 : 90);
   }
   const at_ = (e) => { const x = e.clientX - box.getBoundingClientRect().left; return plan.findIndex(([l, r]) => x >= l && x <= r); };
-  box.addEventListener('pointermove', (e) => { if (e.pointerType !== 'mouse' || !ink || !who.classList.contains('is-here')) return; const k = at_(e); if (k >= 0) open_(k); }, { passive: true });
+  box.addEventListener('pointermove', (e) => { if (e.pointerType !== 'mouse' || !ready || !who.classList.contains('is-here')) return; const k = at_(e); if (k >= 0) open_(k); }, { passive: true });
   box.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') open_(-1); });
-  box.addEventListener('click', (e) => { if (e.pointerType === 'mouse' || !ink) return; const k = at_(e); open_(k === on ? -1 : k); });
+  box.addEventListener('click', (e) => { if (e.pointerType === 'mouse' || !ready) return; const k = at_(e); open_(k === on ? -1 : k); });
   return { set };
 })();
 
