@@ -3,15 +3,15 @@
 // own, and made for a wide window and a mouse:
 //   hero      the name in two lines, and liquid glass that bends its letters and can be
 //             pulled about (drop.js). Scrolled on, the lines part to the left and to the
-//             right, and the glass flows between them and turns into my picture; the text
-//             beside it comes line by line
-//   work      one picture that grows until it fills the screen, one screen long and no
-//             more: who wants to see the others turns them over, by the list of names, by
-//             the arrows, by keys
+//             right, and the glass flows between them and turns into my picture; beside it
+//             one sentence comes up line by line, and the facts under it
+//   work      the selected projects as on a phone: a row of cards, pulled, or moved with two
+//             arrows. The page itself scrolls past it
 //   about     what I do and what I love: the names stand round a drum, the page turns it
 //   contact   the word, one button, three links, and the calm sea (water.js)
 //   projects  (#projects) all of them on a plane larger than the screen, pulled about with
 //             the mouse in every direction. It pours out of the button that opened it
+//   cv        (#cv) my curriculum vitae: the years roll as the stations go by (cv.js)
 //   project   its picture over the whole screen, words, pictures, and the next one below
 // Everything that moves with the page hangs on the way scrolled, by one function a frame
 // (onFrame); Lenis only makes the steps of a mouse wheel smooth. The words, the projects
@@ -20,6 +20,7 @@ import { makeDrop, NAME, CUT } from './drop.js';
 import { makeWater } from './water.js';
 import { makeRipple } from './ripple.js';
 import { burn } from './burn.js';
+import { CV, said as word, span } from './cv.js';
 import { t, cat, apply as applyLang, setLang, onLang, getLang } from './i18n.js';
 
 const root = document.documentElement;
@@ -48,7 +49,8 @@ const projects = $$('.work-list .win').map((a) => {
 });
 // (the picture that fills a screen: the first of its own, else the cover)
 const wide = (p) => p.pictures[0] || p.cover;
-const selected = projects.filter((p) => p.selected && wide(p));
+const selected = projects.filter((p) => p.selected);
+const picture = (p) => (p.cover ? `<img src="${p.cover}" alt="" loading="lazy" decoding="async" draggable="false">` : letter(p));
 const mail = $('.foot-mail').href;
 const outside = $$('.foot-links a').map((a) => `<a href="${a.href}" target="_blank" rel="noopener">${a.textContent.trim()}<i class="ar ar-up" aria-hidden="true"></i></a>`).join('');
 const kinds = $$('.archive-filter button').map((b) => b.cloneNode(true));
@@ -69,17 +71,13 @@ const main = make(`<main>
   <h1 class="h-name" aria-label="Jacob Weissenbäck"><svg viewBox="0 0 ${NAME.w} ${cutAt}" aria-hidden="true"><path d="${NAME.d}"/></svg><svg viewBox="0 ${cutAt} ${NAME.w} ${(NAME.h * (1 - CUT)).toFixed(1)}" aria-hidden="true"><path d="${NAME.d}"/></svg></h1>
   <div class="h-role"><p data-i18n="hero.what"></p><p data-i18n="hero.where"></p></div>
   <canvas class="h-drop" aria-hidden="true"></canvas>
-  <div class="h-me"><h2 data-i18n="nav.me"></h2><p class="h-say"></p></div>
+  <div class="h-me"><h2 data-i18n="nav.me"></h2><p class="h-say"></p><dl class="h-facts"></dl></div>
   <div class="h-place"><div class="h-jack"><img src="img/jacob.webp" alt="Jacob Weissenbäck"></div></div>
 </div></section>
 <section class="w" id="work" aria-labelledby="work-title"><div class="w-way"><div class="w-stage">
-  <div class="w-frame"><div class="w-shots"></div><button class="w-open" type="button"></button></div>
-  <div class="w-over">
-    <div class="w-head"><h2 id="work-title" data-i18n="work.title"></h2><p class="w-count" aria-hidden="true"><b>1</b>/${selected.length}</p><button class="w-turn w-prev glass" type="button"><i class="ar ar-back" aria-hidden="true"></i></button><button class="w-turn w-next glass" type="button"><i class="ar" aria-hidden="true"></i></button><a class="w-all glass" href="#projects">${said('projects.all')}<b>${projects.length}</b></a></div>
-    <div class="w-title" aria-hidden="true"></div>
-    <p class="w-kind" aria-hidden="true"></p>
-    <ol class="w-list">${selected.map((p, i) => `<li><button type="button" data-pick="${i}">${p.title}</button></li>`).join('')}</ol>
-  </div>
+  <div class="w-head"><h2 class="big" id="work-title" data-i18n="work.title"></h2>
+    <div class="w-steer"><button class="w-prev" type="button"><i class="ar ar-back" aria-hidden="true"></i></button><a class="w-all" href="#projects">${said('projects.all')}<b>${projects.length}</b></a><button class="w-next" type="button"><i class="ar" aria-hidden="true"></i></button></div></div>
+  <ol class="w-strip">${selected.map((p) => `<li><button type="button" data-project="${projects.indexOf(p)}"><span class="w-pic">${picture(p)}</span><span class="w-cap glass"><span><b>${p.title}</b><small></small></span><i class="ar" aria-hidden="true"></i></span></button></li>`).join('')}</ol>
 </div></div></section>
 <section class="a" id="about" aria-labelledby="about-title">
   <h2 class="sr" id="about-title" data-i18n="whatido"></h2>
@@ -92,12 +90,17 @@ const main = make(`<main>
 </main>`);
 const foot = make(`<footer class="c" id="contact">
   <h2 class="c-title rise" data-rise="hello.title"></h2>
-  <div class="c-row"><a class="c-write" href="${mail}">${said('hello.write')}<i class="ar" aria-hidden="true"></i></a><div class="c-links">${outside}</div></div>
+  <div class="c-row"><a class="c-write" href="${mail}">${said('hello.write')}<i class="ar" aria-hidden="true"></i></a><div class="c-links">${outside}<a class="c-cv" download><span>CV</span><i class="ar ar-down" aria-hidden="true"></i></a></div></div>
   <div class="c-water"><svg><path class="w-row"/><path class="w-row"/><path class="w-row"/><path id="c-arc" fill="none"/><text text-anchor="middle"><textPath href="#c-arc" startOffset="50%">${rights}<tspan dx="1.6em"><a href="legal.html#imprint" data-i18n="imprint"></a></tspan><tspan dx="1.6em"><a href="legal.html#privacy" data-i18n="privacy"></a></tspan></textPath></text></svg></div>
 </footer>`);
 const all = make(`<div class="g" role="dialog" aria-modal="true" aria-labelledby="all-title" data-lenis-prevent hidden>
   <div class="g-top"><button class="g-back glass" type="button"><i class="ar ar-back" aria-hidden="true"></i>${said('room.back')}</button><div class="g-kinds glass" role="group"></div></div>
   <div class="g-plane"><h1 class="g-title" id="all-title"><span data-i18n="projects.all"></span><sup></sup></h1><ol></ol></div>
+</div>`);
+const vita = make(`<div class="v" role="dialog" aria-modal="true" aria-labelledby="v-title" data-lenis-prevent hidden>
+  <div class="v-top"><button class="g-back glass" type="button"><i class="ar ar-back" aria-hidden="true"></i>${said('room.back')}</button><a class="v-save" download>${said('cv.save')}<i class="ar ar-down" aria-hidden="true"></i></a></div>
+  <h1 class="v-title" id="v-title"></h1>
+  <div class="v-body"></div>
 </div>`);
 const sheet = make(`<div class="s" role="dialog" aria-modal="true" aria-labelledby="s-title" data-lenis-prevent hidden>
   <div class="s-head"><div class="s-face"></div><h2 id="s-title"></h2><p class="s-meta"><span></span><span></span></p></div>
@@ -112,13 +115,13 @@ const dock = make(`<div class="d glass is-away">
     <div class="d-out">${outside}</div>
   </div>
   <nav class="d-row d-main" aria-label="Menu"><i class="d-pill" aria-hidden="true"></i>
-    <a href="#me" data-i18n="nav.me"></a><a href="#contact" data-i18n="nav.contact"></a><a href="#projects" data-i18n="nav.projects"></a>
+    <a href="#me" data-i18n="nav.me"></a><a href="#contact" data-i18n="nav.contact"></a><a href="#projects" data-i18n="nav.projects"></a><a href="#cv" data-i18n="nav.cv"></a>
     <button class="d-btn" type="button" aria-expanded="false" aria-controls="more"><i aria-hidden="true"></i></button></nav>
   <div class="d-row d-sheet" inert><button class="d-close" type="button"><i aria-hidden="true"></i>${said('close')}</button><button class="d-next" type="button">${said('project.next')}<i class="ar" aria-hidden="true"></i></button></div>
 </div>`);
 const bubble = make('<div class="k" aria-hidden="true"><span></span></div>');
 for (const el of [...document.body.children]) if (!el.matches('.skip, .loader, script')) el.remove();
-document.body.append(main, foot, all, sheet, dock, bubble);
+document.body.append(main, foot, all, vita, sheet, dock, bubble);
 $('.skip').href = '#work';
 
 // the title at the end, whose letters rise one by one, and the text about me -----
@@ -131,10 +134,10 @@ function writeWords() {
     el.innerHTML = letters(s);
     el._letters = $$('i', el);
   });
-  // ({kind|words}: the words that count, only darker and heavier)
-  const text = t('me.text');
-  const parts = text.match(/\{[^}]+\}\S*|\S+/g).flatMap((w) => { const m = w.match(/^\{\w+\|([^}]+)\}(.*)$/); return m ? m[1].split(' ').map((v, i, a) => `<i class="is-marked" aria-hidden="true">${i === a.length - 1 ? v + m[2] : v}</i>`) : [`<i aria-hidden="true">${w}</i>`]; });
-  say.innerHTML = `<span class="sr">${text.replace(/\{\w+\|([^}]+)\}/g, '$1')}</span>${parts.join(' ')}`;
+  // (every word in a frame of its own, out of which it comes up)
+  const text = t('me.lead'), lang = getLang(), job = CV.work.find((w) => !w.to);
+  say.innerHTML = `<span class="sr">${text}</span>${text.split(' ').map((w) => `<span class="h-word" aria-hidden="true"><i>${w}</i></span>`).join(' ')}`;
+  $('.h-facts').innerHTML = [job && ['me.now', `${word(job.at, lang)}, ${word(job.where, lang)}`], ['me.side', t('me.sides')], ['me.way', `<a href="#cv">${t('nav.cv')}<i class="ar" aria-hidden="true"></i></a>`]].filter(Boolean).map(([k, v]) => `<div><dt>${t(k)}</dt><dd>${v}</dd></div>`).join('');
 }
 applyLang();
 writeWords();
@@ -149,10 +152,10 @@ const down = (y) => (Math.abs(y) < 0.05 ? 'none' : `translate3d(0,${y.toFixed(1)
 const topOf = (el) => { let y = 0; for (let e = el; e; e = e.offsetParent) y += e.offsetTop; return y; };
 
 const hero = $('.h'), stage = $('.h-stage'), nameLines = $$('.h-name svg'), role = $('.h-role'), name = $('.h-name'), who = $('.h-me'), jack = $('.h-jack'), face = $('img', jack);
-const work = $('.w'), workStage = $('.w-stage'), frame = $('.w-frame'), over = $('.w-over'), about = $('.a'), aboutStage = $('.a-stage'), track = $('.a-track'), drumBox = $('.a-drum'), names = $$('.a-drum li'), print = $('.a-pic'), prints = $$('.a-pic img');
+const work = $('.w'), workStage = $('.w-stage'), strip = $('.w-strip'), cards = $$('.w-strip li'), cardPics = cards.map((li) => $('.w-pic', li).firstElementChild), about = $('.a'), aboutStage = $('.a-stage'), track = $('.a-track'), drumBox = $('.a-drum'), names = $$('.a-drum li'), print = $('.a-pic'), prints = $$('.a-pic img');
 let vh = 0, vw = 0, lines = [], page = 0;
 const at = {};
-const WAY = 1.65, STAY = 0.3;   // in screens: the hero, and how long the work stands still
+const WAY = 1.65, STAY = 0.12;   // in screens: the hero, and how long the work stands still
 
 // a line set exactly as wide as its place
 function fit(el, width, most = Infinity) {
@@ -176,15 +179,18 @@ function measure() {
   one.w = Math.min(vw * (upright ? 0.8 : 0.66), vh * 1.2); one.h = one.w * NAME.h / NAME.w * CUT; one.x = gut; one.y = Math.max(72, vh * 0.095);
   two.w = Math.min(vw * (upright ? 1 : 0.84) - (upright ? 2 * gut : gut), vh * 1.52); two.h = two.w * NAME.h / NAME.w * (1 - CUT); two.x = vw - gut - two.w; two.y = Math.max(one.y + one.h + 12, vh - Math.max(118, vh * 0.15) - two.h);
   [one, two].forEach((l, i) => { nameLines[i].style.cssText = `left:${l.x}px;top:${l.y}px;width:${l.w}px`; nameLines[i]._o = nameLines[i]._t = undefined; });
-  // my picture on the right, and as much room for the text as is left
-  if (upright) { pic.h = vh * 0.42; pic.w = Math.min(vw - 2 * gut, pic.h * 5 / 6); pic.x = vw - gut - pic.w; pic.y = 28; } else { pic.h = Math.min(vh - 56 - 76, vw * 0.5); pic.w = pic.h * 5 / 6; pic.x = vw - gut - pic.w; pic.y = (vh - 76 - pic.h) / 2; }
+  // my picture fills the right side, as high as the screen; the words have the left one
+  if (upright) Object.assign(pic, { x: 14, y: 14, w: vw - 28, h: vh * 0.46 }); else { pic.x = Math.round(vw * 0.6); pic.y = 14; pic.w = vw - pic.x - 14; pic.h = vh - 28; }
   jack.style.cssText = `left:${pic.x}px;top:${pic.y}px;width:${pic.w}px;height:${pic.h}px`; jack._o = jack._t = undefined;
-  const top = upright ? pic.y + pic.h + 28 : pic.y, room = (upright ? vh - top - 112 : pic.h) - 58;
-  who.style.cssText = `left:${gut}px;top:${top}px;width:${upright ? vw - 2 * gut : pic.x - gut - vw * 0.045}px;height:${room + 58}px`; who._o = who._t = undefined;
-  fill(say, room, Math.min(vw * (upright ? 0.07 : 0.047), 96));
+  const top = upright ? pic.y + pic.h + 26 : 28, high = vh - top - 118, facts = $('.h-facts');
+  who.style.cssText = `left:${gut}px;top:${top}px;width:${upright ? vw - 2 * gut : pic.x - gut - vw * 0.05}px;height:${high}px`; who._o = who._t = undefined;
+  fill(say, high - facts.offsetHeight - (upright ? 60 : 96), Math.min(vw * (upright ? 0.066 : 0.05), 104));
   lines = [];
   let last = -99;
-  $$('i', say).forEach((w) => { if (w.offsetTop > last + 4) { last = w.offsetTop; lines.push([]); } lines[lines.length - 1].push(w); });
+  $$('.h-word', say).forEach((w) => { if (w.offsetTop > last + 4) { last = w.offsetTop; lines.push([]); } lines[lines.length - 1].push(w.firstElementChild); });
+  // (the title of the projects stays on one line beside its buttons)
+  const title = $('.w-head h2'), head_ = title.parentElement, narrow = getComputedStyle(head_).flexDirection === 'column';
+  fit(title, head_.clientWidth - 2 * gut - (narrow ? 0 : $('.w-steer').offsetWidth + 40), Math.min(vw * 0.074, vh * 0.13));
   // the last word
   const word = $('.c-title > span');
   fit(word, (foot.clientWidth - 2 * gut) * 1.015, vh * 0.5);
@@ -196,7 +202,7 @@ function measure() {
   water.resize();
   drop.resize();
   measureDrum();
-  fitTitle();
+  drawnAt = -1;
 }
 
 // hero: the water, the name parting, my picture between its lines, the text ---------
@@ -213,11 +219,11 @@ function nameAt() {
 const drop = makeDrop(stage, $('.h-drop'), name, role, jack, { reduced, where: nameAt, before: () => drawHero(Math.max(0, scrollY)), isDark, seen: () => scrollY < at.way + vh * 0.5 && !settled });
 const water = makeWater($('.c-water'), { reduced, high: 2.2, level: 60, seen: () => scrollY > at.end - vh && !layers.length });
 let settled = false;   // (true: a page lies over this one and covers it)
-const TEXT = [0.66, 1.42], SEEN = 0.8, THERE = 0.82;
+const TEXT = [0.62, 1.2], FACTS = [1.12, 1.5], SEEN = 0.8, THERE = 0.82;
 let wasY = Math.max(0, scrollY);
 function drawHero(y) {
   if (y > at.way + 1.6 * vh) return;
-  const s = y / vh, gone = smooth(at.way + vh * 0.35, at.way + vh * 0.95, y), n = nameAt();
+  const s = y / vh, n = nameAt();
   // the two lines part
   put(nameLines[0], reduced ? 'none' : `translate3d(${(n.first[0] - one.x).toFixed(1)}px,0,0)`, reduced ? 1 - smooth(0.1, 0.4, s) : 1);
   put(nameLines[1], reduced ? 'none' : `translate3d(${(n.second[0] - two.x).toFixed(1)}px,0,0)`, reduced ? 1 - smooth(0.1, 0.4, s) : 1);
@@ -228,13 +234,15 @@ function drawHero(y) {
   const to = smooth(0.06, THERE, s), left = 1 - clamp(s / (THERE + 0.12)), near = 1 + left * left * 0.16, show_ = smooth(0.17, 0.4, s);
   const lift = reduced ? 0 : -Math.max(0, y - at.way) * 0.22;
   put(face, reduced ? 'none' : `scale(${near.toFixed(4)})`);
-  put(jack, down(lift), reduced ? smooth(0.3, 0.7, s) * (1 - gone) : drop.turns() ? (to < 1 ? 0 : 1 - gone) : to * (1 - gone));
+  put(jack, down(lift), reduced ? smooth(0.3, 0.7, s) : drop.turns() ? (to < 1 ? 0 : 1) : to);
   drop.scroll(-Math.min(y, vh), y - wasY, -40 * f, 1 - f, 1 - smooth(0.13, 0.24, s), [to, show_], [0, near]);
   wasY = y;
-  put(who, down(lift), smooth(TEXT[0] - 0.12, TEXT[0] + 0.12, s) * (1 - gone));
+  put(who, down(lift), smooth(TEXT[0] - 0.12, TEXT[0] + 0.06, s));
   const each = (TEXT[1] - TEXT[0]) / (lines.length + 2);
-  lines.forEach((line, i) => { const q = smooth(0, 3, (s - TEXT[0]) / each - i); line.forEach((w) => put(w, reduced ? 'none' : down((1 - q) * 34), q)); });
-  who.classList.toggle('is-here', s > SEEN && gone < 0.5);
+  lines.forEach((line, i) => { const q = smooth(0, 3, (s - TEXT[0]) / each - i); line.forEach((w) => put(w, reduced || q === 1 ? 'none' : `translate3d(0,${((1 - q) * 118).toFixed(1)}%,0)`)); });
+  const q = `${smooth(FACTS[0], FACTS[1], s).toFixed(3)}`;
+  if (who._q !== q) { who._q = q; who.style.setProperty('--come', reduced ? 1 : q); }
+  who.classList.toggle('is-here', s > SEEN);
 }
 
 // titles: the letters come up out of their line
@@ -249,87 +257,73 @@ function drawRise(y) {
 }
 
 // a sheet has round shoulders while it comes, and none once it is there
-const sheets = [[about, aboutStage], [foot]];
+const sheets = [[work, workStage], [about, aboutStage], [foot]];
 function drawSheets(y) {
-  [at.about, at.end].forEach((top, k) => {
+  [at.work, at.about, at.end].forEach((top, k) => {
     const r = `${(clamp((top - y) / (vh * 0.3)) * 48).toFixed(1)}px`;
     for (const el of sheets[k]) if (el._r !== r) { el._r = r; el.style.setProperty('--r', r); }
   });
 }
 
-// selected work: one picture over the whole screen ----------------------------------
-const shots = $('.w-shots');
-const title = $('.w-title'), kindEl = $('.w-kind'), workNow = $('.w-count b', work), openBtn = $('.w-open'), picks = $$('.w-list button');
-let now = -1, shot = null;
-function fitTitle() {
-  const el = title.lastElementChild;
-  if (!el) return;
-  const most = Math.min(vw * 0.125, vh * 0.23), list = $('.w-list');
-  fit(el, vw - title.offsetLeft - 44 - (list.offsetWidth ? list.offsetWidth + 40 : 0), most);
+// selected work: a row of cards. The page does not hold it: it is pulled with the mouse or
+// a finger, or moved with the two arrows ------------------------------------------------
+const prev = $('.w-prev'), nextCard = $('.w-next');
+let drawnAt = -1, sliding = 0, comes_ = -1;
+const stepOf = () => cards[1].offsetLeft - cards[0].offsetLeft, farOf = () => strip.scrollWidth - strip.clientWidth;
+// (the pictures lie a little behind their frames)
+function drawStrip() {
+  const x = strip.scrollLeft;
+  if (x === drawnAt) return;
+  drawnAt = x;
+  const step = stepOf();
+  if (!reduced) cards.forEach((li, i) => { const d = (li.offsetLeft + step / 2 - x) / vw - 0.5; if (Math.abs(d) < 0.8 && cardPics[i].tagName === 'IMG') put(cardPics[i], `translate3d(${(-d * step * 0.16).toFixed(1)}px,0,0)`); });
+  prev.disabled = x < 4; nextCard.disabled = x > farOf() - 4;
 }
-// (up: whether the new one comes from below, as the next one does)
-function show(i, up = i > now) {
-  if (i === now) return;
-  const p = selected[i], first = now < 0;
-  now = i;
-  workNow.textContent = i + 1;
-  picks.forEach((b, k) => { if (k === i) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); });
-  openBtn.setAttribute('aria-label', `${p.title}, ${t('view.project')}`);
-  writeKind();
-  // the new picture is drawn over the old one, which gives way a little
-  const img = new Image(); img.alt = ''; img.src = wide(p);
-  img.decode().catch(() => {}).then(() => {
-    if (now !== i) return;
-    const was = shot; shot = img;
-    shots.append(img);
-    const clear = () => { while (shots.firstChild && shots.firstChild !== img && shots.contains(img)) shots.firstChild.remove(); };
-    if (!was || reduced) { clear(); return; }
-    const how = { duration: 1050, easing: SETTLE };
-    was.animate([{ transform: 'none' }, { transform: `translate3d(0,${up ? -14 : 14}%,0)` }], { ...how, fill: 'forwards' });
-    img.animate([{ clipPath: up ? 'inset(100% 0 0 0)' : 'inset(0 0 100% 0)', transform: `translate3d(0,${up ? 18 : -18}%,0) scale(1.08)` }, { clipPath: 'inset(0)', transform: 'none' }], how).finished.then(clear, () => {});
+strip.addEventListener('scroll', drawStrip, { passive: true });
+function slide(to, long = 900) {
+  const a = strip.scrollLeft, b = clamp(to, 0, farOf()), mine = ++sliding;
+  if (reduced) { strip.scrollLeft = b; return; }
+  let start = 0;
+  requestAnimationFrame(function step(time) {
+    if (mine !== sliding) return;
+    start ||= time;
+    const k = clamp((time - start) / long);
+    strip.scrollLeft = a + (b - a) * (1 - (1 - k) ** 4);
+    if (k < 1) requestAnimationFrame(step);
   });
-  // its name: the old letters leave upwards, the new ones come after them
-  const old = $$(':scope > p:not(.is-gone)', title), el = make(`<p>${letters(p.title)}</p>`);
-  title.append(el);
-  fitTitle();
-  old.forEach((o) => { if (first || reduced) { o.remove(); return; } o.classList.add('is-gone'); const all_ = $$('i', o); all_.forEach((l, k) => l.animate([{ transform: 'none' }, { transform: `translate3d(0,${up ? -112 : 112}%,0)` }], { duration: 420, delay: k * 12, easing: 'cubic-bezier(.6,0,.8,.3)', fill: 'both' })); setTimeout(() => o.remove(), 440 + all_.length * 12); });
-  if (!first && !reduced) $$('i', el).forEach((l, k) => l.animate([{ transform: `translate3d(0,${up ? 112 : -112}%,0)` }, { transform: 'none' }], { duration: 900, delay: 160 + k * 18, easing: SETTLE, fill: 'backwards' }));
 }
-function writeKind() { if (now >= 0) kindEl.textContent = `${cat(selected[now].discipline)}, ${selected[now].year}`; }
-let frameIs = '';
+const turn = (by) => slide((Math.round(strip.scrollLeft / stepOf()) + by) * stepOf());
+prev.addEventListener('click', () => turn(-1));
+nextCard.addEventListener('click', () => turn(1));
+strip.addEventListener('wheel', (e) => { if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) sliding++; }, { passive: true });
+let grab = null, dragged = false;
+strip.addEventListener('pointerdown', (e) => { dragged = false; sliding++; if (e.pointerType === 'mouse' && !e.button) grab = { id: e.pointerId, x: e.clientX, from: strip.scrollLeft, v: 0, last: performance.now(), was: e.clientX }; });
+addEventListener('pointermove', (e) => {
+  if (!grab || e.pointerId !== grab.id) return;
+  if (!dragged && Math.abs(e.clientX - grab.x) < 6) return;
+  if (!dragged) { dragged = true; strip.classList.add('is-held'); }
+  const time = performance.now();
+  grab.v = mixed(grab.v, (e.clientX - grab.was) / Math.max(1, time - grab.last), 0.4); grab.last = time; grab.was = e.clientX;
+  strip.scrollLeft = grab.from + grab.x - e.clientX;
+}, { passive: true });
+function release(e) {
+  if (!grab || e.pointerId !== grab.id) return;
+  const g = grab;
+  grab = null;
+  strip.classList.remove('is-held');
+  if (dragged) slide(Math.round((strip.scrollLeft - (performance.now() - g.last < 80 ? g.v * 380 : 0)) / stepOf()) * stepOf(), 800);
+}
+addEventListener('pointerup', release);
+addEventListener('pointercancel', release);
+strip.addEventListener('click', (e) => { if (dragged) { e.preventDefault(); e.stopPropagation(); dragged = false; } }, true);
+strip.addEventListener('dragstart', (e) => e.preventDefault());
 function drawWork(y) {
   if (y < at.way - vh * 0.1 || y > at.about + vh * 0.05) return;
-  if (now < 0) show(0);
-  // the frame comes up small and grows until it is the screen
-  const e = reduced ? 1 : smooth(0, 1, (y - at.way) / vh), side = mixed(vw * 0.33, 14, e), top = mixed(vh * 0.12, 14, e), low = mixed(vh * 0.3, 14, e);
-  const clip = `inset(${top.toFixed(1)}px ${side.toFixed(1)}px ${low.toFixed(1)}px round ${mixed(44, 28, e).toFixed(1)}px)`;
-  if (clip !== frameIs) { frameIs = clip; frame.style.clipPath = clip; }
-  const seen = smooth(0.8, 0.99, (y - at.way) / vh);
-  put(over, down((1 - seen) * 30), seen);
+  drawStrip();
+  // (on the way in the cards come up one after the other)
+  const e = reduced ? 1 : clamp((y - at.way) / vh);
+  if (e !== comes_) { comes_ = e; cards.forEach((li, i) => put(li, down((1 - smooth(0.1 + Math.min(i, 4) * 0.05, 0.78 + Math.min(i, 4) * 0.05, e)) * (60 + Math.min(i, 4) * 46)))); }
   if (!reduced) put(workStage, down(-Math.max(0, y - (at.about - vh)) * 0.16));
-}
-const turn = (by) => show((now + by + selected.length) % selected.length, by > 0);
-$('.w-prev').addEventListener('click', () => turn(-1));
-$('.w-next').addEventListener('click', () => turn(1));
-// (the mouse has to rest on a name for a moment: passing over the list turns nothing)
-let resting = 0;
-picks.forEach((b, i) => {
-  b.addEventListener('pointerenter', (e) => { if (e.pointerType !== 'mouse') return; clearTimeout(resting); resting = setTimeout(() => show(i), 90); });
-  b.addEventListener('pointerleave', () => clearTimeout(resting));
-  b.addEventListener('focus', () => { if (returning || !b.matches(':focus-visible')) return; workStage.scrollTop = 0; if (Math.abs(scrollY - at.work) > vh * STAY) go(at.work, 0.7); show(i); });
-  b.addEventListener('click', () => { clearTimeout(resting); show(i); openProject(projects.indexOf(selected[i]), b, true); });
-});
-openBtn.addEventListener('click', () => { if (!swiped) openProject(projects.indexOf(selected[now]), openBtn, true); });
-// (a finger pushes from one to the next)
-let swipe = null, swiped = false;
-frame.addEventListener('pointerdown', (e) => { swiped = false; swipe = e.pointerType === 'mouse' ? null : [e.clientX, e.clientY]; });
-frame.addEventListener('pointerup', (e) => { if (!swipe) return; const dx = e.clientX - swipe[0]; if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(e.clientY - swipe[1])) { swiped = true; turn(dx < 0 ? 1 : -1); } swipe = null; });
-frame.addEventListener('pointercancel', () => { swipe = null; });
-// (fetched one after the other as soon as the first screen stands, each in a quiet moment)
-const quiet = () => new Promise((r) => { if (window.requestIdleCallback) requestIdleCallback(r, { timeout: 900 }); else setTimeout(r, 200); });
-async function fetchWork() {
-  show(Math.max(0, now));
-  for (const p of selected) { await quiet(); const img = new Image(); img.src = wide(p); await img.decode().catch(() => {}); }
 }
 
 // what I do and love: the names round a drum, turned by the page ------------------
@@ -404,7 +398,7 @@ function onFrame() {
 }
 const ask = () => { if (!asked) { asked = true; requestAnimationFrame(onFrame); } };
 addEventListener('scroll', ask, { passive: true });
-function layout() { measure(); frameIs = ''; placeDock(); mark(); ask(); }
+function layout() { measure(); comes_ = -1; placeDock(); mark(); ask(); }
 let size = '';
 addEventListener('resize', () => {
   const is = `${innerWidth} ${innerHeight}`;
@@ -414,11 +408,12 @@ addEventListener('resize', () => {
   const p = scrollY / Math.max(1, page - vh), first = part === 'top';
   layout();
   if (!all.hidden) spread();
+  if (!vita.hidden) { fitVita(); drawVita(); }
   if (!first && !layers.length) scrollTo({ top: p * (page - vh), behavior: 'instant' });
 });
 const themeEl = $('meta[name="theme-color"]');
 function shadeBar() {
-  const c = !layers.length && ['top', 'me', 'work'].includes(part) ? (isDark() ? '#141414' : '#f2f2f2') : !layers.length && part === 'about' ? (isDark() ? '#0a0a0a' : '#151515') : isDark() ? '#1e1e1e' : '#ffffff';
+  const c = !layers.length && ['top', 'me'].includes(part) ? (isDark() ? '#141414' : '#f2f2f2') : !layers.length && part === 'about' ? (isDark() ? '#0a0a0a' : '#151515') : isDark() ? '#1e1e1e' : '#ffffff';
   if (themeEl.content !== c) themeEl.content = c;
 }
 
@@ -436,7 +431,7 @@ function flow(time) {
 function under(el) {
   if (!mouse || reduced || !bub.had) return;
   const hit = el || document.elementFromPoint(bub.tx, bub.ty);
-  const key = !hit?.closest || hit.closest('.d, .g-top, .w-over a, .w-over button') ? '' : hit.closest('.w-open, .g-tile, .s-next') ? 'cursor.view' : hit.closest('.g') && plane.room ? 'cursor.drag' : '';
+  const key = !hit?.closest || hit.closest('.d, .g-top, .w-steer') ? '' : hit.closest('.w-strip button, .g-tile, .s-next') ? 'cursor.view' : hit.closest('.g') && plane.room ? 'cursor.drag' : '';
   if (key === bub.key) return;
   bub.key = key;
   if (key) { bubble.firstElementChild.textContent = t(key); if (!bubble.classList.contains('is-on')) { bub.x = bub.tx; bub.y = bub.ty; } }
@@ -453,17 +448,6 @@ if (mouse && !reduced) {
   // the pictures on the plane are water
   const touch = makeRipple();
   if (touch) all.addEventListener('pointermove', (e) => { const tile = !plane.held && e.target.closest?.('.g-tile'); if (tile) touch($('.g-pic', tile), e); }, { passive: true });
-  // and the letters of the last word lie on it: one that is passed goes down and comes up
-  const word = $('.c-title');
-  let overIt = -1;
-  word.addEventListener('pointermove', (e) => {
-    const k = word._letters.reduce((best, el, i) => { const r = el.getBoundingClientRect(), d = Math.abs(r.left + r.width / 2 - e.clientX); return d < best[1] ? [i, d] : best; }, [0, Infinity])[0];
-    if (k === overIt) return;
-    overIt = k;
-    word.firstElementChild.style.overflow = 'visible';
-    word._letters.forEach((el, i) => { const d = Math.abs(i - k), h = 0.085 * Math.exp(-d * 0.9); if (h > 0.008) el.animate([{ translate: '0 0' }, { translate: `0 ${h}em`, offset: 0.28 }, { translate: `0 ${-h * 0.45}em`, offset: 0.6 }, { translate: '0 0' }], { duration: 1100, delay: d * 60, easing: 'ease-in-out', composite: 'add' }); });
-  });
-  word.addEventListener('pointerleave', () => { overIt = -1; });
 }
 
 // a page pours out of a point, and runs back into it: an outline that is nowhere quite
@@ -503,6 +487,9 @@ const middle = (el) => { const r = el?.getBoundingClientRect?.(); return r?.widt
 const layers = [], pageTitle = document.title;
 let returning = false;
 const allLayer = { el: all, page: 'projects', opened() { spread(true, this.point); $('.g-back').focus({ preventScroll: true }); } };
+const vitaLayer = { el: vita, page: 'cv', opened() { vita.scrollTop = 0; fitVita(); drawVita(); $('.g-back', vita).focus({ preventScroll: true }); } };
+const pages = { projects: allLayer, cv: vitaLayer }, nameOf = { projects: 'projects.all', cv: 'cv.title' };
+const pageOn = () => layers.find((l) => l.page);
 const sheetLayer = { el: sheet, opened() { $('.d-close').focus({ preventScroll: true }); } };
 function covers() {
   const n = layers.length, project = layers.includes(sheetLayer);
@@ -513,12 +500,12 @@ function covers() {
   $('.d-main').inert = project;
   $('.d-sheet').inert = !project;
   dock.classList.toggle('is-sheet', project);
-  document.title = layers.includes(allLayer) ? `${t('projects.all')}, Jacob Weissenbäck` : pageTitle;
+  document.title = pageOn() ? `${t(nameOf[pageOn().page])}, Jacob Weissenbäck` : pageTitle;
   mark();
   placeDock();
   shadeBar();
 }
-function openLayer(l, from, step = true, quiet = false) {
+function openLayer(l, from, step = true) {
   if (layers.includes(l)) return;
   more(false);
   l.from = from || document.activeElement;
@@ -529,7 +516,7 @@ function openLayer(l, from, step = true, quiet = false) {
   l.opened?.();
   under();
   const there = () => { if (layers.length) settled = true; };
-  if (quiet || !from) there(); else pour(l.el, l.point, true, there);
+  if (!from) there(); else pour(l.el, l.point, true, there);
   if (step) history.pushState({ jw: layers.length, page: l.page }, '', l.page ? `#${l.page}` : undefined);
 }
 function hide(l) {
@@ -552,8 +539,8 @@ addEventListener('popstate', (e) => {
   const deep = e.state?.jw || 0;
   while (layers.length > deep) hide(layers.pop());
   if (layers.length) settled = true;
-  // (forward again to the page of all projects)
-  if (e.state?.page === 'projects' && !layers.length) openLayer(allLayer, null, false);
+  // (forward again to one of the pages)
+  if (pages[e.state?.page] && !layers.length) openLayer(pages[e.state.page], null, false);
   const f = after;
   after = null;
   // (after the browser has put the page back where it was)
@@ -561,7 +548,7 @@ addEventListener('popstate', (e) => {
 });
 // (opened or reloaded with its address, that page is there; the way back from it
 // leads to this one)
-const straight = location.hash === '#projects';
+const straight = pages[location.hash.slice(1)];
 if (history.state?.jw || straight) history.replaceState(null, '', location.pathname + location.search);
 const ARROWS = { ArrowRight: [1, 0], ArrowLeft: [-1, 0], ArrowDown: [0, 1], ArrowUp: [0, -1] };
 addEventListener('keydown', (e) => {
@@ -572,7 +559,7 @@ addEventListener('keydown', (e) => {
   if (top === sheetLayer && e.key === 'ArrowRight') nextProject();
   if (!top && way[0] && part === 'work') { e.preventDefault(); turn(way[0]); }
 });
-$('.g-back').addEventListener('click', () => closeLayer());
+$$('.g-back').forEach((b) => b.addEventListener('click', () => closeLayer()));
 $('.d-close').addEventListener('click', () => closeLayer());
 
 function goTo(id) {
@@ -595,7 +582,13 @@ document.addEventListener('click', (e) => {
   e.preventDefault();
   const id = a.getAttribute('href').slice(1);
   more(false);
-  if (id === 'projects') { if (layers.length) plane.tx = plane.ty = 0, roll(); else openLayer(allLayer, a); return; }
+  const to = pages[id];
+  if (to) {
+    if (!layers.length) openLayer(to, a);
+    else if (layers.at(-1) !== to) closeLayer(() => openLayer(to, a), true);
+    else if (to === allLayer) { plane.tx = plane.ty = 0; roll(); } else vita.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' });
+    return;
+  }
   if (layers.length) closeLayer(() => goTo(id), true); else goTo(id);
 });
 
@@ -603,7 +596,7 @@ document.addEventListener('click', (e) => {
 let moreOpen = false;
 const moreEl = $('.d-more', dock), moreBtn = $('.d-btn', dock), rowMain = $('.d-main', dock), rowSheet = $('.d-sheet', dock);
 // (the wheel over it turns what lies under it)
-dock.addEventListener('wheel', (e) => { const l = layers.at(-1), k = e.deltaMode ? 32 : 1; if (l === sheetLayer) sheet.scrollBy({ top: e.deltaY * k }); else if (l) pan(e.deltaX * k, e.deltaY * k); }, { passive: true });
+dock.addEventListener('wheel', (e) => { const l = layers.at(-1), k = e.deltaMode ? 32 : 1; if (l === allLayer) pan(e.deltaX * k, e.deltaY * k); else if (l) l.el.scrollBy({ top: e.deltaY * k }); }, { passive: true });
 // (its size goes over from one of its forms to the other)
 function placeDock() {
   const row = layers.includes(sheetLayer) ? rowSheet : rowMain;
@@ -612,7 +605,7 @@ function placeDock() {
   dock.style.height = `${row.offsetHeight + (moreOpen ? moreEl.offsetHeight : 0)}px`;
 }
 function mark() {
-  const id = layers.includes(allLayer) ? 'projects' : part, on = ways.find((a) => a.getAttribute('href') === `#${id}`);
+  const id = pageOn()?.page || part, on = ways.find((a) => a.getAttribute('href') === `#${id}`);
   ways.forEach((a) => { if (a === on) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current'); });
   pill.style.opacity = on ? 1 : 0;
   if (on) { pill.style.transform = `translate3d(${on.offsetLeft}px,0,0)`; pill.style.width = `${on.offsetWidth}px`; }
@@ -714,7 +707,7 @@ planeEl.addEventListener('focusin', (e) => {
 kinds.forEach((b) => b.addEventListener('click', () => { chosen = b.dataset.cat; plane.tx = plane.ty = 0; spread(true); }));
 function writeLists() {
   tiles.forEach((q) => { $('.g-kind', q.el).textContent = `${cat(q.p.discipline)}, ${q.p.year}`; });
-  writeKind();
+  cards.forEach((li, i) => { $('small', li).textContent = `${cat(selected[i].discipline)}, ${selected[i].year}`; });
 }
 writeLists();
 
@@ -775,16 +768,11 @@ function settle(was) {
   $('.s-meta').animate([{ opacity: 0 }, { opacity: 1 }], { ...how, delay: 250 });
   [$('.s-body'), pics].forEach((c, k) => c.animate([{ opacity: 0, transform: 'translate3d(0,90px,0)' }, { opacity: 1, transform: 'none' }], { ...how, delay: 120 + k * 90 }));
 }
-// (from the picture that fills the screen, from: a tile it pours out of)
-function openProject(i, from, filled = false) {
+function openProject(i, from) {
   sheet.hidden = false;
   fillSheet(i);
-  openLayer(sheetLayer, from, true, filled);
+  openLayer(sheetLayer, from);
   sheet.scrollTop = 0;
-  if (!filled) return;
-  sheetLayer.point = [innerWidth / 2, innerHeight / 2];
-  settle({ top: 14, height: innerHeight - 28 });
-  if (!reduced) sheet.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, easing: 'ease-out' });
 }
 function nextProject(e) {
   const r = next.getBoundingClientRect(), to = after_(open);
@@ -797,12 +785,32 @@ function nextProject(e) {
     fillSheet(to);
     pour(sheet, middle(e?.currentTarget || $('.d-next')), true, () => under_.remove());
   }
-  // (and the page below goes along)
-  const k = selected.indexOf(projects[to]);
-  if (k >= 0 && layers.length === 1) show(k);
 }
 next.addEventListener('click', nextProject);
 $('.d-next').addEventListener('click', nextProject);
+
+// my curriculum vitae: on the left a year, as large as it can be, whose figures roll as the
+// stations go by on the right; under them what I work with ----------------------------
+const vitaBody = $('.v-body'), vitaTitle = $('.v-title');
+let stations = [], figures = [];
+function writeVita() {
+  const lang = getLang(), list = [['work', CV.work], ['school', CV.school]].flatMap(([k, l]) => l.map((e, i) => ({ ...e, part: i ? '' : k })));
+  const words_ = (k, l) => (l.length ? `<section class="v-row"><h2>${t(`cv.${k}`)}</h2><ul>${l.map((v) => `<li>${word(v, lang)}</li>`).join('')}</ul></section>` : '');
+  vitaTitle.innerHTML = `<span>${t('cv.title')}</span>`;
+  vitaBody.innerHTML = `<div class="v-time"><div class="v-year" aria-hidden="true">${'<span><i>0<br>1<br>2<br>3<br>4<br>5<br>6<br>7<br>8<br>9</i></span>'.repeat(4)}</div>
+    <div class="v-list">${list.map((e) => `${e.part ? `<h2>${t(`cv.${e.part}`)}</h2>` : ''}<article data-year="${e.from.slice(0, 4)}"><p>${span(e, lang, t('cv.today'))}</p><h3>${word(e.role, lang)}</h3><p class="v-at">${[word(e.at, lang), word(e.where, lang)].filter(Boolean).join(', ')}</p>${e.text ? `<ul class="v-text">${word(e.text, lang).map((s) => `<li>${s}</li>`).join('')}</ul>` : ''}</article>`).join('')}</div></div>
+    ${words_('langs', CV.langs)}${words_('skills', [0, 1, 2, 3, 4, 5, 6, 7].map((i) => t(`skill.${i}`)))}${words_('tools', CV.tools)}${words_('loves', CV.loves)}`;
+  stations = $$('article', vitaBody); figures = $$('.v-year i', vitaBody);
+}
+const fitVita = () => fit(vitaTitle.firstElementChild, vitaTitle.clientWidth * 0.985, innerHeight * 0.46);
+function drawVita() {
+  const line = innerHeight * 0.55, on = stations.filter((e) => e.getBoundingClientRect().top < line).at(-1) || stations[0];
+  stations.forEach((e) => e.classList.toggle('is-on', e === on));
+  if (on) figures.forEach((f, i) => { f.style.transform = `translate3d(0,${-10 * +on.dataset.year[i]}%,0)`; });
+}
+let vitaAsked = false;
+vita.addEventListener('scroll', () => { if (!vitaAsked) { vitaAsked = true; requestAnimationFrame(() => { vitaAsked = false; drawVita(); }); } }, { passive: true });
+writeVita();
 
 // light or dark ---------------------------------------------------------------
 const themeBtn = $('.d-theme');
@@ -848,8 +856,10 @@ $$('.d-lang button').forEach((b) => b.addEventListener('click', () => setLang(b.
 function words() {
   $$('.d-lang button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.lang === getLang()));
   moreBtn.setAttribute('aria-label', t(moreOpen ? 'close' : 'menu'));
-  $('.w-prev').setAttribute('aria-label', t('card.prev')); $('.w-next').setAttribute('aria-label', t('project.next'));
-  if (now >= 0) openBtn.setAttribute('aria-label', `${selected[now].title}, ${t('view.project')}`);
+  prev.setAttribute('aria-label', t('card.prev')); nextCard.setAttribute('aria-label', t('project.next'));
+  // (the PDF in the language of the page)
+  $$('.c-cv, .v-save').forEach((a) => { a.href = `cv/CV-Jacob-Weissenbaeck-${getLang()}.pdf`; });
+  $('.c-cv').setAttribute('aria-label', t('cv.save'));
   if (bub.key) bubble.firstElementChild.textContent = t(bub.key);
 }
 onLang(() => {
@@ -858,7 +868,10 @@ onLang(() => {
   writeLists();
   layout();
   if (open >= 0) { writeSheet(); if (!sheet.hidden) fitSheet(); }
-  if (layers.includes(allLayer)) { document.title = `${t('projects.all')}, Jacob Weissenbäck`; spread(true); }
+  writeVita();
+  if (pageOn()) document.title = `${t(nameOf[pageOn().page])}, Jacob Weissenbäck`;
+  if (layers.includes(allLayer)) spread(true);
+  if (!vita.hidden) { fitVita(); drawVita(); }
 });
 words();
 showTheme();
@@ -867,16 +880,15 @@ showTheme();
 layout();
 onFrame();
 new ResizeObserver(() => { if (root.scrollHeight !== page) layout(); }).observe(main);
-if (straight) openLayer(allLayer);
+if (straight) openLayer(straight);
 Promise.race([Promise.allSettled([document.fonts.load('700 40px Archivo'), document.fonts.ready, face.decode()]), new Promise((r) => setTimeout(r, 4000))]).then(() => {
   layout();
-  if (straight) spread();
+  if (straight === allLayer) spread();
+  if (straight === vitaLayer) fitVita();
   // (what has to be prepared before it can be drawn for the first time is drawn once behind
   // the loader, not during the first scroll)
   const once = make('<div class="once" aria-hidden="true" inert></div>');
   once.append(...[jack, workStage, aboutStage, dock].map((el) => { const c = el.cloneNode(true); c.style.cssText = ''; return c; }));
-  $('.w-frame', once).style.clipPath = 'inset(60px 300px 200px round 40px)';
-  $('.w-over', once).style.opacity = 0.5;
   $('.d', once).classList.remove('is-away');
   $$('[id]', once).forEach((el) => el.removeAttribute('id'));
   document.body.append(once);
@@ -889,5 +901,4 @@ Promise.race([Promise.allSettled([document.fonts.load('700 40px Archivo'), docum
   drop.start();
   onFrame();
   setTimeout(() => $('.loader')?.remove(), 1000);
-  setTimeout(fetchWork, scrollY > vh ? 0 : 2200);
 });

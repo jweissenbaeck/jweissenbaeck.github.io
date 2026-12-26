@@ -41,6 +41,11 @@ const STRINGS = {
     // (the version for phones: js/phone.js)
     'nav.projects': 'Projects', 'nav.me': 'About me', 'card.prev': 'Previous project',
     'me.text': 'I’m a {who|UI and UX designer}, specialised in building {scale|scalable} {product|digital products} and {ui|interface design}. On the side, I do {cut|video editing}, {photo|photography} and {ads|advertising}.',
+    // (the version for large screens: js/desk.js, js/cv.js)
+    'me.lead': 'I’m a UI and UX designer, specialised in building scalable digital products and interface design.',
+    'me.now': 'Now at', 'me.side': 'On the side', 'me.sides': 'Video editing, photography, advertising', 'me.way': 'My way here',
+    'nav.cv': 'CV', 'cv.title': 'Curriculum vitae', 'cv.save': 'Download PDF', 'cv.today': 'today',
+    'cv.work': 'Experience', 'cv.school': 'Education', 'cv.langs': 'Languages', 'cv.skills': 'What I do', 'cv.tools': 'Tools', 'cv.loves': 'Interests',
     'love.ads': 'Advertising', 'love.chess': 'Chess', 'love.gym': 'Gym',
     'hello.title': 'Contact', dark: 'Dark mode',
     'hello.write': 'Write an email',
@@ -78,6 +83,10 @@ const STRINGS = {
     wordsTall: ['Alles hat', 'eine Oberfläche.', 'Ich gestalte sie.'],
     'nav.projects': 'Projekte', 'nav.me': 'Über mich', 'card.prev': 'Vorheriges Projekt',
     'me.text': 'Ich bin {who|UI- und UX-Designer} und spezialisiere mich auf die Entwicklung {scale|skalierbarer} {product|digitaler Produkte} und {ui|Interface-Design}. Nebenbei mache ich noch {cut|Videoschnitt}, {photo|Fotografie} und {ads|Advertising}.',
+    'me.lead': 'Ich bin UI- und UX-Designer und spezialisiere mich auf die Entwicklung skalierbarer digitaler Produkte und Interface-Design.',
+    'me.now': 'Aktuell bei', 'me.side': 'Nebenbei', 'me.sides': 'Videoschnitt, Fotografie, Advertising', 'me.way': 'Mein Weg',
+    'nav.cv': 'Lebenslauf', 'cv.title': 'Lebenslauf', 'cv.save': 'PDF herunterladen', 'cv.today': 'heute',
+    'cv.work': 'Berufserfahrung', 'cv.school': 'Ausbildung', 'cv.langs': 'Sprachen', 'cv.skills': 'Was ich mache', 'cv.tools': 'Werkzeuge', 'cv.loves': 'Interessen',
     'love.ads': 'Advertising', 'love.chess': 'Schach', 'love.gym': 'Gym',
     'hello.title': 'Kontakt', dark: 'Dark Mode',
     'hello.write': 'E-Mail schreiben',

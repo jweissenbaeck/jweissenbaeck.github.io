@@ -5,10 +5,11 @@
 The portfolio of Jacob Weissenbäck, UI/UX designer from Salzburg. Black and white, one typeface, colour only in the pictures of the projects, and water as the thread through all of it:
 
 - **Hero:** the name in two lines, and liquid glass that bends its letters and can be pulled about.
-- **About me:** scrolled on, the two lines of the name part, and the glass flows between them and turns into the portrait. The text comes line by line.
-- **Selected Work:** one picture over the whole screen, one screen long. The others are turned over by the list of names, two arrows, the arrow keys, or a swipe.
+- **About me:** scrolled on, the two lines of the name part, and the glass flows between them and turns into the portrait. Beside it one sentence comes up line by line, with three facts under it.
+- **Selected Work:** a row of cards as on a phone, pulled with the mouse or moved with two arrows. The page scrolls past it.
 - **What I do and love:** names round a drum that the page turns, each with its picture.
-- **Contact:** one word, one button, the profiles, and a calm sea.
+- **Contact:** one word, one button, the profiles, the CV as a PDF, and a calm sea.
+- **CV:** a page of its own (`/#cv`). A year, as large as it can be, rolls as the stations go by.
 - **All projects:** a plane larger than the screen (`/#projects`), pulled about in every direction and filtered by discipline. It pours out of the button that opened it.
 - **Light and dark:** as the device is set, until chosen in the dock; the change eats its way across the page like fire through paper.
 
@@ -49,6 +50,8 @@ js/desk.js        the version for large screens, with desk.css
 js/ripple.js      the pictures of all projects as water, under the mouse
 js/drop.js        the liquid glass, and the outline of the name
 js/water.js       the sea at the end
+js/cv.js          the curriculum vitae: stations, tools, interests
+cv/               its PDFs, and the sheet they are printed from
 js/burn.js        the change between light and dark
 js/phone.js       the version for phones, with phone.css
 js/i18n.js        the words, in English and German
@@ -88,6 +91,10 @@ So with every change to `style.css`, `desk.css`, `phone.css` or `js/`, raise the
 - `legal.html` and `404.html`: the stylesheet link
 
 A search and replace of the old version does it.
+
+## Changing the CV
+
+Everything in it is in `js/cv.js`; an empty part is left out. The page `/#cv` follows by itself. The two PDFs have to be made anew: with the local server running, open `cv/print.html` (English) and `cv/print.html?de` (German) in Chrome and print each as a PDF (A4, no margins, no headers, with backgrounds) over `cv/CV-Jacob-Weissenbaeck-en.pdf` and `-de.pdf`.
 
 ## Adding a project
 
