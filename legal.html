@@ -9,16 +9,17 @@
 <link rel="canonical" href="https://jweissenbaeck.github.io/legal.html">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 44'%3E%3Crect width='30' height='44' fill='%23070707'/%3E%3Cpath d='M6 40V26A19 19 0 0 1 15 9A19 19 0 0 1 24 26V40Z' fill='%23e9e7e2'/%3E%3C/svg%3E">
 <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=2026122910">
+<link rel="stylesheet" href="style.css?v=2026122911">
 <script>
-// (on a phone, in the colours of the version for phones, light or dark)
-if (matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) <= 600) {
-  document.documentElement.classList.add('phone');
+// (in the colours of the page it belongs to: that for phones, or that for large screens;
+// light or dark)
+(function (name) {
+  document.documentElement.classList.add(name);
   var theme; try { theme = localStorage.getItem('jw-theme'); } catch (e) {}
   document.documentElement.dataset.theme = theme = theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
   document.querySelector('meta[name="theme-color"]').content = theme === 'dark' ? '#1e1e1e' : '#ffffff';
-  document.write('<link rel="stylesheet" href="phone.css?v=2026122910">');
-}
+  document.write('<link rel="stylesheet" href="' + name + '.css?v=2026122911">');
+})(matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) <= 600 ? 'phone' : 'desk');
 </script>
 </head>
 <body class="page">
@@ -51,7 +52,7 @@ if (matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.hei
       <h3>Hosting</h3>
       <p>This site is hosted by GitHub Pages, a service of GitHub, Inc., USA. When you open it, GitHub processes technical data, including your IP address, to deliver the site, and logs the IP address for security purposes. The legal basis is the legitimate interest in providing this website securely and reliably (Art. 6 (1) (f) GDPR). GitHub is certified under the EU-U.S. Data Privacy Framework, on which an adequacy decision of the European Commission rests (Art. 45 GDPR). I have no access to this data. For details, see the <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement" target="_blank" rel="noopener">GitHub Privacy Statement</a>.</p>
       <h3>Stored in your browser</h3>
-      <p>The site stores in your browser the language you chose and, on a phone, light or dark mode (local storage, until you change it), and, so that you come back to the same place, how far you have scrolled and whether you entered with sound (session storage, deleted when you close the tab). This is technically necessary for functions you use yourself (§ 165 (3) Austrian Telecommunications Act 2021) and never leaves your device.</p>
+      <p>The site stores in your browser the language and the light or dark mode you chose (local storage, until you change it). An earlier version of the site, kept under its own address, also stores how far you have scrolled and whether you entered with sound (session storage, deleted when you close the tab). This is technically necessary for functions you use yourself (§ 165 (3) Austrian Telecommunications Act 2021) and never leaves your device.</p>
       <h3>Contact by email</h3>
       <p>If you write to me, I process your address and message only to answer you (Art. 6 (1) (b) GDPR where it concerns a possible job, otherwise Art. 6 (1) (f) GDPR), and delete them once the matter is settled, unless the law requires me to keep them. Emails are handled by my email provider, 1&amp;1 Mail &amp; Media GmbH (GMX), Germany. Writing to me is voluntary; without your address I cannot answer.</p>
       <h3>Links</h3>
@@ -79,7 +80,7 @@ if (matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.hei
       <h3>Hosting</h3>
       <p>Diese Website wird über GitHub Pages bereitgestellt, einen Dienst der GitHub, Inc., USA. Beim Aufruf verarbeitet GitHub technische Daten, darunter deine IP-Adresse, um die Website auszuliefern, und protokolliert die IP-Adresse aus Sicherheitsgründen. Rechtsgrundlage ist das berechtigte Interesse an einer sicheren und zuverlässigen Bereitstellung dieser Website (Art. 6 Abs. 1 lit. f DSGVO). GitHub ist nach dem EU-US Data Privacy Framework zertifiziert, für das ein Angemessenheitsbeschluss der Europäischen Kommission besteht (Art. 45 DSGVO). Ich habe auf diese Daten keinen Zugriff. Näheres in der <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement" target="_blank" rel="noopener">Datenschutzerklärung von GitHub</a>.</p>
       <h3>Im Browser gespeichert</h3>
-      <p>Die Website speichert in deinem Browser die gewählte Sprache und am Handy den hellen oder dunklen Modus (lokaler Speicher, bis du sie änderst) und, damit du an dieselbe Stelle zurückkommst, wie weit du gescrollt hast und ob du mit Ton eingetreten bist (Sitzungsspeicher, wird beim Schließen des Tabs gelöscht). Das ist für Funktionen, die du selbst nutzt, technisch erforderlich (§ 165 Abs. 3 TKG 2021) und verlässt nie dein Gerät.</p>
+      <p>Die Website speichert in deinem Browser die gewählte Sprache und den gewählten hellen oder dunklen Modus (lokaler Speicher, bis du sie änderst). Eine frühere Version der Website, die unter eigener Adresse aufgehoben ist, speichert auch, wie weit du gescrollt hast und ob du mit Ton eingetreten bist (Sitzungsspeicher, wird beim Schließen des Tabs gelöscht). Das ist für Funktionen, die du selbst nutzt, technisch erforderlich (§ 165 Abs. 3 TKG 2021) und verlässt nie dein Gerät.</p>
       <h3>Kontakt per E-Mail</h3>
       <p>Wenn du mir schreibst, verarbeite ich deine Adresse und Nachricht nur, um dir zu antworten (Art. 6 Abs. 1 lit. b DSGVO, wenn es um einen möglichen Auftrag geht, sonst Art. 6 Abs. 1 lit. f DSGVO), und lösche sie, sobald die Sache erledigt ist, sofern keine gesetzliche Pflicht zur Aufbewahrung besteht. E-Mails werden von meinem E-Mail-Anbieter, der 1&amp;1 Mail &amp; Media GmbH (GMX), Deutschland, verarbeitet. Mir zu schreiben ist freiwillig; ohne deine Adresse kann ich nicht antworten.</p>
       <h3>Links</h3>

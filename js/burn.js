@@ -4,7 +4,6 @@
 // uneven by noise); a frame is everything reached by then, drawn round (marching
 // squares). Two sets: what is there already, and what is still left of the old,
 // with an edge of changing width between them.
-const CELL = 8;
 
 function noise(size) {
   const n = 64, v = Float32Array.from({ length: n * n }, Math.random), soft = (f) => f * f * (3 - 2 * f);
@@ -16,7 +15,7 @@ function noise(size) {
 }
 
 // the outlines of {field < level}, one path for each level (levels going up)
-function outlines(field, W, H, levels) {
+function outlines(field, W, H, levels, CELL) {
   const next = levels.map(() => new Map());
   // (sides of the cells: 2k from point k to the right, 2k + 1 from point k down)
   for (let j = 0; j < H - 1; j++) for (let i = 0; i < W - 1; i++) {
@@ -51,7 +50,8 @@ function outlines(field, W, H, levels) {
   });
 }
 
-export function burn(width, height, frames) {
+// (CELL: how fine it is; a large screen gets along with less)
+export function burn(width, height, frames, CELL = 8) {
   // (a little more than the screen: the picture of the page may reach under the bars)
   const W = Math.ceil(width / CELL) + 5, H = Math.ceil((height + 220) / CELL) + 5, R = Math.hypot(width, height) / 2;
   const wide = noise(150), mid = noise(52), fine = noise(17), edge = noise(44);
@@ -69,7 +69,7 @@ export function burn(width, height, frames) {
   const levels = Array.from({ length: frames }, (_, f) => min + (max - min + 0.01) * ((f + 1) / frames) ** 1.55);
   const all = `M-50 -50H${width + 50}V${height + 400}H-50Z`;
   return {
-    fresh: outlines(now, W, H, levels).map((d) => `path("${d}")`),
-    left: outlines(ahead, W, H, levels).map((d) => `path(evenodd, "${all}${d}")`),
+    fresh: outlines(now, W, H, levels, CELL).map((d) => `path("${d}")`),
+    left: outlines(ahead, W, H, levels, CELL).map((d) => `path(evenodd, "${all}${d}")`),
   };
 }

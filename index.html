@@ -17,7 +17,7 @@
 <meta property="og:image" content="https://jweissenbaeck.github.io/img/og.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="A lancet window in a board-formed concrete wall, the name Jacob Weissenbäck beside it">
+<meta property="og:image:alt" content="The name Jacob Weissenbäck in large black letters, a drop of liquid glass bending some of them">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 44'%3E%3Crect width='30' height='44' fill='%23070707'/%3E%3Cpath d='M6 40V26A19 19 0 0 1 15 9A19 19 0 0 1 24 26V40Z' fill='%23e9e7e2'/%3E%3C/svg%3E">
 <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
@@ -54,27 +54,30 @@
 </script>
 <!-- (?v=: the version of the code, raised with every change to it, so a
      browser that kept the last one fetches all of the new one, never half) -->
-<script type="importmap">{ "imports": { "three": "./lib/three.module.min.js", "./js/water.js": "./js/water.js?v=2026122910", "./js/drop.js": "./js/drop.js?v=2026122910", "./js/burn.js": "./js/burn.js?v=2026122910", "./js/cave.js": "./js/cave.js?v=2026122910", "./js/gallery.js": "./js/gallery.js?v=2026122910", "./js/hero.js": "./js/hero.js?v=2026122910", "./js/i18n.js": "./js/i18n.js?v=2026122910", "./js/kit.js": "./js/kit.js?v=2026122910", "./js/paint.js": "./js/paint.js?v=2026122910", "./js/sky.js": "./js/sky.js?v=2026122910", "./js/sound.js": "./js/sound.js?v=2026122910", "./js/works.js": "./js/works.js?v=2026122910" } }</script>
-<link rel="stylesheet" href="style.css?v=2026122910">
+<script type="importmap">{ "imports": { "three": "./lib/three.module.min.js", "./js/water.js": "./js/water.js?v=2026122911", "./js/ripple.js": "./js/ripple.js?v=2026122911", "./js/drop.js": "./js/drop.js?v=2026122911", "./js/burn.js": "./js/burn.js?v=2026122911", "./js/cave.js": "./js/cave.js?v=2026122911", "./js/gallery.js": "./js/gallery.js?v=2026122911", "./js/hero.js": "./js/hero.js?v=2026122911", "./js/i18n.js": "./js/i18n.js?v=2026122911", "./js/kit.js": "./js/kit.js?v=2026122911", "./js/paint.js": "./js/paint.js?v=2026122911", "./js/sky.js": "./js/sky.js?v=2026122911", "./js/sound.js": "./js/sound.js?v=2026122911", "./js/works.js": "./js/works.js?v=2026122911" } }</script>
+<link rel="stylesheet" href="style.css?v=2026122911">
 <script>
 document.documentElement.classList.add('js', 'is-loading');
 // (the page will be German: its words wait for i18n.js, instead of showing in English first)
 try { if (localStorage.getItem('jw-lang') === 'de') document.documentElement.classList.add('i18n-wait'); } catch (e) {}
-// Two versions of the page from the same words and projects: the one with its
-// live 3D scenes, and one made for phones (js/phone.js, phone.css), which needs
-// none of their libraries. Each loads only what is its own.
-(function (phone) {
-  if (phone) {
-    document.documentElement.classList.add('phone');
-    // (light or dark: as chosen in its menu, else as the phone itself is set)
-    var theme; try { theme = localStorage.getItem('jw-theme'); } catch (e) {}
-    document.documentElement.dataset.theme = theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
-    document.write('<link rel="preload" href="fonts/archivo.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="phone.css?v=2026122910"><script type="module" src="js/phone.js?v=2026122910"><\/script>');
-  } else {
-    document.write('<link rel="preload" href="fonts/plex-mono-400.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="fonts/plex-mono-500.woff2" as="font" type="font/woff2" crossorigin>');
-    document.write('<link rel="modulepreload" href="lib/three.module.min.js"><script src="lib/gsap.min.js" defer><\/script><script src="lib/ScrollTrigger.min.js" defer><\/script><script src="lib/lenis.min.js" defer><\/script><script type="module" src="js/main.js?v=2026122910"><\/script>');
+// Two versions of the page from the same words and projects: one for large screens
+// (js/desk.js, desk.css) and one for phones (js/phone.js, phone.css). Each loads only
+// what is its own. The one with the tower, which was here before, is kept: ?turm shows it
+// (js/main.js and the files it names; nothing of it is loaded otherwise).
+(function (phone, tower) {
+  var css = function (f) { return '<link rel="stylesheet" href="' + f + '?v=2026122911">'; }, js = function (f) { return '<script type="module" src="js/' + f + '?v=2026122911"><\/script>'; };
+  var font = function (f) { return '<link rel="preload" href="fonts/' + f + '.woff2" as="font" type="font/woff2" crossorigin>'; }, lib = function (f) { return '<script src="lib/' + f + '.min.js" defer><\/script>'; };
+  if (tower) {
+    document.write(font('plex-mono-400') + font('plex-mono-500') + '<link rel="modulepreload" href="lib/three.module.min.js">' + lib('gsap') + lib('ScrollTrigger') + lib('lenis') + js('main.js'));
+    return;
   }
-})(matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) <= 600);
+  var name = phone ? 'phone' : 'desk', theme;
+  document.documentElement.classList.add(name);
+  // (light or dark: as chosen in the menu, else as the device itself is set)
+  try { theme = localStorage.getItem('jw-theme'); } catch (e) {}
+  document.documentElement.dataset.theme = theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+  document.write(font('archivo') + css(name + '.css') + (phone ? '' : lib('lenis')) + js(name + '.js'));
+})(matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) <= 600, /[?&]turm\b/.test(location.search));
 </script>
 </head>
 <body>

@@ -2,32 +2,35 @@
 
 **Live:** https://jweissenbaeck.github.io/
 
-The portfolio of Jacob Weissenbäck, UI/UX designer from Salzburg. It is one continuous journey downwards:
+The portfolio of Jacob Weissenbäck, UI/UX designer from Salzburg. Black and white, one typeface, colour only in the pictures of the projects, and water as the thread through all of it:
 
-- **Hero:** It starts behind a lancet window high in a concrete tower.
-- **Sky:** It flies out over the clouds and dives into them.
-- **Selected Work:** It sinks along a round tower whose windows hold the selected projects.
-- **Project rooms:** Clicking a window flies through it into a stone room inside the tower, where the pictures of that project hang in gilt frames along the wall.
-- **About:** Further down it passes through the earth into a cave that holds the "What I do" section.
-- **Contact:** The way down ends in the dark, at the contact details.
+- **Hero:** the name across the screen, and liquid glass that bends its letters and can be pulled about.
+- **About me:** scrolled on, the glass turns into the portrait, and the text comes line by line.
+- **Selected Work:** a row of projects that the page pushes sideways. Under the mouse a picture ripples like water.
+- **What I do and love:** names round a drum that the page turns, each with its picture.
+- **Contact:** one word, one button, the profiles, and a calm sea.
+- **All projects:** a page of its own (`/#projects`), filtered by discipline. A project opens out of its picture.
+- **Light and dark:** as the device is set, until chosen in the dock; the change eats its way across the page like fire through paper.
 
 ## Built with
 
 - Plain HTML, CSS and JavaScript (ES modules). There is no framework and no build step.
-- [three.js](https://threejs.org/) r170 for every 3D scene: hero, sky, tower, cave and project rooms.
-- The sky is a ray-marched volumetric cloud shader.
-- [GSAP](https://gsap.com/) with ScrollTrigger for scroll-driven animation, and [Lenis](https://lenis.darkroom.engineering/) for smooth scrolling.
-- Web Audio API: all sound is synthesised in the browser. There are no audio files.
+- Two small WebGL 2 shaders: the glass (`js/drop.js`) and the ripples (`js/ripple.js`).
+- [Lenis](https://lenis.darkroom.engineering/) for smooth scrolling on large screens; the View Transitions API for the change of theme.
 - `prefers-reduced-motion`, keyboard navigation and touch input are supported throughout.
+
+## The version before
+
+Until December 2026 the large version was a journey down a concrete tower, in three.js. It is kept in full: `/?turm` shows it, and the git tag `desktop-turm` marks the last state in which it was the page itself. Nothing of it is loaded otherwise.
 
 ## On a phone
 
-A phone gets a version of its own, made from the same words and projects in `index.html`. It has no 3D scenes and loads none of its libraries. It is black and white; the only colours are those of the projects' pictures:
+A phone gets a version of its own, made from the same words and projects in `index.html`, in the same language as the large one:
 
-- **Hero:** the name, and liquid glass that bends its letters (`js/drop.js`, one WebGL 2 shader). It follows the finger, bursts when tapped and runs together again, and stays where it is put; scrolled on, it lets go and falls.
-- **About me:** a portrait that glides down from above, and a few sentences that come in line by line (`me.text` in `js/i18n.js`; `{kind|words}` marks the words that count).
+- **Hero:** the name, and liquid glass that bends its letters (`js/drop.js`, one WebGL 2 shader). It is pulled about by the finger and stays where it is put; scrolled on, it turns into the portrait.
+- **About me:** the portrait, and a few sentences that come in line by line (`me.text` in `js/i18n.js`; `{kind|words}` marks the words that count).
 - **Selected Work:** a row of cards, swiped or moved with two arrows.
-- **What I do and love:** names round a drum, as in the project index of the large version. The page turns it from the first to the last, and each name has its picture (`loves` in `js/phone.js`, pictures in `img/loves`).
+- **What I do and love:** names round a drum. The page turns it from the first to the last, and each name has its picture (`loves` in `js/phone.js`, pictures in `img/loves`).
 - **Light and dark:** as the phone is set, until chosen in the menu. There is no sound on a phone.
 - **Contact:** one button, the profiles, and the small print in the calm sea the page ends in (`js/water.js`).
 - **All projects:** a page of its own (`/#projects`), two columns, filtered by discipline.
@@ -41,9 +44,16 @@ The script in the head of `index.html` decides which version a visitor gets (a t
 index.html        the page; the project list lives in .work-list
 legal.html        imprint and privacy notice
 404.html          shown by GitHub Pages for any address that does not exist
-style.css         all styles
-js/main.js        scroll, loader, sound gate, menu, project index, project rooms
-js/phone.js       the version for phones, with phone.css, js/drop.js, js/water.js and js/burn.js
+style.css         what both versions share, the imprint, and the version before
+js/desk.js        the version for large screens, with desk.css
+js/ripple.js      the pictures as water, under the mouse
+js/drop.js        the liquid glass
+js/water.js       the sea at the end
+js/burn.js        the change between light and dark
+js/phone.js       the version for phones, with phone.css
+js/i18n.js        the words, in English and German
+
+js/main.js        the version before (?turm): scroll, loader, menu, project index, rooms
 js/paint.js       the paint thrown at the words in the footer
 js/kit.js         shared pieces: renderer, loaders, helpers, dust
 js/hero.js        the window at the top of the tower
@@ -72,9 +82,9 @@ To lint: `npm install`, then `npm run lint`.
 
 The CSS and the scripts in `js/` are loaded with a version, `?v=…`. Browsers keep those files for a while. Without a new version, a phone can mix the new page with old scripts.
 
-So with every change to `style.css`, `phone.css` or `js/`, raise the version everywhere it appears:
+So with every change to `style.css`, `desk.css`, `phone.css` or `js/`, raise the version everywhere it appears:
 
-- `index.html`: the stylesheet link, the import map, and the files named in the script in the head (`main.js`, `phone.js`, `phone.css`)
+- `index.html`: the stylesheet link, the import map, and the files named in the script in the head (`main.js`, and `css()` and `js()` for the others)
 - `legal.html` and `404.html`: the stylesheet link
 
 A search and replace of the old version does it.
