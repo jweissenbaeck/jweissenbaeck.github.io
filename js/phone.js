@@ -78,7 +78,7 @@ const main = make(`<main>
 <section class="a" id="about" aria-labelledby="about-title">
   <h2 class="sr" id="about-title" data-i18n="whatido"></h2>
   <div class="a-way"><div class="a-stage">
-    <div class="a-band" aria-hidden="true"><div class="a-track">${`<p>${[2, 1, 4, 6, 7, 0, 8, 10, 9].map((k) => `<span data-i18n="band.${k}"></span><i></i>`).join('')}</p>`.repeat(2)}</div></div>
+    <div class="a-band" aria-hidden="true"><div class="a-track">${`<p>${[6, 7, 8].map((k) => `<span data-i18n="band.${k}"></span><i></i>`).join('')}</p>`.repeat(4)}</div></div>
     <div class="a-drum"><ol>${loves.map(([key], i) => `<li><button type="button" data-love="${i}" data-i18n="${key}"></button></li>`).join('')}</ol></div>
     <div class="a-pic" aria-hidden="true">${loves.map(() => '<img alt="" decoding="async">').join('')}</div>
   </div></div>
