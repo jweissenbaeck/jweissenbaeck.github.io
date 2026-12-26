@@ -244,6 +244,7 @@
 .s-to { font-size: 16px; font-weight: 600; }
 .s-to b { display: block; margin-top: 4px; font-size: min(9vw, 40px); font-weight: 700; font-stretch: 110%; line-height: 1; letter-spacing: -.05em; }
 
+@media (max-width: 319px) { .d-row a { padding: 0 8px !important; font-size: 14px !important; } .d-row .d-btn { width: 40px; } .d-lang button { padding: 0 10px; } .d-theme { gap: 6px; padding: 0 8px; } .w-steer { max-width: calc(100vw - 24px); } .w-all { padding: 0 10px; } .c-links a { font-size: 12px; } }
 @media (max-width: 359px) { .d-row a { padding: 0 11px; font-size: 15px; } .w-cap { padding: 10px 14px; min-height: 62px; } .w-cap b { font-size: 19px; } .w-cap small { font-size: 13px; } .w-cap .ar { display: none; } .w-steer button { width: 52px; } .w-all { font-size: 15px; gap: 7px; } .c-write { font-size: 16px; } .c-links { gap: 5px; } .c-links a { font-size: 13px; gap: 4px; } .d-out a { font-size: 13.5px; gap: 4px; } .d-out { margin-left: 4px; margin-right: 4px; } }
 @media (max-height: 640px) and (orientation: portrait) { .h-jack { border-radius: 20px; } .w { --ch: 45svh; padding-top: 28px; padding-bottom: calc(96px + var(--bar)); } .w-strip { margin-top: 14px; } .w-steer { height: 52px; margin-top: 12px; } .c { padding-top: 34px; } .c-write { min-height: 56px; } .c > .c-write { margin-top: 22px; } .h-me { bottom: calc(92px + var(--bar)); } }
 

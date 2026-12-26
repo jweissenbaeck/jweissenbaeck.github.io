@@ -54,18 +54,20 @@
 </script>
 <!-- (?v=: the version of the code, raised with every change to it, so a
      browser that kept the last one fetches all of the new one, never half) -->
-<script type="importmap">{ "imports": { "three": "./lib/three.module.min.js", "./js/water.js": "./js/water.js?v=2026122931", "./js/pool.js": "./js/pool.js?v=2026122931", "./js/lens.js": "./js/lens.js?v=2026122931", "./js/cv.js": "./js/cv.js?v=2026122931", "./js/tools.js": "./js/tools.js?v=2026122931", "./js/drop.js": "./js/drop.js?v=2026122931", "./js/burn.js": "./js/burn.js?v=2026122931", "./js/cave.js": "./js/cave.js?v=2026122931", "./js/gallery.js": "./js/gallery.js?v=2026122931", "./js/hero.js": "./js/hero.js?v=2026122931", "./js/i18n.js": "./js/i18n.js?v=2026122931", "./js/kit.js": "./js/kit.js?v=2026122931", "./js/paint.js": "./js/paint.js?v=2026122931", "./js/sky.js": "./js/sky.js?v=2026122931", "./js/sound.js": "./js/sound.js?v=2026122931", "./js/works.js": "./js/works.js?v=2026122931" } }</script>
-<link rel="stylesheet" href="style.css?v=2026122931">
+<script type="importmap">{ "imports": { "three": "./lib/three.module.min.js", "./js/water.js": "./js/water.js?v=2026122932", "./js/lens.js": "./js/lens.js?v=2026122932", "./js/cv.js": "./js/cv.js?v=2026122932", "./js/tools.js": "./js/tools.js?v=2026122932", "./js/drop.js": "./js/drop.js?v=2026122932", "./js/burn.js": "./js/burn.js?v=2026122932", "./js/cave.js": "./js/cave.js?v=2026122932", "./js/gallery.js": "./js/gallery.js?v=2026122932", "./js/hero.js": "./js/hero.js?v=2026122932", "./js/i18n.js": "./js/i18n.js?v=2026122932", "./js/kit.js": "./js/kit.js?v=2026122932", "./js/paint.js": "./js/paint.js?v=2026122932", "./js/sky.js": "./js/sky.js?v=2026122932", "./js/sound.js": "./js/sound.js?v=2026122932", "./js/works.js": "./js/works.js?v=2026122932" } }</script>
+<link rel="stylesheet" href="style.css?v=2026122932">
 <script>
 document.documentElement.classList.add('js', 'is-loading');
 // (the page will be German: its words wait for i18n.js, instead of showing in English first)
 try { if (localStorage.getItem('jw-lang') === 'de') document.documentElement.classList.add('i18n-wait'); } catch (e) {}
-// Two versions of the page from the same words and projects: one for large screens
-// (js/desk.js, desk.css) and one for phones (js/phone.js, phone.css). Each loads only
-// what is its own. The one with the tower, which was here before, is kept: ?turm shows it
+// Two versions of the page from the same words and projects: one for large windows, from
+// 768 px of width on (js/desk.js, desk.css), and one for phones and all narrower windows
+// (js/phone.js, phone.css). A phone keeps its own when it is turned on its side. Each loads
+// only what is its own; a window pulled across the border loads the other one. The one with the tower, which was here before, is kept: ?turm shows it
 // (js/main.js and the files it names; nothing of it is loaded otherwise).
-(function (phone, tower) {
-  var css = function (f) { return '<link rel="stylesheet" href="' + f + '?v=2026122931">'; }, js = function (f) { return '<script type="module" src="js/' + f + '?v=2026122931"><\/script>'; };
+(function (tower) {
+  var narrow = matchMedia('(max-width: 767.98px)'), small = function () { return narrow.matches || (matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) <= 600); }, phone = small();
+  var css = function (f) { return '<link rel="stylesheet" href="' + f + '?v=2026122932">'; }, js = function (f) { return '<script type="module" src="js/' + f + '?v=2026122932"><\/script>'; };
   var font = function (f) { return '<link rel="preload" href="fonts/' + f + '.woff2" as="font" type="font/woff2" crossorigin>'; }, lib = function (f) { return '<script src="lib/' + f + '.min.js" defer><\/script>'; };
   if (tower) {
     document.write(font('plex-mono-400') + font('plex-mono-500') + '<link rel="modulepreload" href="lib/three.module.min.js">' + lib('gsap') + lib('ScrollTrigger') + lib('lenis') + js('main.js'));
@@ -77,7 +79,10 @@ try { if (localStorage.getItem('jw-lang') === 'de') document.documentElement.cla
   try { theme = localStorage.getItem('jw-theme'); } catch (e) {}
   document.documentElement.dataset.theme = theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
   document.write(font('archivo') + css(name + '.css') + (phone ? '' : lib('lenis')) + js(name + '.js'));
-})(matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) <= 600, /[?&]turm\b/.test(location.search));
+  // (a moment later, and not while the page is being printed: that has a width of its own)
+  var wait, look = function () { clearTimeout(wait); wait = setTimeout(function () { if (small() !== phone && !matchMedia('print').matches) location.reload(); }, 300); };
+  if (narrow.addEventListener) narrow.addEventListener('change', look);
+})(/[?&]turm\b/.test(location.search));
 </script>
 </head>
 <body>

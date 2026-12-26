@@ -19,7 +19,6 @@
 import { makeDrop, NAME, CUT } from './drop.js';
 import { makeWater } from './water.js';
 import { makeLens } from './lens.js';
-import { makePool } from './pool.js';
 import { burn } from './burn.js';
 import { CV, said as word, span, lasted, since } from './cv.js';
 import { TOOLS } from './tools.js';
@@ -73,7 +72,7 @@ const main = make(`<main>
   <h1 class="h-name" aria-label="Jacob Weissenbäck"><svg viewBox="0 0 ${NAME.w} ${cutAt}" aria-hidden="true"><path d="${NAME.d}"/></svg><svg viewBox="0 ${cutAt} ${NAME.w} ${(NAME.h * (1 - CUT)).toFixed(1)}" aria-hidden="true"><path d="${NAME.d}"/></svg></h1>
   <div class="h-role"><p data-i18n="hero.what"></p><p data-i18n="hero.where"></p></div>
   <canvas class="h-drop" aria-hidden="true"></canvas>
-  <div class="h-me"><canvas class="h-pool" aria-hidden="true"></canvas><h2 data-i18n="nav.me"></h2><p class="h-say"></p><dl class="h-tools"></dl></div>
+  <div class="h-me"><h2 data-i18n="nav.me"></h2><p class="h-say"></p><dl class="h-tools"></dl></div>
   <div class="h-place"><div class="h-jack"><img src="img/jacob.webp" alt="Jacob Weissenbäck"></div></div>
 </div></section>
 <section class="w" id="work" aria-labelledby="work-title"><div class="w-way"><div class="w-stage">
@@ -178,29 +177,31 @@ function fill(el, height, most) {
 const one = {}, two = {}, pic = {};
 function measure() {
   vh = stage.clientHeight; vw = stage.clientWidth;
+  // (u: how large buttons and small print are; low: the height that belongs to the dock)
+  const css = getComputedStyle(root), u = parseFloat(css.getPropertyValue('--u')) || 1, low = 34 + parseFloat(css.getPropertyValue('--foot')) + 60 * u;
   const upright = vh > vw, gut = parseFloat(getComputedStyle(foot).paddingLeft);
   $('.h').style.height = `${Math.round((WAY + 2) * vh)}px`;
   $('.w-way').style.height = `${Math.round((STAY + 2) * vh)}px`;
   // the name: one line at the top on the left, the other further down on the right
   one.w = Math.min(vw * (upright ? 0.8 : 0.66), vh * 1.2); one.h = one.w * NAME.h / NAME.w * CUT; one.x = gut; one.y = Math.max(72, vh * 0.095);
-  two.w = Math.min(vw * (upright ? 1 : 0.84) - (upright ? 2 * gut : gut), vh * 1.52); two.h = two.w * NAME.h / NAME.w * (1 - CUT); two.x = vw - gut - two.w; two.y = Math.max(one.y + one.h + 12, vh - Math.max(118, vh * 0.15) - two.h);
+  two.w = Math.min(vw * (upright ? 1 : 0.84) - (upright ? 2 * gut : gut), vh * 1.52); two.h = two.w * NAME.h / NAME.w * (1 - CUT); two.x = vw - gut - two.w; two.y = Math.max(one.y + one.h + 12, vh - Math.max(low, vh * 0.15) - two.h);
   [one, two].forEach((l, i) => { nameLines[i].style.cssText = `left:${l.x}px;top:${l.y}px;width:${l.w}px`; nameLines[i]._o = nameLines[i]._t = undefined; });
   // my picture fills the right side, as high as the screen; the words have the left one
   if (upright) Object.assign(pic, { x: 14, y: 14, w: vw - 28, h: vh * 0.46 }); else { pic.x = Math.round(vw * 0.6); pic.y = 14; pic.w = vw - pic.x - 14; pic.h = vh - 28; }
   jack.style.cssText = `left:${pic.x}px;top:${pic.y}px;width:${pic.w}px;height:${pic.h}px`; jack._o = jack._t = undefined;
-  const top = upright ? pic.y + pic.h + 26 : 28, high = vh - top - 118, facts = $('.h-tools');
+  const top = upright ? pic.y + pic.h + 26 : 28, high = vh - top - low, facts = $('.h-tools');
   who.style.cssText = `left:${gut}px;top:${top}px;width:${upright ? vw - 2 * gut : pic.x - gut - vw * 0.05}px;height:${high}px`; who._o = who._t = undefined;
-  fill(say, high - facts.offsetHeight - (upright ? 104 : 96), Math.min(vw * (upright ? 0.066 : 0.05), 104));
+  fill(say, high - facts.offsetHeight - (upright ? 104 : 96) * u * u, Math.min(vw * (upright ? 0.066 : 0.05), 104 * u));
   lines = [];
   let last = -99;
   $$('.h-word', say).forEach((w) => { if (w.offsetTop > last + 4) { last = w.offsetTop; lines.push([]); } lines[lines.length - 1].push(w.firstElementChild); });
-  pool?.set();
   // (the title of the projects stays on one line beside its buttons)
   const title = $('.w-head h2'), head_ = title.parentElement, narrow = getComputedStyle(head_).flexDirection === 'column';
   fit(title, head_.clientWidth - 2 * gut - (narrow ? 0 : $('.w-steer').offsetWidth + 40), Math.min(vw * 0.074, vh * 0.13));
   // the last word
   const word = $('.c-title > span');
-  fit(word, (foot.clientWidth - 2 * gut) * 1.015, vh * 0.5);
+  // (never so high that the small print in the water would lie under the dock)
+  fit(word, (foot.clientWidth - 2 * gut) * 1.015, Math.min(vh * 0.5, Math.max(120, (vh * 0.835 - $('.c-row').offsetHeight - parseFloat(getComputedStyle(foot.querySelector('.c-water')).minHeight)) / 0.7)));
   Object.assign(at, { way: hero.offsetHeight - 2 * vh, work: topOf(work), about: topOf(about), end: topOf(foot) });
   page = root.scrollHeight;
   at.rise = [at.end];
@@ -211,9 +212,6 @@ function measure() {
   measureDrum();
   drawnAt = -1;
 }
-
-// the cards of my tools turn into water under the mouse (js/pool.js), once they are there
-const pool = reduced ? null : makePool($('.h-pool'), $('.h-tools'), { isDark, there: () => who._q === '1.000' });
 
 // hero: the water, the name parting, my picture between its lines, the text ---------
 let began = 0;
