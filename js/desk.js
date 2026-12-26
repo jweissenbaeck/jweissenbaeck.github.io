@@ -73,7 +73,7 @@ const main = make(`<main>
   <div class="h-role"><p data-i18n="hero.what"></p><p data-i18n="hero.where"></p></div>
   <canvas class="h-drop" aria-hidden="true"></canvas>
   <div class="h-me"><h2 data-i18n="nav.me"></h2><p class="h-say"></p><dl class="h-tools"></dl></div>
-  <div class="h-place"><div class="h-jack"><img src="img/jacob.webp" alt="Jacob Weissenbäck"></div></div>
+  <div class="h-place"><div class="h-jack"><img src="img/jacob.webp" alt="Jacob Weissenbäck"><div class="h-sea"><svg><path class="w-row"/><path class="w-row"/><path class="w-row"/><path id="h-arc" fill="none"/><text text-anchor="middle"><textPath href="#h-arc" startOffset="50%" data-i18n="me.hi"></textPath></text></svg></div></div></div>
 </div></section>
 <section class="w" id="work" aria-labelledby="work-title"><div class="w-way"><div class="w-stage">
   <div class="w-head"><h2 class="big" id="work-title" data-i18n="work.title"></h2>
@@ -189,7 +189,7 @@ function measure() {
   jack.style.cssText = `left:${pic.x}px;top:${pic.y}px;width:${pic.w}px;height:${pic.h}px`; jack._o = jack._t = undefined;
   const top = upright ? pic.y + pic.h + 26 : 28, high = vh - top - 118, facts = $('.h-tools');
   who.style.cssText = `left:${gut}px;top:${top}px;width:${upright ? vw - 2 * gut : pic.x - gut - vw * 0.05}px;height:${high}px`; who._o = who._t = undefined;
-  fill(say, high - facts.offsetHeight - (upright ? 60 : 96), Math.min(vw * (upright ? 0.066 : 0.05), 104));
+  fill(say, high - facts.offsetHeight - (upright ? 104 : 96), Math.min(vw * (upright ? 0.066 : 0.05), 104));
   lines = [];
   let last = -99;
   $$('.h-word', say).forEach((w) => { if (w.offsetTop > last + 4) { last = w.offsetTop; lines.push([]); } lines[lines.length - 1].push(w.firstElementChild); });
@@ -205,6 +205,7 @@ function measure() {
   // (always the same speed, whatever the length of the words)
   track.style.animationDuration = `${($('p', track).offsetWidth / 74).toFixed(2)}s`;
   water.resize();
+  sea.resize();
   drop.resize();
   measureDrum();
   drawnAt = -1;
@@ -223,6 +224,8 @@ function nameAt() {
 }
 const drop = makeDrop(stage, $('.h-drop'), name, role, jack, { reduced, where: nameAt, before: () => drawHero(Math.max(0, scrollY)), isDark, seen: () => scrollY < at.way + vh * 0.5 && !settled });
 const water = makeWater($('.c-water'), { reduced, high: 2.2, level: 60, seen: () => scrollY > at.end - vh && !layers.length });
+// (a second one, at the foot of my picture)
+const seaBox = $('.h-sea'), sea = makeWater(seaBox, { reduced, high: 1.9, level: 46, seen: () => scrollY > THERE * vh && scrollY < at.way + vh && !settled });
 let settled = false;   // (true: a page lies over this one and covers it)
 const TEXT = [0.62, 1.2], FACTS = [1.12, 1.5], SEEN = 0.8, THERE = 0.82;
 let wasY = Math.max(0, scrollY);
@@ -242,6 +245,9 @@ function drawHero(y) {
   put(jack, down(lift), reduced ? smooth(0.3, 0.7, s) : drop.turns() ? (to < 1 ? 0 : 1) : to);
   drop.scroll(-Math.min(y, vh), y - wasY, -40 * f, 1 - f, 1 - smooth(0.13, 0.24, s), [to, show_], [0, near]);
   wasY = y;
+  // (once it is there, the water rises in it)
+  put(seaBox, reduced ? 'none' : `translate3d(0,${((1 - smooth(THERE, THERE + 0.5, s)) * 100).toFixed(2)}%,0)`, s < THERE && !reduced ? 0 : 1);
+  if (s > THERE) sea.wake();
   put(who, down(lift), smooth(TEXT[0] - 0.12, TEXT[0] + 0.06, s));
   const each = (TEXT[1] - TEXT[0]) / (lines.length + 2);
   lines.forEach((line, i) => { const q = smooth(0, 3, (s - TEXT[0]) / each - i); line.forEach((w) => put(w, reduced || q === 1 ? 'none' : `translate3d(0,${((1 - q) * 118).toFixed(1)}%,0)`)); });
@@ -451,46 +457,20 @@ if (mouse && !reduced) {
   document.addEventListener('pointerover', (e) => over(e.pointerType === 'mouse' ? e.target.closest?.('.live') : null));
   root.addEventListener('pointerleave', () => over(null));
 }
-// The text about me as a picture, letter by letter where the page has set it, for the glass
-// that lies over it (none where the browser would draw other letters than it shows)
-let sayKey = '';
-function sayGlass() {
-  if (!lens || scrollY < TEXT[1] * vh || scrollY > at.way + vh * 0.7) return false;
-  const css = getComputedStyle(say), key = [getLang(), isDark(), vw, vh, css.fontSize].join();
-  if (key === sayKey) return !!say._sheet;
-  sayKey = key; say._sheet = null;
-  const box = say.getBoundingClientRect(), k = Math.min(2, devicePixelRatio || 1, 3000 / box.width), o = say._over = 20;
-  const c = document.createElement('canvas'), x = c.getContext('2d'), range = document.createRange();
-  c.width = Math.round((box.width + 2 * o) * k); c.height = Math.round((box.height + 2 * o) * k);
-  x.fillStyle = getComputedStyle(stage).backgroundColor; x.fillRect(0, 0, c.width, c.height);
-  x.scale(k, k); x.fillStyle = css.color; x.font = `600 semi-expanded ${css.fontSize} Archivo`;
-  const up = x.measureText('H').fontBoundingBoxAscent, space = parseFloat(css.letterSpacing) || 0;
-  let shown_ = 0, drawn = 0;
-  for (const { firstChild: word_ } of $$('.h-word i', say)) {
-    for (let i = 0; i < word_.length; i++) {
-      range.setStart(word_, i); range.setEnd(word_, i + 1);
-      const r = range.getBoundingClientRect();
-      x.fillText(word_.data[i], r.left - box.left + o, r.top - box.top + o + up);
-      shown_ += r.width - space; drawn += x.measureText(word_.data[i]).width;
-    }
-  }
-  if (Math.abs(drawn / shown_ - 1) < 0.03) say._sheet = c;
-  return !!say._sheet;
-}
 // a drop of glass beside the pointer says what a click does here
 const bub = { x: 0, y: 0, key: '', had: false };
-const frames = $$('.w-strip .w-pic'), lens = mouse && !reduced ? makeLens($('canvas', bubble), $('span', bubble), { isDark, pictures: () => (!layers.length ? (bub.key === 'glass' ? [say] : frames) : layers.at(-1) === allLayer ? tilePics : []) }) : null;
+const frames = $$('.w-strip .w-pic'), lens = mouse && !reduced ? makeLens($('canvas', bubble), $('span', bubble), { isDark, pictures: () => (!layers.length ? frames : layers.at(-1) === allLayer ? tilePics : []) }) : null;
 if (!lens) $('canvas', bubble).remove();
 bubble.classList.toggle('is-plain', !lens);
 function under(el) {
   if (!mouse || reduced || !bub.had) return;
   const hit = el || document.elementFromPoint(bub.x, bub.y);
-  const key = !hit?.closest || hit.closest('.d, .g-top, .w-steer') ? '' : hit.closest('.w-strip button, .g-tile, .s-next') ? 'cursor.view' : hit.closest('.h-say') && sayGlass() ? 'glass' : '';
+  const key = !hit?.closest || hit.closest('.d, .g-top, .w-steer') ? '' : hit.closest('.w-strip button, .g-tile, .s-next') ? 'cursor.view' : '';
   if (key === bub.key) return;
   bub.key = key;
-  if (key === 'cursor.view') $('span', bubble).textContent = t(key);
+  if (key) $('span', bubble).textContent = t(key);
   bubble.classList.toggle('is-on', !!key);
-  lens?.show(!!key, key === 'glass');
+  lens?.show(!!key);
 }
 if (mouse && !reduced) {
   document.addEventListener('pointermove', (e) => {
@@ -541,7 +521,7 @@ const middle = (el) => { const r = el?.getBoundingClientRect?.(); return r?.widt
 const layers = [], pageTitle = document.title;
 let returning = false;
 const allLayer = { el: all, page: 'projects', opened() { spread(true, this.point); $('.g-back').focus({ preventScroll: true }); } };
-const vitaLayer = { el: vita, page: 'cv', opened() { vita.scrollTop = 0; drawVita(); $('.g-back', vita).focus({ preventScroll: true }); } };
+const vitaLayer = { el: vita, page: 'cv', opened() { vita.scrollTop = 0; pointed = 0; drawVita(); $('.g-back', vita).focus({ preventScroll: true }); } };
 const pages = { projects: allLayer, cv: vitaLayer }, nameOf = { projects: 'projects.all', cv: 'cv.title' };
 const pageOn = () => layers.find((l) => l.page);
 const sheetLayer = { el: sheet, opened() { $('.d-close').focus({ preventScroll: true }); } };
@@ -574,6 +554,7 @@ function openLayer(l, from, step = true) {
   if (step) history.pushState({ jw: layers.length, page: l.page }, '', l.page ? `#${l.page}` : undefined);
 }
 function hide(l) {
+  if (l === sheetLayer) pushed?.();
   settled = false;
   l.el.inert = true;
   pour(l.el, l.point, false, () => { if (!layers.includes(l)) l.el.hidden = true; under(); });
@@ -629,7 +610,7 @@ addEventListener('keydown', (e) => {
   const way = ARROWS[e.key], top = layers.at(-1);
   if (!way || e.ctrlKey || e.metaKey || e.altKey) return;
   if (top === allLayer) { if (way[1]) { e.preventDefault(); pan(0, way[1] * innerHeight * 0.35); } return; }
-  if (top === sheetLayer && way[0]) turnTo(way[0], $(way[0] > 0 ? '.d-next' : '.d-prev'));
+  if (top === sheetLayer && way[0]) turnTo(way[0]);
   if (!top && way[0] && part === 'work') { e.preventDefault(); turn(way[0]); }
 });
 $$('.g-back').forEach((b) => b.addEventListener('click', () => closeLayer()));
@@ -826,6 +807,7 @@ function fillSheet(i) {
   writeSheet();
   $('.s-face', head).innerHTML = shown(p);
   $('.s-face', next).innerHTML = shown(projects[after_(i)]);
+  new Image().src = wide(projects[beside(i, -1)]) || 'data:,';
   const rest = wide(p) === p.cover ? p.pictures : [p.cover, ...p.pictures.slice(1)];
   pics.replaceChildren(...rest.filter(Boolean).map((src) => {
     const box = make('<div></div>'), el = new Image();
@@ -862,61 +844,82 @@ function openProject(i, from) {
   openLayer(sheetLayer, from);
   sheet.scrollTop = 0;
 }
-function turnTo(by, from) {
+// the next one pushes the one that is here out to the left, the one before it to the right
+let pushed = null;
+function turnTo(by, grows = false) {
   const r = next.getBoundingClientRect(), to = beside(open, by);
-  if (by > 0 && r.top < innerHeight * 0.85 && r.top > -r.height) { fillSheet(to); settle(r); } else {
-    // (the one that was here stays under it until it has poured over all of it)
-    // (turned on before that, the ones before it go)
-    $$('.s.is-under').forEach((el) => el.remove());
-    const under_ = sheet.cloneNode(true), y = sheet.scrollTop;
-    under_.inert = true; under_.classList.add('is-under');
-    $$('[id]', under_).forEach((el) => el.removeAttribute('id')); under_.removeAttribute('role');
-    if (!reduced) { sheet.before(under_); under_.scrollTop = y; }
+  // (its picture at the end of the page, clicked, opens from where it is)
+  if (grows && r.top < innerHeight * 0.85 && r.top > -r.height) { fillSheet(to); settle(r); } else {
+    if (reduced) { fillSheet(to); return; }
+    // (turned on before it has come to rest, it goes on from where it is)
+    const x = new DOMMatrix(getComputedStyle(sheet).transform).m41, W = sheet.offsetWidth, y = sheet.scrollTop, how = { duration: 950, easing: 'cubic-bezier(.66,0,.12,1)' };
+    pushed?.();
+    const old = sheet.cloneNode(true);
+    old.inert = true; old.classList.add('is-under');
+    $$('[id]', old).forEach((el) => el.removeAttribute('id')); old.removeAttribute('role');
+    sheet.before(old); old.scrollTop = y;
     fillSheet(to);
-    pour(sheet, middle(from), true, () => under_.remove());
+    const film = [[old, x, -by * W], [sheet, x + by * W, 0]].map(([el, a, b]) => el.animate([{ transform: `translate3d(${a}px,0,0)` }, { transform: `translate3d(${b}px,0,0)` }], how));
+    root.classList.toggle('is-pouring', ++pouring > 0);
+    pushed = () => { pushed = null; film.forEach((f) => f.cancel()); old.remove(); root.classList.toggle('is-pouring', --pouring > 0); };
+    film[1].onfinish = pushed;
   }
 }
-next.addEventListener('click', () => turnTo(1, next));
+next.addEventListener('click', () => turnTo(1, true));
 const turns = [[$('.d-prev'), -1], [$('.d-next'), 1]];
-turns.forEach(([b, by]) => b.addEventListener('click', () => turnTo(by, b)));
+turns.forEach(([b, by]) => b.addEventListener('click', () => turnTo(by)));
 
-// my curriculum vitae: on the left a year whose figures roll as the stations go by on the
-// right, and under it the way to the PDF; both stay where they are ------------------------
+// my curriculum vitae: on the left a year whose figures roll to the station the mouse is on,
+// on the right, and under it the way to the PDF; both stay where they are ------------------------
 const vitaBody = $('.v-body'), pdf = () => `cv/CV-Jacob-Weissenbaeck-${getLang()}.pdf`;
-let stations = [], figures = [], pointed = null;
+let stations = [], figures = [], pointed = 0;
 function writeVita() {
   const lang = getLang();
   vitaBody.innerHTML = `<div class="v-side"><div class="v-year" aria-hidden="true">${'<span><i>0<br>1<br>2<br>3<br>4<br>5<br>6<br>7<br>8<br>9</i></span>'.repeat(4)}</div><a class="v-save live" href="${pdf()}" download>${t('cv.save')}<i class="ar ar-down" aria-hidden="true"></i></a></div>
-    <div class="v-list"><i class="v-mark" aria-hidden="true"></i>${CV.map((c, i) => `<section${c.apart ? ' class="is-apart"' : ''}><header><h2>${word(c.at, lang)}</h2><p>${since(c, lang, t)}</p></header>
-      ${c.steps.map((e, k) => `<article data-year="${e.from.slice(0, 4)}"><h3><button type="button" aria-haspopup="dialog" data-job="${i} ${k}">${word(e.role, lang)}</button></h3><p>${[span(e, lang, t), lasted(e, t)].filter(Boolean).join(', ')}</p><i class="v-plus" aria-hidden="true"></i></article>`).join('')}</section>`).join('')}</div>`;
+    <div class="v-list"><i class="v-mark" aria-hidden="true"></i>${CV.map((c, i) => `<section class="${c.apart ? 'is-apart' : c.study ? 'is-study' : ''}"><header><h2>${word(c.at, lang)}</h2><p>${since(c, lang, t)}</p></header>
+      ${c.steps.map((e, k) => `<article data-year="${e.from.slice(0, 4)}"><h3><button type="button" aria-haspopup="dialog" data-job="${i} ${k}">${word(e.role, lang)}</button></h3><p>${[span(e, lang, t), lasted(e, t), word(e.note, lang)].filter(Boolean).join(', ')}</p><i class="v-plus" aria-hidden="true"></i></article>`).join('')}</section>`).join('')}</div>`;
   stations = $$('article', vitaBody); figures = $$('.v-year i', vitaBody);
 }
-// (the shade lies behind the station the page is at, or the one the mouse is on)
+// (the shade lies behind the station the mouse was on last, at first behind the newest;
+// scrolling changes nothing)
 function drawVita() {
-  // (the line starts at the first one and sinks towards the end, so that each gets its turn)
-  const p = vita.scrollTop / Math.max(1, vita.scrollHeight - vita.clientHeight), first = Math.min(innerHeight * 0.5, stations[0].getBoundingClientRect().top + vita.scrollTop + 10), line = mixed(first, innerHeight * 0.78, p), on = pointed || stations.filter((e) => e.getBoundingClientRect().top < line).at(-1) || stations[0];
+  const on = stations[pointed];
   const list = $('.v-list', vitaBody).getBoundingClientRect(), r = on.getBoundingClientRect(), mark_ = $('.v-mark', vitaBody);
   mark_.style.transform = `translate3d(0,${(r.top - list.top).toFixed(1)}px,0)`; mark_.style.height = `${r.height.toFixed(1)}px`;
   stations.forEach((e) => e.classList.toggle('is-on', e === on));
   figures.forEach((f, i) => { f.style.transform = `translate3d(0,${-10 * +on.dataset.year[i]}%,0)`; });
 }
-if (mouse) vitaBody.addEventListener('pointerover', (e) => { const is = e.target.closest('article'); if (is === pointed) return; pointed = is; drawVita(); });
-if (mouse) vitaBody.addEventListener('pointerleave', () => { pointed = null; drawVita(); });
-// what I did at a station: a small sheet of its own over the page
+for (const kind of ['pointerover', 'focusin']) vitaBody.addEventListener(kind, (e) => { const i = stations.indexOf(e.target.closest('article')); if (i < 0 || i === pointed) return; pointed = i; drawVita(); });
+// what I did at a station: a small sheet of glass over the page. A drop hangs on its corner,
+// and in it lies the cross that closes it
+let bead = null;
+const beadBox = make('<div class="k j-k" aria-hidden="true"><canvas></canvas><span></span></div>');
+function hang() {
+  const r = job.getBoundingClientRect();
+  bead?.move(r.right - 34, r.top + 34);
+}
+addEventListener('resize', () => { if (job.open) hang(); });
+job.addEventListener('pointerover', (e) => bead?.swell(!!e.target.closest('.j-close')));
 function openJob(b) {
   const [i, k] = b.dataset.job.split(' ').map(Number), lang = getLang(), c = CV[i], e = c.steps[k], from = b.closest('article').getBoundingClientRect();
-  job.innerHTML = `<div class="j-top"><p>${word(c.at, lang)}</p><button class="j-close" type="button" aria-label="${t('close')}"><i aria-hidden="true"></i></button></div>
+  job.innerHTML = `<div class="j-box"><p class="j-at">${word(c.at, lang)}</p>
     <h2 id="j-title">${word(e.role, lang)}</h2><p class="j-when">${[span(e, lang, t), lasted(e, t)].filter(Boolean).join(', ')}</p>
-    ${e.text ? `<ul>${word(e.text, lang).map((s) => `<li>${s}</li>`).join('')}</ul>` : ''}<a class="c-write live" href="#projects">${t('cv.see')}<i class="ar" aria-hidden="true"></i></a>`;
+    ${e.text ? `<ul>${word(e.text, lang).map((s) => `<li>${s}</li>`).join('')}</ul>` : ''}<a class="c-write live" href="#projects">${t('cv.see')}<i class="ar" aria-hidden="true"></i></a></div><button class="j-close" type="button" aria-label="${t('close')}"><i aria-hidden="true"></i></button>`;
+  job.append(beadBox);
   job._from = from;
   job.showModal();
+  if (!reduced) bead ??= makeLens($('canvas', beadBox), $('span', beadBox), { isDark, pictures: () => $$('.j-box', job), unit: 290 });
+  job.classList.toggle('is-plain', !bead);
+  hang(); bead?.swell(false); bead?.show(true);
   moveJob(true);
 }
 // (it comes from the line that was clicked, and goes back there)
 function moveJob(open_) {
   const r = job.getBoundingClientRect(), y = clamp((job._from.top + job._from.height / 2 - r.top - r.height / 2) * 0.35, -120, 120);
   const film = [{ opacity: 0, transform: `translate3d(0,${y.toFixed(0)}px,0) scale(.94)` }, { opacity: 1, transform: 'none' }];
-  return job.animate(open_ ? film : film.reverse(), { duration: reduced ? 1 : open_ ? 620 : 260, easing: open_ ? SETTLE : 'ease-in', fill: open_ ? 'none' : 'forwards' });
+  if (!open_) bead?.show(false);
+  $('.j-close', job).animate(open_ ? [{ opacity: 0 }, { opacity: 0, offset: 0.35 }, { opacity: 1 }] : [{ opacity: 1 }, { opacity: 0 }], { duration: reduced ? 1 : open_ ? 620 : 160, fill: open_ ? 'none' : 'forwards' });
+  return $('.j-box', job).animate(open_ ? film : film.reverse(), { duration: reduced ? 1 : open_ ? 620 : 260, easing: open_ ? SETTLE : 'ease-in', fill: open_ ? 'none' : 'forwards' });
 }
 async function closeJob() {
   if (!job.open || job.classList.contains('is-going')) return;
@@ -930,11 +933,9 @@ job.addEventListener('cancel', (e) => { e.preventDefault(); closeJob(); });
 job.addEventListener('click', (e) => {
   const a = e.target.closest('a');
   // (on to the projects: the page pours out of the button)
-  if (a) { e.preventDefault(); e.stopPropagation(); swapPage(allLayer, a); job.close(); return; }
+  if (a) { e.preventDefault(); e.stopPropagation(); swapPage(allLayer, a); bead?.show(false); job.close(); return; }
   if (e.target === job || e.target.closest('.j-close')) closeJob();
 });
-let vitaAsked = false;
-vita.addEventListener('scroll', () => { if (!vitaAsked) { vitaAsked = true; requestAnimationFrame(() => { vitaAsked = false; drawVita(); }); } }, { passive: true });
 writeVita();
 
 // light or dark ---------------------------------------------------------------

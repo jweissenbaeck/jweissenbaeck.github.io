@@ -74,10 +74,14 @@
 .h-role { left: var(--gut); right: var(--gut); top: 28px; display: flex; justify-content: space-between; font-size: clamp(17px, 1.32vw, 28px); font-weight: 560; line-height: 1.2; }
 .h-jack { position: absolute; overflow: hidden; border-radius: 28px; will-change: transform; opacity: 0; }
 .h-jack img { display: block; width: 100%; height: 100%; max-width: none; object-fit: cover; object-position: 50% 30%; transform-origin: 50% 35%; }
+/* (a calm sea at its foot, like the one at the end of the page) */
+.h-sea { position: absolute; left: 0; right: 0; bottom: 0; height: max(124px, 17%); opacity: 0; }
+.h-sea svg { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; overflow: visible; }
+.h-sea text { fill: var(--day); font-size: clamp(19px, 1.5vw, 32px); font-weight: 620; letter-spacing: -.025em; }
 .h-me { --come: 0; pointer-events: none; opacity: 0; }
 .h-me.is-here { pointer-events: auto; }
 .h-me h2 { margin-bottom: 40px; font-size: clamp(17px, 1.32vw, 28px); font-weight: 560; line-height: 1.2; }
-.h-say { font-weight: 600; font-stretch: 112.5%; line-height: 1.04; letter-spacing: -.05em; }
+.h-say { font-weight: 600; font-stretch: 106%; line-height: 1.04; letter-spacing: -.05em; }
 .h-word { display: inline-block; overflow: hidden; margin: -.1em -.05em -.2em; padding: .1em .05em .2em; vertical-align: top; }
 .h-word i { display: inline-block; font-style: normal; will-change: transform; }
 .h-tools { position: absolute; left: 0; right: 0; bottom: 0; display: flex; flex-wrap: wrap; gap: 8px; margin: 0; font-size: clamp(12.5px, 1.01vw, 22px); font-weight: 580; line-height: 1.3; }
@@ -233,8 +237,8 @@
 .v { position: fixed; inset: 0; z-index: 30; background: var(--work); overflow-x: hidden; overflow-y: scroll; scrollbar-width: thin; scrollbar-color: inherit; overscroll-behavior: contain; padding: 0 var(--gut) 170px; }
 .v[hidden] { display: none; }
 .v > .g-back { position: fixed; left: var(--gut); top: 28px; z-index: 5; }
-.v-title { margin: calc(88px + 7vh) 0 0 -.04em; white-space: nowrap; }
-.v-body { display: grid; grid-template-columns: 5fr 7fr; gap: 0 4vw; margin-top: 7vh; }
+.v-title { margin: calc(88px + 3vh) 0 0 -.04em; white-space: nowrap; }
+.v-body { display: grid; grid-template-columns: 5fr 7fr; gap: 0 4vw; margin-top: 5vh; }
 .v-side { position: sticky; top: calc(50vh - 5vw - 44px); align-self: start; }
 .v-year { display: flex; height: 9.4vw; margin-left: -.02em; font-size: 10vw; font-weight: 680; font-stretch: 92%; line-height: 9.4vw; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
 .v-year span { height: 9.4vw; overflow: hidden; }
@@ -246,31 +250,36 @@
 .v-list h2 { font-size: clamp(19px, 1.45vw, 31px); font-weight: 660; letter-spacing: -.03em; line-height: 1.2; }
 .v-list header p { white-space: nowrap; }
 /* (one line joins the steps at one place, from the lowest up to the newest, whose dot is full) */
-.v-list { position: relative; }
+.v-list { --h3: calc(clamp(22px, 1.9vw, 42px) * 1.1); position: relative; }
 .v-mark { position: absolute; z-index: 0; left: -18px; right: -18px; top: 0; border-radius: 22px; background: var(--wash); transition: transform .6s var(--settle), height .6s var(--settle); }
 .v-list section { position: relative; z-index: 1; }
-.v-list article { --h3: calc(clamp(24px, 2.2vw, 48px) * 1.1); position: relative; padding: 20px 60px 22px 40px; }
-.v-list article::before { content: ''; position: absolute; left: 0; top: calc(20px + var(--h3) / 2 - var(--dot) / 2); width: var(--dot); height: var(--dot); box-sizing: border-box; border: 2px solid; border-radius: 50%; }
+.v-list article { position: relative; padding: 15px 60px 16px 40px; }
+.v-list article::before { content: ''; position: absolute; left: 0; top: calc(15px + var(--h3) / 2 - var(--dot) / 2); width: var(--dot); height: var(--dot); box-sizing: border-box; border: 2px solid; border-radius: 50%; }
 .v-list section:first-of-type article:first-of-type::before { background: currentColor; }
-.v-list section:not(.is-apart) article:not(:last-child)::after { content: ''; position: absolute; left: calc(var(--dot) / 2 - 1px); top: calc(20px + var(--h3) / 2 + var(--dot) / 2 + 6px); bottom: calc(var(--dot) / 2 + 6px - 20px - var(--h3) / 2); width: 2px; background: currentColor; }
-.v-list h3 { margin: 0 0 4px -.03em; font-size: clamp(24px, 2.2vw, 48px); font-weight: 660; font-stretch: 104%; line-height: 1.1; letter-spacing: -.045em; }
+.v-list section:not(.is-apart) article:not(:last-child)::after { content: ''; position: absolute; left: calc(var(--dot) / 2 - 1px); top: calc(15px + var(--h3) / 2 + var(--dot) / 2 + 6px); bottom: calc(var(--dot) / 2 + 6px - 15px - var(--h3) / 2); width: 2px; background: currentColor; }
+/* (the line goes on from the first step at work to what I studied before) */
+.v-list .is-study { margin-top: 0; } .v-list .is-study header { position: relative; padding: 26px 0 0 40px; border: 0; }
+.v-list .is-study header::before { content: ''; position: absolute; left: calc(var(--dot) / 2 - 1px); top: calc((var(--h3) - var(--dot)) / -2 - 14px - 1.35em); bottom: calc((var(--h3) - var(--dot)) / -2 - 9px); width: 2px; background: currentColor; }
+.v-list h3 { margin: 0 0 4px -.03em; font-size: clamp(22px, 1.9vw, 42px); font-weight: 660; font-stretch: 104%; line-height: 1.1; letter-spacing: -.045em; }
 .v-list h3 button { text-align: left; } .v-list h3 button::after { content: ''; position: absolute; z-index: 1; inset: 0 -18px; border-radius: 22px; }
 .v-list h3 button:focus-visible { outline: none; } .v-list h3 button:focus-visible::after { outline: 2px solid; outline-offset: -2px; }
-.v-plus { position: absolute; right: 4px; top: calc(20px + var(--h3) / 2 - 9px); width: 18px; height: 18px; }
+.v-plus { position: absolute; right: 4px; top: calc(15px + var(--h3) / 2 - 9px); width: 18px; height: 18px; }
 .v-plus::before, .v-plus::after { content: ''; position: absolute; left: 0; right: 0; top: 8px; height: 2px; border-radius: 1px; background: currentColor; } .v-plus::after { transform: rotate(90deg); }
 
 /* (what I did there) */
-.j { position: fixed; inset: 0; margin: auto; width: min(560px, calc(100vw - 48px)); max-height: calc(100vh - 60px); height: fit-content; box-sizing: border-box; overflow: auto; padding: 30px 34px 34px; border: 0; border-radius: 32px; background: var(--work); color: var(--ink); box-shadow: 0 30px 90px rgba(0,0,0,.28); font-size: 18px; font-weight: 540; line-height: 1.4; letter-spacing: -.015em; }
-.j::backdrop { background: rgba(20,20,20,.34); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); animation: j-in .4s ease; } .j.is-going::backdrop { opacity: 0; transition: opacity .26s; }
+.j { position: fixed; inset: 0; margin: auto; width: min(560px, calc(100vw - 72px)); height: fit-content; box-sizing: border-box; overflow: visible; padding: 0; border: 0; background: none; color: var(--ink); font-size: 18px; font-weight: 540; line-height: 1.4; letter-spacing: -.015em; }
+.j-box { max-height: calc(100vh - 72px); box-sizing: border-box; overflow: auto; padding: 32px 34px 34px; border-radius: 36px; background: linear-gradient(150deg, rgba(255,255,255,.5), rgba(255,255,255,0) 46%), rgba(255,255,255,.56); -webkit-backdrop-filter: blur(26px) saturate(1.8); backdrop-filter: blur(26px) saturate(1.8); box-shadow: inset 0 0 0 1px rgba(255,255,255,.5), inset 0 1.5px 0 rgba(255,255,255,.9), inset 0 -14px 30px rgba(255,255,255,.22), 0 30px 90px rgba(0,0,0,.26); }
+.j-at { margin-bottom: 34px; padding-right: 60px; font-weight: 640; }
+.j::backdrop { background: rgba(20,20,20,.2); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); animation: j-in .4s ease; } .j.is-going::backdrop { opacity: 0; transition: opacity .26s; }
 @keyframes j-in { from { opacity: 0; } }
-.j-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 34px; font-weight: 640; }
-.j-close { position: relative; width: 48px; height: 48px; margin: -9px -14px -9px 0; border-radius: 50%; background: var(--wash); } .j-close i { position: absolute; left: 17px; top: 17px; width: 14px; height: 14px; }
+.j-close { position: absolute; z-index: 90; right: 6px; top: 6px; width: 56px; height: 56px; border-radius: 50%; } .j-close i { position: absolute; left: 21px; top: 21px; width: 14px; height: 14px; }
+.j-k { display: block !important; } .j.is-plain .j-k { display: none !important; } .j.is-plain .j-close { background: var(--wash); }
 .j-close i::before, .j-close i::after { content: ''; position: absolute; left: -2px; right: -2px; top: 6px; height: 2px; border-radius: 1px; background: currentColor; transform: rotate(45deg); } .j-close i::after { transform: rotate(-45deg); }
 .j h2 { margin-left: -.03em; font-size: 42px; font-weight: 680; font-stretch: 106%; line-height: 1; letter-spacing: -.05em; }
 .j-when { margin-top: 12px; }
 .j ul { margin: 30px 0 0; padding: 0; list-style: none; font-size: 20px; font-weight: 580; letter-spacing: -.025em; } .j li { padding: 13px 0; } .j li + li { border-top: 1px solid var(--wash); }
 .j .c-write { min-height: 64px; margin-top: 30px; font-size: 18px; }
-[data-theme="dark"] .j { box-shadow: 0 0 0 1px var(--edge), 0 30px 90px rgba(0,0,0,.6); }
+[data-theme="dark"] .j-box { background: linear-gradient(150deg, rgba(255,255,255,.09), rgba(255,255,255,0) 46%), rgba(34,34,34,.6); box-shadow: inset 0 0 0 1px rgba(255,255,255,.13), inset 0 1.5px 0 rgba(255,255,255,.24), 0 30px 90px rgba(0,0,0,.6); }
 
 /* one project ------------------------------------------------------------------------------ */
 .s { position: fixed; inset: 0; z-index: 56; background: var(--work); overflow-x: hidden; overflow-y: scroll; scrollbar-width: thin; scrollbar-color: inherit; overscroll-behavior: contain; }
