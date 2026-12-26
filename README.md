@@ -5,7 +5,7 @@
 The portfolio of Jacob Weissenbäck, UI/UX designer from Salzburg. Black and white, one typeface, colour only in the pictures of the projects, and water as the thread through all of it:
 
 - **Hero:** the name in two lines, and liquid glass that bends its letters and can be pulled about.
-- **About me:** scrolled on, the two lines of the name part, and the glass flows between them and turns into the portrait. Beside it one sentence comes up line by line, with my tools under it, in groups.
+- **About me:** scrolled on, the two lines of the name part, and the glass flows between them and turns into the portrait. Beside it one sentence comes up line by line, with my tools under it, in groups. Under the mouse the glass comes back and enlarges the words it lies on.
 - **Selected Work:** a row of cards as on a phone, title and kind under each, pulled with the mouse or moved with two arrows, which bring the next project to the middle. The page scrolls past it.
 - **What I do and love:** names round a drum that the page turns, each with its picture.
 - **Contact:** one word, one button, the profiles, and a calm sea with the small print, the CV as a PDF among it.
