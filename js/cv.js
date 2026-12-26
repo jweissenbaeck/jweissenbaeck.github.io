@@ -2,6 +2,7 @@
 // the sheet for the PDF (cv/print.html) are both written from it. Words are { en, de }, or
 // one text for both. The newest comes first.
 //   from, to   'year-month'; without "to" it goes on until today
+//   apart      true: its steps have nothing to do with each other, no line joins them
 //   text       what I did there, a list for each language (may be left out)
 const cross = { en: 'Austrian Red Cross', de: 'Österreichisches Rotes Kreuz' }, intern = { en: 'IT Internship', de: 'IT-Praktikum' };
 export const CV = [
@@ -12,7 +13,7 @@ export const CV = [
         de: ['High-Fidelity Prototyping', 'Aufbau und Entwicklung eines skalierbaren Design Systems', 'Brücke zwischen Design und Development', 'KI-Integration in Workflows'] } },
     { from: '2025-09', to: '2026-02', role: 'UI / UX Design Trainee' },
   ] },
-  { at: cross, where: 'Salzburg', steps: [
+  { at: cross, apart: true, steps: [
     { from: '2023-08', to: '2023-08', role: intern,
       text: { en: ['Digital design', 'Maintaining the database of vehicles and equipment'], de: ['Digital Design', 'Pflege der Fahrzeug- und Geräte-Datenbank'] } },
     { from: '2019-08', to: '2019-08', role: intern,

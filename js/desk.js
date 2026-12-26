@@ -72,13 +72,13 @@ const main = make(`<main>
   <h1 class="h-name" aria-label="Jacob Weissenbäck"><svg viewBox="0 0 ${NAME.w} ${cutAt}" aria-hidden="true"><path d="${NAME.d}"/></svg><svg viewBox="0 ${cutAt} ${NAME.w} ${(NAME.h * (1 - CUT)).toFixed(1)}" aria-hidden="true"><path d="${NAME.d}"/></svg></h1>
   <div class="h-role"><p data-i18n="hero.what"></p><p data-i18n="hero.where"></p></div>
   <canvas class="h-drop" aria-hidden="true"></canvas>
-  <div class="h-me"><h2><span data-i18n="nav.me"></span><time class="h-clock"></time></h2><p class="h-say"></p><dl class="h-tools"></dl></div>
+  <div class="h-me"><h2 data-i18n="nav.me"></h2><p class="h-say"></p><dl class="h-tools"></dl></div>
   <div class="h-place"><div class="h-jack"><img src="img/jacob.webp" alt="Jacob Weissenbäck"></div></div>
 </div></section>
 <section class="w" id="work" aria-labelledby="work-title"><div class="w-way"><div class="w-stage">
   <div class="w-head"><h2 class="big" id="work-title" data-i18n="work.title"></h2>
-    <div class="w-steer"><button class="w-prev" type="button"><i class="ar ar-back" aria-hidden="true"></i></button><a class="w-all live" href="#projects">${said('projects.all')}<b>${projects.length}</b></a><button class="w-next" type="button"><i class="ar" aria-hidden="true"></i></button></div></div>
-  <ol class="w-strip">${selected.map((p) => `<li><button type="button" data-project="${projects.indexOf(p)}"><span class="w-pic">${picture(p)}</span><span class="w-cap"><b>${p.title}</b><small></small></span></button></li>`).join('')}<li class="w-end"><a class="live" href="#projects">${said('projects.all')}<i class="ar" aria-hidden="true"></i></a></li></ol>
+    <div class="w-steer"><button class="w-prev" type="button"><i class="ar ar-back" aria-hidden="true"></i></button><a class="w-all" href="#projects">${said('projects.all')}<b>${projects.length}</b></a><button class="w-next" type="button"><i class="ar" aria-hidden="true"></i></button></div></div>
+  <ol class="w-strip">${selected.map((p) => `<li><button type="button" data-project="${projects.indexOf(p)}"><span class="w-pic">${picture(p)}</span><span class="w-cap"><b>${p.title}</b><small></small></span></button></li>`).join('')}<li class="w-end"><a href="#projects">${said('projects.all')}<i class="ar" aria-hidden="true"></i></a></li></ol>
 </div></div></section>
 <section class="a" id="about" aria-labelledby="about-title">
   <h2 class="sr" id="about-title" data-i18n="whatido"></h2>
@@ -139,18 +139,10 @@ function writeWords() {
   const text = t('me.lead'), lang = getLang();
   say.innerHTML = `<span class="sr">${text}</span>${text.split(' ').map((w) => `<span class="h-word" aria-hidden="true"><i>${w}</i></span>`).join(' ')}`;
   $('.h-tools').innerHTML = TOOLS.map(({ name: n, list }, i) => `<div style="--n:${i}"><dt>${word(n, lang)}</dt><dd>${list.map(([tool, box, drawn]) => `<span><svg viewBox="${box}" aria-hidden="true">${drawn}</svg>${tool}</span>`).join('')}</dd></div>`).join('');
-  // (the ways in the dock and the kinds of project: letters that hop under the mouse)
-  [...$$('.d-main a'), ...kinds].forEach((el) => {
-    const s = t(el.dataset.i18n), many = el.hash === '#projects' ? projects.length : 0;
-    el.setAttribute('aria-label', many ? `${s} (${many})` : s);
-    el.innerHTML = `<span aria-hidden="true">${[...s].map((c, i) => `<i style="--i:${i}">${c}</i>`).join('')}</span>${many ? `<sup aria-hidden="true">${many}</sup>` : ''}`;
-  });
-  tick();
+  const many = $('.d-main a[href="#projects"]');
+  many.setAttribute('aria-label', `${t('nav.projects')} (${projects.length})`);
+  many.innerHTML = `${t('nav.projects')}<sup aria-hidden="true">${projects.length}</sup>`;
 }
-// (what time it is where I live)
-const clock = $('.h-clock'), hour = new Intl.DateTimeFormat('de-AT', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Vienna' });
-function tick() { const s = t('me.clock').replace('#', hour.format(new Date())); if (clock.textContent !== s) clock.textContent = s; }
-setInterval(tick, 5000);
 applyLang();
 writeWords();
 
@@ -438,23 +430,28 @@ function shadeBar() {
 }
 
 // under the mouse ---------------------------------------------------------------
-// a button fills with ink from where the mouse comes in, and runs dry to where it leaves; as
-// long as it is there, the button leans a little towards it (.live in desk.css)
+// a button fills slowly with ink from where the mouse comes in, and runs dry to where it
+// leaves. What lies on it is there twice, once in each colour, so that words and arrow
+// change exactly along the edge of the ink (.live in desk.css)
 if (mouse && !reduced) {
-  const spot = (el, e) => { const b = el.getBoundingClientRect(); el.style.setProperty('--x', `${(e.clientX - b.left).toFixed(0)}px`); el.style.setProperty('--y', `${(e.clientY - b.top).toFixed(0)}px`); return b; };
-  let live = null, box = null;
-  const leave = (e) => { if (!live) return; spot(live, e); live.classList.remove('is-live'); live.style.translate = ''; live = null; };
+  let live = null;
+  const spot = (el, e) => { const b = el.getBoundingClientRect(), x = clamp(e.clientX - b.left, 0, b.width), y = clamp(e.clientY - b.top, 0, b.height); el.style.setProperty('--x', `${x.toFixed(0)}px`); el.style.setProperty('--y', `${y.toFixed(0)}px`); return Math.hypot(Math.max(x, b.width - x), Math.max(y, b.height - y)); };
+  const leave = (e) => { if (!live) return; spot(live, e); live.classList.remove('is-live'); live = null; };
   document.addEventListener('pointerover', (e) => {
     const el = e.pointerType === 'mouse' ? e.target.closest?.('.live') : null;
     if (el === live) return;
     leave(e);
-    if (!el || el.closest('.is-held')) return;
-    box = spot(el, e); live = el;
-    el.style.setProperty('--d', `${Math.ceil(Math.hypot(box.width, box.height) * 2.5)}px`);
-    void el.offsetWidth;
+    if (!el) return;
+    live = el;
+    el.style.setProperty('--d', `${Math.ceil(spot(el, e)) + 2}px`);
+    if (!$('.live-ink', el)) {
+      const ink = make(`<span class="live-ink" aria-hidden="true">${el.innerHTML}</span>`);
+      ink.addEventListener('transitionend', (v) => { if (v.target === ink && !el.classList.contains('is-live')) ink.remove(); });
+      el.append(ink);
+      void ink.offsetWidth;
+    }
     el.classList.add('is-live');
   });
-  document.addEventListener('pointermove', (e) => { if (live) live.style.translate = `${((e.clientX - box.left) / box.width * 10 - 5).toFixed(1)}px ${((e.clientY - box.top) / box.height * 8 - 4).toFixed(1)}px`; }, { passive: true });
   root.addEventListener('pointerleave', leave);
 }
 // a drop of glass beside the pointer says what a click does here
@@ -847,7 +844,7 @@ let stations = [], figures = [];
 function writeVita() {
   const lang = getLang();
   vitaBody.innerHTML = `<div class="v-side"><div class="v-year" aria-hidden="true">${'<span><i>0<br>1<br>2<br>3<br>4<br>5<br>6<br>7<br>8<br>9</i></span>'.repeat(4)}</div><a class="v-save live" href="${pdf()}" download>${t('cv.save')}<i class="ar ar-down" aria-hidden="true"></i></a></div>
-    <div class="v-list">${CV.map((job) => `<section><header><h2>${word(job.at, lang)}</h2><p>${since(job, lang, t)}</p></header>
+    <div class="v-list">${CV.map((job) => `<section${job.apart ? ' class="is-apart"' : ''}><header><h2>${word(job.at, lang)}</h2><p>${since(job, lang, t)}</p></header>
       ${job.steps.map((e) => `<article data-year="${e.from.slice(0, 4)}"><p class="v-when"><span>${span(e, lang, t)}</span><span>${lasted(e, t)}</span></p><h3>${word(e.role, lang)}</h3>${e.text ? `<ul>${word(e.text, lang).map((s) => `<li>${s}</li>`).join('')}</ul>` : ''}</article>`).join('')}</section>`).join('')}</div>`;
   stations = $$('article', vitaBody); figures = $$('.v-year i', vitaBody);
 }
