@@ -20,7 +20,7 @@ import { makeDrop, NAME, CUT } from './drop.js';
 import { makeWater } from './water.js';
 import { makeRipple } from './ripple.js';
 import { burn } from './burn.js';
-import { CV, said as word, span, risen, since } from './cv.js';
+import { CV, said as word, span, lasted, since } from './cv.js';
 import { TOOLS } from './tools.js';
 import { t, cat, apply as applyLang, setLang, onLang, getLang } from './i18n.js';
 
@@ -72,13 +72,13 @@ const main = make(`<main>
   <h1 class="h-name" aria-label="Jacob Weissenbäck"><svg viewBox="0 0 ${NAME.w} ${cutAt}" aria-hidden="true"><path d="${NAME.d}"/></svg><svg viewBox="0 ${cutAt} ${NAME.w} ${(NAME.h * (1 - CUT)).toFixed(1)}" aria-hidden="true"><path d="${NAME.d}"/></svg></h1>
   <div class="h-role"><p data-i18n="hero.what"></p><p data-i18n="hero.where"></p></div>
   <canvas class="h-drop" aria-hidden="true"></canvas>
-  <div class="h-me"><h2 data-i18n="nav.me"></h2><p class="h-say"></p><dl class="h-tools"></dl></div>
+  <div class="h-me"><h2><span data-i18n="nav.me"></span><time class="h-clock"></time></h2><p class="h-say"></p><dl class="h-tools"></dl></div>
   <div class="h-place"><div class="h-jack"><img src="img/jacob.webp" alt="Jacob Weissenbäck"></div></div>
 </div></section>
 <section class="w" id="work" aria-labelledby="work-title"><div class="w-way"><div class="w-stage">
   <div class="w-head"><h2 class="big" id="work-title" data-i18n="work.title"></h2>
-    <div class="w-steer"><button class="w-prev" type="button"><i class="ar ar-back" aria-hidden="true"></i></button><a class="w-all" href="#projects">${said('projects.all')}<b>${projects.length}</b></a><button class="w-next" type="button"><i class="ar" aria-hidden="true"></i></button></div></div>
-  <ol class="w-strip">${selected.map((p) => `<li><button type="button" data-project="${projects.indexOf(p)}"><span class="w-pic">${picture(p)}</span><span class="w-cap"><b>${p.title}</b><small></small></span></button></li>`).join('')}</ol>
+    <div class="w-steer"><button class="w-prev" type="button"><i class="ar ar-back" aria-hidden="true"></i></button><a class="w-all live" href="#projects">${said('projects.all')}<b>${projects.length}</b></a><button class="w-next" type="button"><i class="ar" aria-hidden="true"></i></button></div></div>
+  <ol class="w-strip">${selected.map((p) => `<li><button type="button" data-project="${projects.indexOf(p)}"><span class="w-pic">${picture(p)}</span><span class="w-cap"><b>${p.title}</b><small></small></span></button></li>`).join('')}<li class="w-end"><a class="live" href="#projects">${said('projects.all')}<i class="ar" aria-hidden="true"></i></a></li></ol>
 </div></div></section>
 <section class="a" id="about" aria-labelledby="about-title">
   <h2 class="sr" id="about-title" data-i18n="whatido"></h2>
@@ -91,21 +91,21 @@ const main = make(`<main>
 </main>`);
 const foot = make(`<footer class="c" id="contact">
   <h2 class="c-title rise" data-rise="hello.title"></h2>
-  <div class="c-row"><a class="c-write" href="${mail}">${said('hello.write')}<i class="ar" aria-hidden="true"></i></a><div class="c-links">${outside}</div></div>
+  <div class="c-row"><a class="c-write live" href="${mail}">${said('hello.write')}<i class="ar" aria-hidden="true"></i></a><div class="c-links">${outside.replace(/<a /g, '<a class="live" ')}</div></div>
   <div class="c-water"><svg><path class="w-row"/><path class="w-row"/><path class="w-row"/><path id="c-arc" fill="none"/><text text-anchor="middle"><textPath href="#c-arc" startOffset="50%">${rights}<tspan dx="1.6em"><a href="legal.html#imprint" data-i18n="imprint"></a></tspan><tspan dx="1.6em"><a href="legal.html#privacy" data-i18n="privacy"></a></tspan><tspan dx="1.6em"><a class="c-cv" download="">CV</a></tspan></textPath></text></svg></div>
 </footer>`);
 const all = make(`<div class="g" role="dialog" aria-modal="true" aria-labelledby="all-title" data-lenis-prevent hidden>
-  <div class="g-top"><button class="g-back glass" type="button"><i class="ar ar-back" aria-hidden="true"></i>${said('room.back')}</button><div class="g-kinds glass" role="group"></div></div>
+  <div class="g-top"><button class="g-back glass live" type="button"><i class="ar ar-back" aria-hidden="true"></i>${said('room.back')}</button><div class="g-kinds glass" role="group"></div></div>
   <div class="g-plane"><h1 class="g-title" id="all-title"><span data-i18n="projects.all"></span><sup></sup></h1><ol></ol></div>
 </div>`);
 const vita = make(`<div class="v" role="dialog" aria-modal="true" aria-labelledby="v-title" data-lenis-prevent hidden>
-  <div class="v-top"><button class="g-back glass" type="button"><i class="ar ar-back" aria-hidden="true"></i>${said('room.back')}</button><a class="v-save" download>${said('cv.save')}<i class="ar ar-down" aria-hidden="true"></i></a></div>
-  <h1 class="v-title" id="v-title"></h1>
+  <button class="g-back glass live" type="button"><i class="ar ar-back" aria-hidden="true"></i>${said('room.back')}</button>
+  <h1 class="v-title big" id="v-title" data-i18n="cv.title"></h1>
   <div class="v-body"></div>
 </div>`);
 const sheet = make(`<div class="s" role="dialog" aria-modal="true" aria-labelledby="s-title" data-lenis-prevent hidden>
   <div class="s-head"><div class="s-face"></div><h2 id="s-title"></h2><p class="s-meta"><span></span><span></span></p></div>
-  <div class="s-body"><div class="s-words"></div><a class="c-write s-link" target="_blank" rel="noopener" hidden>${said('room.view')}<i class="ar ar-up" aria-hidden="true"></i></a></div>
+  <div class="s-body"><div class="s-words"></div><a class="c-write live s-link" target="_blank" rel="noopener" hidden>${said('room.view')}<i class="ar ar-up" aria-hidden="true"></i></a></div>
   <div class="s-pics"></div>
   <button class="s-next" type="button"><span class="s-face" aria-hidden="true"></span><span class="s-to">${said('project.next')}</span><b></b></button>
 </div>`);
@@ -113,9 +113,9 @@ const dock = make(`<div class="d glass is-away">
   <div class="d-more" id="more" hidden>
     <div class="d-set"><span class="d-lang" role="group" aria-label="Language / Sprache"><button type="button" data-lang="en" lang="en" aria-label="English">EN</button><button type="button" data-lang="de" lang="de" aria-label="Deutsch">DE</button></span>
       <button class="d-theme" type="button" role="switch" data-i18n-aria="dark"><svg class="t-light" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 17.5c0-2.2-3-3.6-3-7.5a6 6 0 0 1 12 0c0 3.900-3 5.300-3 7.500ZM9.500 21h5"/></svg><i aria-hidden="true"></i><svg class="t-dark" viewBox="0 0 24 24" aria-hidden="true"><path d="M19.500 14.500A8 8 0 0 1 9.500 4.500a8 8 0 1 0 10 10Z"/></svg></button></div>
-    <div class="d-out">${outside}</div>
+    <div class="d-out">${outside}<a class="d-cv" download><span>CV</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.500 2.500H7A2.500 2.500 0 0 0 4.500 5v14A2.500 2.500 0 0 0 7 21.500h10a2.500 2.500 0 0 0 2.500-2.500V8.500ZM13.500 2.500v6h6"/><path class="d-fall" d="M12 11.500v6m-2.700-2.600 2.700 2.700 2.700-2.700"/></svg></a></div>
   </div>
-  <nav class="d-row d-main" aria-label="Menu"><i class="d-pill" aria-hidden="true"></i>
+  <nav class="d-row d-main" aria-label="Menu"><i class="d-soft" aria-hidden="true"></i><i class="d-pill" aria-hidden="true"></i>
     <a href="#me" data-i18n="nav.me"></a><a href="#contact" data-i18n="nav.contact"></a><a href="#projects" data-i18n="nav.projects"></a><a href="#cv" data-i18n="nav.cv"></a>
     <button class="d-btn" type="button" aria-expanded="false" aria-controls="more"><i aria-hidden="true"></i></button></nav>
   <div class="d-row d-sheet" inert><button class="d-close" type="button"><i aria-hidden="true"></i>${said('close')}</button><button class="d-next" type="button">${said('project.next')}<i class="ar" aria-hidden="true"></i></button></div>
@@ -138,8 +138,19 @@ function writeWords() {
   // (every word in a frame of its own, out of which it comes up)
   const text = t('me.lead'), lang = getLang();
   say.innerHTML = `<span class="sr">${text}</span>${text.split(' ').map((w) => `<span class="h-word" aria-hidden="true"><i>${w}</i></span>`).join(' ')}`;
-  $('.h-tools').innerHTML = TOOLS.map(({ name: n, list }) => `<div><dt>${word(n, lang)}</dt><dd>${list.map(([tool, d]) => `<span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>${tool}</span>`).join('')}</dd></div>`).join('');
+  $('.h-tools').innerHTML = TOOLS.map(({ name: n, list }, i) => `<div style="--n:${i}"><dt>${word(n, lang)}</dt><dd>${list.map(([tool, box, drawn]) => `<span><svg viewBox="${box}" aria-hidden="true">${drawn}</svg>${tool}</span>`).join('')}</dd></div>`).join('');
+  // (the ways in the dock and the kinds of project: letters that hop under the mouse)
+  [...$$('.d-main a'), ...kinds].forEach((el) => {
+    const s = t(el.dataset.i18n), many = el.hash === '#projects' ? projects.length : 0;
+    el.setAttribute('aria-label', many ? `${s} (${many})` : s);
+    el.innerHTML = `<span aria-hidden="true">${[...s].map((c, i) => `<i style="--i:${i}">${c}</i>`).join('')}</span>${many ? `<sup aria-hidden="true">${many}</sup>` : ''}`;
+  });
+  tick();
 }
+// (what time it is where I live)
+const clock = $('.h-clock'), hour = new Intl.DateTimeFormat('de-AT', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Vienna' });
+function tick() { const s = t('me.clock').replace('#', hour.format(new Date())); if (clock.textContent !== s) clock.textContent = s; }
+setInterval(tick, 5000);
 applyLang();
 writeWords();
 
@@ -153,7 +164,7 @@ const down = (y) => (Math.abs(y) < 0.05 ? 'none' : `translate3d(0,${y.toFixed(1)
 const topOf = (el) => { let y = 0; for (let e = el; e; e = e.offsetParent) y += e.offsetTop; return y; };
 
 const hero = $('.h'), stage = $('.h-stage'), nameLines = $$('.h-name svg'), role = $('.h-role'), name = $('.h-name'), who = $('.h-me'), jack = $('.h-jack'), face = $('img', jack);
-const work = $('.w'), workStage = $('.w-stage'), strip = $('.w-strip'), cards = $$('.w-strip li'), cardPics = cards.map((li) => $('.w-pic', li).firstElementChild), about = $('.a'), aboutStage = $('.a-stage'), track = $('.a-track'), drumBox = $('.a-drum'), names = $$('.a-drum li'), print = $('.a-pic'), prints = $$('.a-pic img');
+const work = $('.w'), workStage = $('.w-stage'), strip = $('.w-strip'), rows = $$('.w-strip li'), cards = rows.filter((li) => !li.matches('.w-end')), cardPics = cards.map((li) => $('.w-pic', li).firstElementChild), about = $('.a'), aboutStage = $('.a-stage'), track = $('.a-track'), drumBox = $('.a-drum'), names = $$('.a-drum li'), print = $('.a-pic'), prints = $$('.a-pic img');
 let vh = 0, vw = 0, lines = [], page = 0;
 const at = {};
 const WAY = 1.65, STAY = 0.12;   // in screens: the hero, and how long the work stands still
@@ -269,7 +280,7 @@ function drawSheets(y) {
 // selected work: a row of cards. The page does not hold it: it is pulled with the mouse or
 // a finger, or moved with the two arrows ------------------------------------------------
 const prev = $('.w-prev'), nextCard = $('.w-next');
-let drawnAt = -1, sliding = 0, comes_ = -1;
+let drawnAt = -1, sliding = 0, aimed = null, comes_ = -1;
 const stepOf = () => cards[1].offsetLeft - cards[0].offsetLeft, farOf = () => strip.scrollWidth - strip.clientWidth;
 // (the pictures lie a little behind their frames)
 function drawStrip() {
@@ -281,8 +292,13 @@ function drawStrip() {
   prev.disabled = x < 4; nextCard.disabled = x > farOf() - 4;
 }
 strip.addEventListener('scroll', drawStrip, { passive: true });
+// (where the row may rest: each project in the very middle of the screen; only the first
+// begins at the margin, and at the end lies the way to all of them)
+const rests = () => [0, ...cards.slice(1).map((li) => clamp(li.offsetLeft + (li.offsetWidth - strip.clientWidth) / 2, 0, farOf())), farOf()];
+const nearest = (x) => rests().reduce((a, b) => (Math.abs(b - x) < Math.abs(a - x) ? b : a));
 function slide(to, long = 900) {
   const a = strip.scrollLeft, b = clamp(to, 0, farOf()), mine = ++sliding;
+  aimed = b;
   if (reduced) { strip.scrollLeft = b; return; }
   let start = 0;
   requestAnimationFrame(function step(time) {
@@ -293,12 +309,15 @@ function slide(to, long = 900) {
     if (k < 1) requestAnimationFrame(step);
   });
 }
-const turn = (by) => slide((Math.round(strip.scrollLeft / stepOf()) + by) * stepOf());
+function turn(by) {
+  const from = nearest(aimed ?? strip.scrollLeft), to = rests().filter((x) => (x - from) * by > 2);
+  if (to.length) slide(by > 0 ? Math.min(...to) : Math.max(...to));
+}
 prev.addEventListener('click', () => turn(-1));
 nextCard.addEventListener('click', () => turn(1));
-strip.addEventListener('wheel', (e) => { if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) sliding++; }, { passive: true });
+strip.addEventListener('wheel', (e) => { if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) { sliding++; aimed = null; } }, { passive: true });
 let grab = null, dragged = false;
-strip.addEventListener('pointerdown', (e) => { dragged = false; sliding++; if (e.pointerType === 'mouse' && !e.button) grab = { id: e.pointerId, x: e.clientX, from: strip.scrollLeft, v: 0, last: performance.now(), was: e.clientX }; });
+strip.addEventListener('pointerdown', (e) => { dragged = false; sliding++; aimed = null; if (e.pointerType === 'mouse' && !e.button) grab = { id: e.pointerId, x: e.clientX, from: strip.scrollLeft, v: 0, last: performance.now(), was: e.clientX }; });
 addEventListener('pointermove', (e) => {
   if (!grab || e.pointerId !== grab.id) return;
   if (!dragged && Math.abs(e.clientX - grab.x) < 6) return;
@@ -312,7 +331,7 @@ function release(e) {
   const g = grab;
   grab = null;
   strip.classList.remove('is-held');
-  if (dragged) slide(Math.round((strip.scrollLeft - (performance.now() - g.last < 80 ? g.v * 380 : 0)) / stepOf()) * stepOf(), 800);
+  if (dragged) slide(nearest(strip.scrollLeft - (performance.now() - g.last < 80 ? g.v * 380 : 0)), 800);
 }
 addEventListener('pointerup', release);
 addEventListener('pointercancel', release);
@@ -323,7 +342,7 @@ function drawWork(y) {
   drawStrip();
   // (on the way in the cards come up one after the other)
   const e = reduced ? 1 : clamp((y - at.way) / vh);
-  if (e !== comes_) { comes_ = e; cards.forEach((li, i) => put(li, down((1 - smooth(0.1 + Math.min(i, 4) * 0.05, 0.78 + Math.min(i, 4) * 0.05, e)) * (60 + Math.min(i, 4) * 46)))); }
+  if (e !== comes_) { comes_ = e; rows.forEach((li, i) => put(li, down((1 - smooth(0.1 + Math.min(i, 4) * 0.05, 0.78 + Math.min(i, 4) * 0.05, e)) * (60 + Math.min(i, 4) * 46)))); }
   if (!reduced) put(workStage, down(-Math.max(0, y - (at.about - vh)) * 0.16));
 }
 
@@ -409,7 +428,7 @@ addEventListener('resize', () => {
   const p = scrollY / Math.max(1, page - vh), first = part === 'top';
   layout();
   if (!all.hidden) spread();
-  if (!vita.hidden) { fitVita(); drawVita(); }
+  if (!vita.hidden) { drawVita(); }
   if (!first && !layers.length) scrollTo({ top: p * (page - vh), behavior: 'instant' });
 });
 const themeEl = $('meta[name="theme-color"]');
@@ -419,6 +438,25 @@ function shadeBar() {
 }
 
 // under the mouse ---------------------------------------------------------------
+// a button fills with ink from where the mouse comes in, and runs dry to where it leaves; as
+// long as it is there, the button leans a little towards it (.live in desk.css)
+if (mouse && !reduced) {
+  const spot = (el, e) => { const b = el.getBoundingClientRect(); el.style.setProperty('--x', `${(e.clientX - b.left).toFixed(0)}px`); el.style.setProperty('--y', `${(e.clientY - b.top).toFixed(0)}px`); return b; };
+  let live = null, box = null;
+  const leave = (e) => { if (!live) return; spot(live, e); live.classList.remove('is-live'); live.style.translate = ''; live = null; };
+  document.addEventListener('pointerover', (e) => {
+    const el = e.pointerType === 'mouse' ? e.target.closest?.('.live') : null;
+    if (el === live) return;
+    leave(e);
+    if (!el || el.closest('.is-held')) return;
+    box = spot(el, e); live = el;
+    el.style.setProperty('--d', `${Math.ceil(Math.hypot(box.width, box.height) * 2.5)}px`);
+    void el.offsetWidth;
+    el.classList.add('is-live');
+  });
+  document.addEventListener('pointermove', (e) => { if (live) live.style.translate = `${((e.clientX - box.left) / box.width * 10 - 5).toFixed(1)}px ${((e.clientY - box.top) / box.height * 8 - 4).toFixed(1)}px`; }, { passive: true });
+  root.addEventListener('pointerleave', leave);
+}
 // a drop of glass beside the pointer says what a click does here
 const bub = { x: 0, y: 0, tx: 0, ty: 0, key: '', running: false, last: 0, had: false };
 function flow(time) {
@@ -488,7 +526,7 @@ const middle = (el) => { const r = el?.getBoundingClientRect?.(); return r?.widt
 const layers = [], pageTitle = document.title;
 let returning = false;
 const allLayer = { el: all, page: 'projects', opened() { spread(true, this.point); $('.g-back').focus({ preventScroll: true }); } };
-const vitaLayer = { el: vita, page: 'cv', opened() { vita.scrollTop = 0; fitVita(); drawVita(); $('.g-back', vita).focus({ preventScroll: true }); } };
+const vitaLayer = { el: vita, page: 'cv', opened() { vita.scrollTop = 0; drawVita(); $('.g-back', vita).focus({ preventScroll: true }); } };
 const pages = { projects: allLayer, cv: vitaLayer }, nameOf = { projects: 'projects.all', cv: 'cv.title' };
 const pageOn = () => layers.find((l) => l.page);
 const sheetLayer = { el: sheet, opened() { $('.d-close').focus({ preventScroll: true }); } };
@@ -611,6 +649,18 @@ function mark() {
   pill.style.opacity = on ? 1 : 0;
   if (on) { pill.style.transform = `translate3d(${on.offsetLeft}px,0,0)`; pill.style.width = `${on.offsetWidth}px`; }
 }
+// (a soft shade goes along under the mouse, from one way to the next)
+const soft = $('.d-soft', dock);
+rowMain.addEventListener('pointerover', (e) => {
+  const el = e.pointerType === 'mouse' && e.target.closest('a, button');
+  if (!el) return;
+  const first = !soft.classList.contains('is-on');
+  if (first) soft.style.transition = 'opacity .25s';
+  soft.style.transform = `translate3d(${el.offsetLeft}px,0,0)`; soft.style.width = `${el.offsetWidth}px`;
+  if (first) { void soft.offsetWidth; soft.style.transition = ''; }
+  soft.classList.toggle('is-on', !el.matches('[aria-current]'));
+});
+rowMain.addEventListener('pointerleave', () => soft.classList.remove('is-on'));
 function more(to) {
   if (to === moreOpen) return;
   moreOpen = to;
@@ -790,22 +840,20 @@ function nextProject(e) {
 next.addEventListener('click', nextProject);
 $('.d-next').addEventListener('click', nextProject);
 
-// my curriculum vitae: on the left a year, as large as it can be, whose figures roll as the
-// stations go by on the right; under them what I work with ----------------------------
-const vitaBody = $('.v-body'), vitaTitle = $('.v-title');
+// my curriculum vitae: on the left a year whose figures roll as the stations go by on the
+// right, and under it the way to the PDF; both stay where they are ------------------------
+const vitaBody = $('.v-body'), pdf = () => `cv/CV-Jacob-Weissenbaeck-${getLang()}.pdf`;
 let stations = [], figures = [];
 function writeVita() {
   const lang = getLang();
-  vitaTitle.innerHTML = `<span>${t('cv.title')}</span>`;
-  vitaBody.innerHTML = `<div class="v-year" aria-hidden="true">${'<span><i>0<br>1<br>2<br>3<br>4<br>5<br>6<br>7<br>8<br>9</i></span>'.repeat(4)}</div>
+  vitaBody.innerHTML = `<div class="v-side"><div class="v-year" aria-hidden="true">${'<span><i>0<br>1<br>2<br>3<br>4<br>5<br>6<br>7<br>8<br>9</i></span>'.repeat(4)}</div><a class="v-save live" href="${pdf()}" download>${t('cv.save')}<i class="ar ar-down" aria-hidden="true"></i></a></div>
     <div class="v-list">${CV.map((job) => `<section><header><h2>${word(job.at, lang)}</h2><p>${since(job, lang, t)}</p></header>
-      ${job.steps.map((e, i) => { const up = risen(job.steps, i, t); return `<article data-year="${e.from.slice(0, 4)}"><p class="v-when"><span>${span(e, lang, t)}</span>${up ? `<span>${up}<i class="ar ar-high" aria-hidden="true"></i></span>` : ''}</p><h3>${word(e.role, lang)}</h3>${e.text ? `<ul>${word(e.text, lang).map((s) => `<li>${s}</li>`).join('')}</ul>` : ''}</article>`; }).join('')}</section>`).join('')}</div>`;
+      ${job.steps.map((e) => `<article data-year="${e.from.slice(0, 4)}"><p class="v-when"><span>${span(e, lang, t)}</span><span>${lasted(e, t)}</span></p><h3>${word(e.role, lang)}</h3>${e.text ? `<ul>${word(e.text, lang).map((s) => `<li>${s}</li>`).join('')}</ul>` : ''}</article>`).join('')}</section>`).join('')}</div>`;
   stations = $$('article', vitaBody); figures = $$('.v-year i', vitaBody);
 }
-const fitVita = () => fit(vitaTitle.firstElementChild, vitaTitle.clientWidth * 0.985, innerHeight * 0.46);
 function drawVita() {
-  // (the line sinks towards the end, so that the last one gets its turn too)
-  const p = vita.scrollTop / Math.max(1, vita.scrollHeight - vita.clientHeight), line = innerHeight * (0.5 + 0.28 * p * p), on = stations.filter((e) => e.getBoundingClientRect().top < line).at(-1) || stations[0];
+  // (the line starts at the first one and sinks towards the end, so that each gets its turn)
+  const p = vita.scrollTop / Math.max(1, vita.scrollHeight - vita.clientHeight), first = Math.min(innerHeight * 0.5, stations[0].getBoundingClientRect().top + vita.scrollTop + 10), line = mixed(first, innerHeight * 0.78, p), on = stations.filter((e) => e.getBoundingClientRect().top < line).at(-1) || stations[0];
   stations.forEach((e) => e.classList.toggle('is-on', e === on));
   if (on) figures.forEach((f, i) => { f.style.transform = `translate3d(0,${-10 * +on.dataset.year[i]}%,0)`; });
 }
@@ -859,8 +907,7 @@ function words() {
   moreBtn.setAttribute('aria-label', t(moreOpen ? 'close' : 'menu'));
   prev.setAttribute('aria-label', t('card.prev')); nextCard.setAttribute('aria-label', t('project.next'));
   // (the PDF in the language of the page)
-  $$('.c-cv, .v-save').forEach((a) => { a.setAttribute('href', `cv/CV-Jacob-Weissenbaeck-${getLang()}.pdf`); });
-  $('.c-cv').setAttribute('aria-label', `CV, ${t('cv.save')}`);
+  $$('.c-cv, .d-cv').forEach((a) => { a.setAttribute('href', pdf()); a.setAttribute('aria-label', `CV, ${t('cv.save')}`); });
   if (bub.key) bubble.firstElementChild.textContent = t(bub.key);
 }
 onLang(() => {
@@ -872,7 +919,7 @@ onLang(() => {
   writeVita();
   if (pageOn()) document.title = `${t(nameOf[pageOn().page])}, Jacob Weissenbäck`;
   if (layers.includes(allLayer)) spread(true);
-  if (!vita.hidden) { fitVita(); drawVita(); }
+  if (!vita.hidden) { drawVita(); }
 });
 words();
 showTheme();
@@ -885,7 +932,6 @@ if (straight) openLayer(straight);
 Promise.race([Promise.allSettled([document.fonts.load('700 40px Archivo'), document.fonts.ready, face.decode()]), new Promise((r) => setTimeout(r, 4000))]).then(() => {
   layout();
   if (straight === allLayer) spread();
-  if (straight === vitaLayer) fitVita();
   // (what has to be prepared before it can be drawn for the first time is drawn once behind
   // the loader, not during the first scroll)
   const once = make('<div class="once" aria-hidden="true" inert></div>');

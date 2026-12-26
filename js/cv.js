@@ -2,13 +2,12 @@
 // the sheet for the PDF (cv/print.html) are both written from it. Words are { en, de }, or
 // one text for both. The newest comes first.
 //   from, to   'year-month'; without "to" it goes on until today
-//   up         true: a step up from the one below it
 //   text       what I did there, a list for each language (may be left out)
 const cross = { en: 'Austrian Red Cross', de: 'Österreichisches Rotes Kreuz' }, intern = { en: 'IT Internship', de: 'IT-Praktikum' };
 export const CV = [
   { at: 'Websline', where: 'Salzburg', steps: [
-    { from: '2027-01', role: 'UI / UX Design Professional', up: true },
-    { from: '2026-03', to: '2026-12', role: 'Junior UI / UX Designer', up: true,
+    { from: '2027-01', role: 'UI / UX Design Professional' },
+    { from: '2026-03', to: '2026-12', role: 'Junior UI / UX Designer',
       text: { en: ['High-fidelity prototyping', 'Building and developing a scalable design system', 'Bridge between design and development', 'AI integration in workflows'],
         de: ['High-Fidelity Prototyping', 'Aufbau und Entwicklung eines skalierbaren Design Systems', 'Brücke zwischen Design und Development', 'KI-Integration in Workflows'] } },
     { from: '2025-09', to: '2026-02', role: 'UI / UX Design Trainee' },
@@ -29,10 +28,11 @@ export function span({ from, to }, lang, t) {
   if (count(from) > now.getFullYear() * 12 + now.getMonth()) return `${t('cv.from')} ${day(from, lang)}`;
   return from === to ? day(from, lang) : `${day(from, lang)} – ${to ? day(to, lang) : t('cv.today')}`;
 }
-// "Promoted after 6 months": how long the step below it lasted
-export function risen(steps, i, t) {
-  const last = steps[i + 1];
-  return steps[i].up && last ? t('cv.up').replace('#', count(last.to) - count(last.from) + 1) : '';
+// "10 months", "1 year 2 months": how long it lasted, or lasts by now
+export function lasted({ from, to }, t) {
+  const now = new Date(), n = (to ? count(to) : now.getFullYear() * 12 + now.getMonth()) - count(from) + 1;
+  const say = (k, v) => (v ? `${v} ${t(k).split('|')[+(v > 1)]}` : '');
+  return n < 1 ? '' : [say('cv.year', Math.floor(n / 12)), say('cv.month', n % 12)].filter(Boolean).join(' ');
 }
 // "Salzburg, since Sep 2025"
 export const since = ({ where, steps }, lang, t) => [said(where, lang), steps[0].to ? '' : `${t('cv.since')} ${day(steps.at(-1).from, lang)}`].filter(Boolean).join(', ');
