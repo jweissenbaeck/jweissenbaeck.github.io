@@ -4,10 +4,10 @@
 
 The portfolio of Jacob Weissenbäck, UI/UX designer from Salzburg. Black and white, one typeface, colour only in the pictures of the projects, and water as the thread through all of it:
 
-- **Hero:** the name lies in still water that fills the screen. The mouse draws a wake, a click lets a drop fall.
-- **About me:** scrolled on, the two lines of the name part, and the portrait opens between them. The text comes line by line; some of its words show a picture under the mouse.
-- **Selected Work:** one picture over the whole screen. The next project falls into it like a drop, by scrolling, by the list of names or by the arrow keys.
-- **What I do and love:** a wall of words, lit one after the other, each with its picture.
+- **Hero:** the name in two lines, and liquid glass that bends its letters and can be pulled about.
+- **About me:** scrolled on, the two lines of the name part, and the glass flows between them and turns into the portrait. The text comes line by line.
+- **Selected Work:** one picture over the whole screen, one screen long. The others are turned over by the list of names, two arrows, the arrow keys, or a swipe.
+- **What I do and love:** names round a drum that the page turns, each with its picture.
 - **Contact:** one word, one button, the profiles, and a calm sea.
 - **All projects:** a plane larger than the screen (`/#projects`), pulled about in every direction and filtered by discipline. It pours out of the button that opened it.
 - **Light and dark:** as the device is set, until chosen in the dock; the change eats its way across the page like fire through paper.
@@ -15,7 +15,7 @@ The portfolio of Jacob Weissenbäck, UI/UX designer from Salzburg. Black and whi
 ## Built with
 
 - Plain HTML, CSS and JavaScript (ES modules). There is no framework and no build step.
-- WebGL 2, written by hand: the water of the first screen, a simulated surface (`js/surface.js`), the pictures that spread like drops (`js/pool.js`), the ripples (`js/ripple.js`), and the glass on a phone (`js/drop.js`). Without WebGL the page works the same, with plain pictures.
+- Two small WebGL 2 shaders: the glass (`js/drop.js`) and the ripples (`js/ripple.js`). Without WebGL the page works the same.
 - [Lenis](https://lenis.darkroom.engineering/) for smooth scrolling on large screens; the View Transitions API for the change of theme.
 - `prefers-reduced-motion`, keyboard navigation and touch input are supported throughout.
 
@@ -46,10 +46,8 @@ legal.html        imprint and privacy notice
 404.html          shown by GitHub Pages for any address that does not exist
 style.css         what both versions share, the imprint, and the version before
 js/desk.js        the version for large screens, with desk.css
-js/surface.js     the water the name lies in
-js/pool.js        the picture of a project over the whole screen
 js/ripple.js      the pictures of all projects as water, under the mouse
-js/drop.js        the liquid glass on a phone, and the outline of the name
+js/drop.js        the liquid glass, and the outline of the name
 js/water.js       the sea at the end
 js/burn.js        the change between light and dark
 js/phone.js       the version for phones, with phone.css
