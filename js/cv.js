@@ -15,7 +15,7 @@ export const CV = [
       text: { en: ['High-fidelity prototyping', 'Building and developing a scalable design system', 'Bridge between design and development', 'AI integration in workflows'],
         de: ['High-Fidelity Prototyping', 'Aufbau und Entwicklung eines skalierbaren Designsystems', 'Brücke zwischen Design und Development', 'KI-Integration in Workflows'] } },
     { from: '2025-09', to: '2026-02', role: 'UI / UX Design Trainee',
-      text: { en: ['Onboarding', 'Design system', 'First projects of my own', 'Getting to know the workflow'], de: ['Einarbeitung', 'Designsystem', 'Erste eigene Projekte', 'Kennenlernen des Workflows'] } },
+      text: { en: ['Onboarding', 'Started reworking the design system', 'First projects of my own', 'Getting to know the workflow'], de: ['Einarbeitung', 'Beginn der Überarbeitung des Designsystems', 'Erste eigene Projekte', 'Kennenlernen des Workflows'] } },
   ] },
   { at: { en: 'University of Salzburg', de: 'Universität Salzburg' }, study: true, steps: [
     { from: '2022-10', to: '2025-09', role: 'BSc', sub: { en: 'Digitalisation – Innovation – Society', de: 'Digitalisierung – Innovation – Gesellschaft' }, grade: { en: 'Grade 1.4', de: 'Note 1,4' },

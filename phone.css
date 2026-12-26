@@ -199,9 +199,9 @@
 .g-back { position: sticky; top: calc(14px + env(safe-area-inset-top, 0px)); z-index: 5; display: inline-flex; align-items: center; gap: 10px; min-height: 48px; margin-left: 12px; padding: 0 18px 0 16px; border-radius: 24px; font-size: 16px; font-weight: 600; }
 .g-head { margin-top: 30px; }
 .g-filter { display: flex; align-items: center; gap: 10px; margin: 20px 0 24px; }
-.g-kinds { flex: 1; min-width: 0; display: flex; gap: 5px; padding-left: var(--gut); overflow-x: auto; scrollbar-width: none; -webkit-mask: linear-gradient(90deg, #000 calc(100% - 18px), transparent); mask: linear-gradient(90deg, #000 calc(100% - 18px), transparent); }
+.g-kinds { flex: 1; min-width: 0; display: flex; gap: 6px; padding-left: var(--gut); overflow-x: auto; scrollbar-width: none; -webkit-mask: linear-gradient(90deg, #000 calc(100% - 18px), transparent); mask: linear-gradient(90deg, #000 calc(100% - 18px), transparent); }
 .g-kinds::-webkit-scrollbar { display: none; }
-.g-kinds button { flex: none; min-height: 44px; padding: 0 clamp(11px, 3vw, 15px); border-radius: 22px; background: var(--wash); font-size: clamp(14px, 3.6vw, 15px); letter-spacing: -.02em; font-weight: 600; transition: background-color .25s, color .25s; }
+.g-kinds button { flex: none; min-height: 44px; padding: 0 15px; border-radius: 22px; background: var(--wash); font-size: 15px; font-weight: 600; transition: background-color .25s, color .25s; }
 .g-kinds button:last-child { margin-right: 18px; }
 .g-kinds button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
 .g-kinds button:disabled { opacity: .4; }

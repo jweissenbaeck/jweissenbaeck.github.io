@@ -54,8 +54,8 @@
 </script>
 <!-- (?v=: the version of the code, raised with every change to it, so a
      browser that kept the last one fetches all of the new one, never half) -->
-<script type="importmap">{ "imports": { "three": "./lib/three.module.min.js", "./js/water.js": "./js/water.js?v=2026122939", "./js/lens.js": "./js/lens.js?v=2026122939", "./js/cv.js": "./js/cv.js?v=2026122939", "./js/tools.js": "./js/tools.js?v=2026122939", "./js/drop.js": "./js/drop.js?v=2026122939", "./js/burn.js": "./js/burn.js?v=2026122939", "./js/cave.js": "./js/cave.js?v=2026122939", "./js/gallery.js": "./js/gallery.js?v=2026122939", "./js/hero.js": "./js/hero.js?v=2026122939", "./js/i18n.js": "./js/i18n.js?v=2026122939", "./js/kit.js": "./js/kit.js?v=2026122939", "./js/paint.js": "./js/paint.js?v=2026122939", "./js/sky.js": "./js/sky.js?v=2026122939", "./js/sound.js": "./js/sound.js?v=2026122939", "./js/works.js": "./js/works.js?v=2026122939" } }</script>
-<link rel="stylesheet" href="style.css?v=2026122939">
+<script type="importmap">{ "imports": { "three": "./lib/three.module.min.js", "./js/water.js": "./js/water.js?v=2026122940", "./js/lens.js": "./js/lens.js?v=2026122940", "./js/cv.js": "./js/cv.js?v=2026122940", "./js/tools.js": "./js/tools.js?v=2026122940", "./js/drop.js": "./js/drop.js?v=2026122940", "./js/burn.js": "./js/burn.js?v=2026122940", "./js/cave.js": "./js/cave.js?v=2026122940", "./js/gallery.js": "./js/gallery.js?v=2026122940", "./js/hero.js": "./js/hero.js?v=2026122940", "./js/i18n.js": "./js/i18n.js?v=2026122940", "./js/kit.js": "./js/kit.js?v=2026122940", "./js/paint.js": "./js/paint.js?v=2026122940", "./js/sky.js": "./js/sky.js?v=2026122940", "./js/sound.js": "./js/sound.js?v=2026122940", "./js/works.js": "./js/works.js?v=2026122940" } }</script>
+<link rel="stylesheet" href="style.css?v=2026122940">
 <script>
 document.documentElement.classList.add('js', 'is-loading');
 // (the page will be German: its words wait for i18n.js, instead of showing in English first)
@@ -67,7 +67,7 @@ try { if (localStorage.getItem('jw-lang') === 'de') document.documentElement.cla
 // (js/main.js and the files it names; nothing of it is loaded otherwise).
 (function (tower) {
   var narrow = matchMedia('(max-width: 767.98px)'), small = function () { return narrow.matches || (matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) <= 600); }, phone = small();
-  var css = function (f) { return '<link rel="stylesheet" href="' + f + '?v=2026122939">'; }, js = function (f) { return '<script type="module" src="js/' + f + '?v=2026122939"><\/script>'; };
+  var css = function (f) { return '<link rel="stylesheet" href="' + f + '?v=2026122940">'; }, js = function (f) { return '<script type="module" src="js/' + f + '?v=2026122940"><\/script>'; };
   var font = function (f) { return '<link rel="preload" href="fonts/' + f + '.woff2" as="font" type="font/woff2" crossorigin>'; }, lib = function (f) { return '<script src="lib/' + f + '.min.js" defer><\/script>'; };
   if (tower) {
     document.write(font('plex-mono-400') + font('plex-mono-500') + '<link rel="modulepreload" href="lib/three.module.min.js">' + lib('gsap') + lib('ScrollTrigger') + lib('lenis') + js('main.js'));
@@ -199,14 +199,14 @@ try { if (localStorage.getItem('jw-lang') === 'de') document.documentElement.cla
           data-text="Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris.&#10;&#10;Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum."
           data-text-de="Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris.&#10;&#10;Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum.">
           <img src="img/template/cover-3.webp" alt="Lehrling des Jahres, project cover" loading="lazy" decoding="async"><h3>Lehrling des Jahres</h3><p><span>Video Editing</span><span>2026</span></p></a></li>
+        <li><a class="win" href="#" data-selected data-pictures="img/template/wide-2.webp img/template/wide-3.webp img/template/wide-1.webp"
+          data-text="A trip to Kuttenberg.&#10;&#10;Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris.&#10;&#10;Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum."
+          data-text-de="Ein Trip nach Kuttenberg.&#10;&#10;Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris.&#10;&#10;Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum.">
+          <img src="img/template/cover-5.webp" alt="Kuttenberg, project cover" loading="lazy" decoding="async"><h3>Kuttenberg</h3><p><span>Photography</span><span>2026</span></p></a></li>
         <li><a class="win" href="#" data-selected data-ongoing data-pictures="img/template/wide-1.webp img/template/wide-2.webp img/template/wide-3.webp"
           data-text="A design system for Websline.&#10;&#10;Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris.&#10;&#10;Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum."
           data-text-de="Ein Designsystem für die Firma Websline.&#10;&#10;Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris.&#10;&#10;Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum.">
           <img src="img/template/cover-4.webp" alt="Coraline, project cover" loading="lazy" decoding="async"><h3>Coraline</h3><p><span>UI / UX Design</span><span>2025</span></p></a></li>
-        <li><a class="win" href="#" data-selected data-pictures="img/template/wide-2.webp img/template/wide-3.webp img/template/wide-1.webp"
-          data-text="A trip to Kuttenberg.&#10;&#10;Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris.&#10;&#10;Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum."
-          data-text-de="Ein Trip nach Kuttenberg.&#10;&#10;Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris.&#10;&#10;Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum.">
-          <img src="img/template/cover-5.webp" alt="Kuttenberg, project cover" loading="lazy" decoding="async"><h3>Kuttenberg</h3><p><span>Photography</span><span></span></p></a></li>
       </ol>
     </div>
   </section>
@@ -249,8 +249,8 @@ try { if (localStorage.getItem('jw-lang') === 'de') document.documentElement.cla
     <div class="archive-filter" role="group" aria-label="Filter by discipline">
       <button type="button" aria-pressed="true" data-cat="" data-i18n="filter.all">All</button>
       <button type="button" aria-pressed="false" data-cat="UI / UX Design" data-i18n="filter.ux">UI / UX</button>
-      <button type="button" aria-pressed="false" data-cat="Video Editing" data-i18n="filter.film">Video Editing</button>
-      <button type="button" aria-pressed="false" data-cat="Photography" data-i18n="filter.photo">Photography</button>
+      <button type="button" aria-pressed="false" data-cat="Video Editing" data-i18n="filter.film">Video</button>
+      <button type="button" aria-pressed="false" data-cat="Photography" data-i18n="filter.photo">Photo</button>
     </div>
     <button class="sound archive-sound" type="button" aria-pressed="false">
       <span class="sound-bars" aria-hidden="true"><i></i><i></i><i></i></span>
