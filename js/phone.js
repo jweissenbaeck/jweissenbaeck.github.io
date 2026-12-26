@@ -102,8 +102,7 @@ const all = make(`<div class="g" role="dialog" aria-modal="true" aria-labelledby
 </div>`);
 const vita = make(`<div class="g v" role="dialog" aria-modal="true" aria-labelledby="v-title" hidden>
   <button class="g-back glass" type="button"><i class="ar ar-back" aria-hidden="true"></i>${said('room.back')}</button>
-  <div class="g-head"><h1 class="big" id="v-title">CV</h1></div>
-  <a class="c-write v-save" download>${said('cv.save')}<i class="ar ar-down" aria-hidden="true"></i></a>
+  <div class="g-head"><h1 class="big" id="v-title">CV</h1><a class="c-write v-save" download>${said('cv.save')}<i class="ar ar-down" aria-hidden="true"></i></a></div>
   <div class="v-list"></div>
 </div>`);
 const sheet = make(`<div class="s" role="dialog" aria-labelledby="s-title" hidden>
