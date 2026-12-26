@@ -6,10 +6,10 @@ The portfolio of Jacob Weissenbäck, UI/UX designer from Salzburg. Black and whi
 
 - **Hero:** the name in two lines, and liquid glass that bends its letters and can be pulled about.
 - **About me:** scrolled on, the two lines of the name part, and the glass flows between them and turns into the portrait. Beside it one sentence comes up line by line, with my tools under it, in groups.
-- **Selected Work:** a row of cards as on a phone, title and kind under each, pulled with the mouse or moved with two arrows, which bring the next project to the middle. The page scrolls past it.
+- **A closer look:** a row of cards as on a phone, title and kind under each, pulled with the mouse or moved with two arrows, which bring the next project to the middle. The page scrolls past it.
 - **What I do and love:** names round a drum that the page turns, each with its picture.
 - **Contact:** one word, one button, the profiles, and a calm sea with the small print.
-- **CV:** a page of its own (`/#cv`). The steps at each company are joined by a line, with how long each lasted; under them my studies. Only the dot of the step I am at now is filled (it goes by the date). On the left a year rolls to the one under the mouse, with the PDF button under it. A click opens what I did there, on a sheet of glass.
+- **CV:** a page of its own (`/#cv`). The steps at each company are joined by a line, with how long each lasted; under them my studies. Only the dot of the newest step is filled. On the left a year rolls to the one under the mouse, with the PDF button under it. A click opens what I did there, on a sheet of glass.
 - **All projects:** five columns (`/#projects`), scrolled or pulled up and down and filtered by discipline. It pours out of the button that opened it.
 - **Light and dark:** as the device is set, until chosen in the dock; the change eats its way across the page like fire through paper.
 
@@ -30,7 +30,7 @@ Windows narrower than 768 px, and phones in either direction, get a version of t
 
 - **Hero:** the name, and liquid glass that bends its letters (`js/drop.js`, one WebGL 2 shader). It is pulled about by the finger and stays where it is put; scrolled on, it turns into the portrait.
 - **About me:** the portrait, and a few sentences that come in line by line (`me.text` in `js/i18n.js`; `{kind|words}` marks the words that count).
-- **Selected Work:** a row of cards, swiped or moved with two arrows.
+- **A closer look:** a row of cards, swiped or moved with two arrows.
 - **What I do and love:** names round a drum. The page turns it from the first to the last, and each name has its picture (`loves` in `js/phone.js`, pictures in `img/loves`).
 - **Light and dark:** as the phone is set, until chosen in the menu. There is no sound on a phone.
 - **Contact:** one button, the profiles, and the small print in the calm sea the page ends in (`js/water.js`).
@@ -102,10 +102,11 @@ Everything in it is in `js/cv.js`. The page `/#cv` follows by itself. The two PD
 
 Each project is one entry in the `.work-list` in `index.html`:
 
-- `data-selected` puts the project into "Selected Work".
+- `data-selected` puts the project into "A closer look" on the first page. The list is in the order of time, the newest first.
+- `data-ongoing` is for a project that still goes on: "2025 – now" is shown instead of "2025". The year may also be left empty.
 - The `img` is its cover, upright (4:5).
 - The first picture in `data-pictures` fills the whole screen in the large version, so it should be a landscape one, at least 1600 px wide.
-- The twelve selected projects are templates for now ("Project 01" to "Project 12"). Their pictures in `img/examples` are only examples. Delete that folder once every project has its own pictures.
+- The projects still have template pictures (`img/template`, plain grey) and lorem ipsum. Delete that folder once every project has its own pictures.
 - More pictures go into `data-pictures`, separated by spaces, up to six. They are shown under the text when the project is opened.
 - The text shown when the project is opened goes into `data-text`, with the German version in `data-text-de`. Separate paragraphs with an empty line. Without a text, a short "will follow soon" line is shown.
 - The `href` becomes a "View project" link under the text. With `href="#"` there is no link.
@@ -124,7 +125,8 @@ The second paragraph …" data-text-de="Lumina ist …">
 | What | Source | License |
 |---|---|---|
 | Textures and 3D models (concrete, stone, rock, wood, boulders) | [Poly Haven](https://polyhaven.com/) | CC0 |
-| Example pictures of the template projects (`img/examples`): views cut from the panoramas Lilienstein, Venice Sunset, Spiaggia di Mondello, Kiara 1 Dawn, Shanghai Bund, Rooftop Night, Wide Street 01, Hansaplatz; the app mockups drawn for this site from them | [Poly Haven](https://polyhaven.com/hdris) | CC0 |
+| Example pictures of earlier templates (`img/examples`, not shown at the moment): views cut from the panoramas Lilienstein, Venice Sunset, Spiaggia di Mondello, Kiara 1 Dawn, Shanghai Bund, Rooftop Night, Wide Street 01, Hansaplatz; the app mockups drawn for this site from them | [Poly Haven](https://polyhaven.com/hdris) | CC0 |
+| Template pictures of the projects (`img/template`): drawn for this site | | |
 | Chess (`img/loves/chess.webp`), in greys | [The People's Internet, Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Gold-Silver_Chess_Set.jpg) | CC0 |
 | Dumbbells (`img/loves/gym.webp`), in greys | [Singlespeedfahrer, Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Kurzhanteln_2_x_15_kg_1v2.jpg) | CC0 |
 | The other pictures in `img/loves`: drawn for this site, or made from `img/examples` | | |

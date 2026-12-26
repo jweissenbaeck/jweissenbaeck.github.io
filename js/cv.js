@@ -13,18 +13,19 @@ export const CV = [
     { from: '2027-01', role: 'UI / UX Design Professional' },
     { from: '2026-03', to: '2026-12', role: 'Junior UI / UX Designer',
       text: { en: ['High-fidelity prototyping', 'Building and developing a scalable design system', 'Bridge between design and development', 'AI integration in workflows'],
-        de: ['High-Fidelity Prototyping', 'Aufbau und Entwicklung eines skalierbaren Design Systems', 'Brücke zwischen Design und Development', 'KI-Integration in Workflows'] } },
-    { from: '2025-09', to: '2026-02', role: 'UI / UX Design Trainee' },
+        de: ['High-Fidelity Prototyping', 'Aufbau und Entwicklung eines skalierbaren Designsystems', 'Brücke zwischen Design und Development', 'KI-Integration in Workflows'] } },
+    { from: '2025-09', to: '2026-02', role: 'UI / UX Design Trainee',
+      text: { en: ['Onboarding', 'Design system', 'First projects of my own', 'Getting to know the workflow'], de: ['Einarbeitung', 'Designsystem', 'Erste eigene Projekte', 'Kennenlernen des Workflows'] } },
   ] },
   { at: { en: 'University of Salzburg', de: 'Universität Salzburg' }, study: true, steps: [
     { from: '2022-10', to: '2025-09', role: 'BSc', sub: { en: 'Digitalisation – Innovation – Society', de: 'Digitalisierung – Innovation – Gesellschaft' }, grade: { en: 'Grade 1.4', de: 'Note 1,4' },
-      text: { en: ['Grade 1.4 with distinction', 'Scholarship awarded'], de: ['Note 1,4 mit Auszeichnung', 'Stipendium erhalten'] } },
+      text: { en: ['Grade 1.4 with distinction', 'Scholarship awarded', 'Focus on human-computer interaction and design', 'Focus on geoinformatics'], de: ['Note 1,4 mit Auszeichnung', 'Stipendium erhalten', 'Schwerpunkt Human-Computer Interaction und Design', 'Schwerpunkt Geoinformatik'] } },
   ] },
   { at: { en: 'Internships', de: 'Praktika' }, apart: true, steps: [
     { from: '2023-08', to: '2023-08', role: intern, sub: cross,
-      text: { en: ['Digital design', 'Maintaining the database of vehicles and equipment'], de: ['Digital Design', 'Pflege der Fahrzeug- und Geräte-Datenbank'] } },
+      text: { en: ['Digital design', 'Maintaining the database of vehicles and equipment'], de: ['Digitales Design', 'Pflege der Fahrzeug- und Geräte-Datenbank'] } },
     { from: '2019-08', to: '2019-08', role: intern, sub: cross,
-      text: { en: ['Digital design', 'Data synchronisation and data entry in the staff database'], de: ['Digital Design', 'Datensynchronisation und Datenerfassung in der Mitarbeiterdatenbank'] } },
+      text: { en: ['Digital design', 'Data synchronisation and data entry in the staff database'], de: ['Digitales Design', 'Datensynchronisation und Datenerfassung in der Mitarbeiterdatenbank'] } },
   ] },
 ];
 export const said = (v, lang) => (typeof v === 'string' ? v : v?.[lang] ?? v?.en ?? '');
@@ -33,11 +34,6 @@ const day = (s, lang) => new Intl.DateTimeFormat(lang === 'de' ? 'de-AT' : 'en-G
 // "Sept 2025 – now"; a single month only once
 export function span({ from, to }, lang, t) {
   return from === to ? day(from, lang) : `${day(from, lang)} – ${to ? day(to, lang) : t('cv.today')}`;
-}
-// is this where I am at the moment?
-export function isNow({ from, to }) {
-  const now = new Date(), n = now.getFullYear() * 12 + now.getMonth();
-  return count(from) <= n && (!to || count(to) >= n);
 }
 // "10 months", "1 year 2 months": how long it lasted, or lasts by now
 export function lasted({ from, to }, t) {

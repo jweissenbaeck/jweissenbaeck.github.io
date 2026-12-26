@@ -22,7 +22,7 @@
 import { makeDrop, NAME } from './drop.js';
 import { makeWater } from './water.js';
 import { burn } from './burn.js';
-import { CV, said as word, span, lasted, since, isNow } from './cv.js';
+import { CV, said as word, span, lasted, since } from './cv.js';
 import { t, cat, apply as applyLang, setLang, onLang, getLang } from './i18n.js';
 
 const root = document.documentElement;
@@ -44,13 +44,15 @@ const projects = $$('.work-list .win').map((a) => {
   const cover = $('img', a).getAttribute('src'), [discipline, year] = $$('p span', a).map((s) => s.textContent);
   return {
     a, title: $('h3', a).textContent, discipline, year,
-    selected: a.hasAttribute('data-selected'),
+    selected: a.hasAttribute('data-selected'), ongoing: a.hasAttribute('data-ongoing'),
     // (none: a tile with its first letter)
     cover: /placeholder\.png$/.test(cover) ? '' : cover,
     pictures: (a.dataset.pictures || '').split(/\s+/).filter(Boolean),
   };
 });
 const selected = projects.filter((p) => p.selected);
+// (a project that goes on: "2025 – now"; the year may be missing)
+const yearOf = (p) => (p.year && p.ongoing ? `${p.year}\u00a0–\u2060\u00a0${t('cv.today')}` : p.year), metaOf = (p) => [cat(p.discipline), yearOf(p)].filter(Boolean).join(', ');
 const mail = $('.foot-mail').href;
 const profiles = $$('.foot-links a').map((a) => ({ href: a.href, name: a.textContent.trim() }));
 const kinds = $$('.archive-filter button').map((b) => b.cloneNode(true));
@@ -432,8 +434,6 @@ document.addEventListener('click', (e) => {
   more(false);
   const id = a.getAttribute('href').slice(1);
   const page = pages[id];
-  // (out of a step of my CV: first its sheet goes)
-  if (page && layers.includes(jobLayer)) { closeLayer(() => swapPage(page, a)); return; }
   if (page) { if (layers[0] === page) page.el.scrollTo({ top: 0, behavior: 'smooth' }); else if (layers.length) swapPage(page, a); else openLayer(page, a); return; }
   if (layers.length) closeLayer(() => goTo(id), true); else goTo(id);
 });
@@ -491,8 +491,8 @@ function filter(anew) {
 }
 kinds.forEach((b) => b.addEventListener('click', () => { chosen = b.dataset.cat; filter(true); }));
 function writeLists() {
-  tiles.forEach((li, i) => { $('.g-kind', li).textContent = `${cat(projects[i].discipline)}, ${projects[i].year}`; });
-  cards.forEach((li, i) => { $('small', li).textContent = `${cat(selected[i].discipline)}, ${selected[i].year}`; });
+  tiles.forEach((li, i) => { $('.g-kind', li).textContent = metaOf(projects[i]); });
+  cards.forEach((li, i) => { $('small', li).textContent = metaOf(selected[i]); });
 }
 writeLists();
 filter();
@@ -505,14 +505,14 @@ function writeVita() {
   const lang = getLang();
   $('.v-save').href = `cv/CV-Jacob-Weissenbaeck-${lang}.pdf`;
   steps.innerHTML = CV.map((c, i) => `<section class="${c.apart ? 'is-apart' : c.study ? 'is-study' : ''}"><header><h2>${word(c.at, lang)}</h2><p>${since(c, lang, t)}</p></header>
-    ${c.steps.map((e, k) => `<article${isNow(e) ? ' class="is-now"' : ''}><h3><button type="button" aria-haspopup="dialog" data-job="${i} ${k}">${word(e.role, lang)}<i class="v-plus" aria-hidden="true"></i></button></h3>${e.sub ? `<p>${word(e.sub, lang)}</p>` : ''}<p>${c.study ? word(e.grade, lang) : whenOf(e)}</p></article>`).join('')}</section>`).join('');
+    ${c.steps.map((e, k) => `<article${e === CV[0].steps[0] ? ' class="is-now"' : ''}><h3><button type="button" aria-haspopup="dialog" data-job="${i} ${k}">${word(e.role, lang)}<i class="v-plus" aria-hidden="true"></i></button></h3>${e.sub ? `<p>${word(e.sub, lang)}</p>` : ''}<p>${c.study ? word(e.grade, lang) : whenOf(e)}</p></article>`).join('')}</section>`).join('');
 }
 writeVita();
 function openJob(b) {
   const [i, k] = b.dataset.job.split(' ').map(Number), lang = getLang(), c = CV[i], e = c.steps[k], from = b.closest('article').getBoundingClientRect();
   jobBox.innerHTML = `<p class="j-at">${word(c.at, lang)}</p>
-    <h2 id="j-title">${word(e.role, lang)}</h2>${e.sub ? `<p class="j-sub">${word(e.sub, lang)}</p>` : ''}<p class="j-when">${whenOf(e)}</p>
-    ${e.text ? `<ul>${word(e.text, lang).map((s) => `<li>${s}</li>`).join('')}</ul>` : ''}<a class="c-write" href="#projects"><span>${t('cv.see')}</span><i class="ar" aria-hidden="true"></i></a><button class="j-close" type="button" aria-label="${t('close')}"><i aria-hidden="true"></i></button>`;
+    <h2 id="j-title">${word(e.role, lang)}</h2>${e.sub ? `<p class="j-sub">${word(e.sub, lang)}</p>` : ''}${c.study || c.apart ? '' : `<p class="j-when">${whenOf(e)}</p>`}
+    ${e.text ? `<ul>${word(e.text, lang).map((s) => `<li>${s}</li>`).join('')}</ul>` : ''}<button class="j-close" type="button" aria-label="${t('close')}"><i aria-hidden="true"></i></button>`;
   // (it comes from the side of the line that was touched, and goes back there)
   job.style.setProperty('--from', `${(clamp((from.top + from.height / 2 - innerHeight / 2) * 0.2, -60, 60)).toFixed(0)}px`);
   openLayer(jobLayer, b);
@@ -527,7 +527,7 @@ let open = -1;
 function writeSheet() {
   const p = projects[open], d = p.a.dataset, [kind, year] = $$('.s-meta span'), to = projects[(open + 1) % projects.length];
   kind.textContent = cat(p.discipline);
-  year.textContent = p.year;
+  year.textContent = yearOf(p);
   $('#s-title').textContent = p.title;
   const text = (getLang() === 'de' && d.textDe) || d.text || t('project.soon');
   $('.s-words').replaceChildren(...text.split(/\n\s*\n/).map((s) => { const el = document.createElement('p'); el.textContent = s.trim(); return el; }));

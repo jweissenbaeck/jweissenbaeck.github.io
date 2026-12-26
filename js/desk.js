@@ -20,7 +20,7 @@ import { makeDrop, NAME, CUT } from './drop.js';
 import { makeWater } from './water.js';
 import { makeLens } from './lens.js';
 import { burn } from './burn.js';
-import { CV, said as word, span, lasted, since, isNow } from './cv.js';
+import { CV, said as word, span, lasted, since } from './cv.js';
 import { TOOLS } from './tools.js';
 import { t, cat, apply as applyLang, setLang, onLang, getLang } from './i18n.js';
 
@@ -42,7 +42,7 @@ const projects = $$('.work-list .win').map((a) => {
   const cover = $('img', a).getAttribute('src'), [discipline, year] = $$('p span', a).map((s) => s.textContent);
   return {
     a, title: $('h3', a).textContent, discipline, year,
-    selected: a.hasAttribute('data-selected'),
+    selected: a.hasAttribute('data-selected'), ongoing: a.hasAttribute('data-ongoing'),
     // (none: a tile with its first letter)
     cover: /placeholder\.png$/.test(cover) ? '' : cover,
     pictures: (a.dataset.pictures || '').split(/\s+/).filter(Boolean),
@@ -51,6 +51,8 @@ const projects = $$('.work-list .win').map((a) => {
 // (the picture that fills a screen: the first of its own, else the cover)
 const wide = (p) => p.pictures[0] || p.cover;
 const selected = projects.filter((p) => p.selected);
+// (a project that goes on: "2025 – now"; the year may be missing)
+const yearOf = (p) => (p.year && p.ongoing ? `${p.year}\u00a0–\u2060\u00a0${t('cv.today')}` : p.year), metaOf = (p) => [cat(p.discipline), yearOf(p)].filter(Boolean).join(', ');
 const picture = (p) => (p.cover ? `<img src="${p.cover}" alt="" loading="lazy" decoding="async" draggable="false">` : letter(p));
 const mail = $('.foot-mail').href;
 const outside = $$('.foot-links a').map((a) => `<a href="${a.href}" target="_blank" rel="noopener"><span>${a.textContent.trim()}</span><i class="ar ar-up" aria-hidden="true"></i></a>`).join('');
@@ -790,8 +792,8 @@ planeEl.addEventListener('focusin', (e) => {
 });
 kinds.forEach((b) => b.addEventListener('click', () => { chosen = b.dataset.cat; nameAll(true); plane.tx = plane.ty = 0; spread(true); }));
 function writeLists() {
-  tiles.forEach((q) => { $('.g-kind', q.el).textContent = `${cat(q.p.discipline)}, ${q.p.year}`; });
-  cards.forEach((li, i) => { $('small', li).textContent = `${cat(selected[i].discipline)}, ${selected[i].year}`; });
+  tiles.forEach((q) => { $('.g-kind', q.el).textContent = metaOf(q.p); });
+  cards.forEach((li, i) => { $('small', li).textContent = metaOf(selected[i]); });
 }
 writeLists();
 
@@ -804,7 +806,7 @@ const beside = (i, by) => ring[(ring.indexOf(i) + by + ring.length) % ring.lengt
 function writeSheet() {
   const p = projects[open], d = p.a.dataset, [kind, year] = $$('.s-meta span', sheet);
   kind.textContent = cat(p.discipline);
-  year.textContent = p.year;
+  year.textContent = yearOf(p);
   const h = $('#s-title');
   h.innerHTML = '<span></span>'; h.firstElementChild.textContent = p.title;
   const text = (getLang() === 'de' && d.textDe) || d.text || t('project.soon');
@@ -894,7 +896,7 @@ function writeVita() {
   const lang = getLang();
   vitaBody.innerHTML = `<div class="v-side"><div class="v-year" aria-hidden="true">${'<span><i>0<br>1<br>2<br>3<br>4<br>5<br>6<br>7<br>8<br>9</i></span>'.repeat(4)}</div><a class="v-save live" href="${pdf()}" download><span>${t('cv.save')}</span><i class="ar ar-down" aria-hidden="true"></i></a></div>
     <div class="v-list"><i class="v-mark" aria-hidden="true"></i>${CV.map((c, i) => `<section class="${c.apart ? 'is-apart' : c.study ? 'is-study' : ''}"><header><h2>${word(c.at, lang)}</h2><p>${since(c, lang, t)}</p></header>
-      ${c.steps.map((e, k) => `<article${isNow(e) ? ' class="is-now"' : ''} data-year="${e.from.slice(0, 4)}"><h3><button type="button" aria-haspopup="dialog" data-job="${i} ${k}">${word(e.role, lang)}</button></h3><p>${[word(e.sub, lang), ...(c.study ? [word(e.grade, lang)] : [span(e, lang, t), lasted(e, t)])].filter(Boolean).join(', ')}</p><i class="v-plus" aria-hidden="true"></i></article>`).join('')}</section>`).join('')}</div>`;
+      ${c.steps.map((e, k) => `<article${e === CV[0].steps[0] ? ' class="is-now"' : ''} data-year="${e.from.slice(0, 4)}"><h3><button type="button" aria-haspopup="dialog" data-job="${i} ${k}">${word(e.role, lang)}</button></h3><p>${[word(e.sub, lang), ...(c.study ? [word(e.grade, lang)] : [span(e, lang, t), lasted(e, t)])].filter(Boolean).join(', ')}</p><i class="v-plus" aria-hidden="true"></i></article>`).join('')}</section>`).join('')}</div>`;
   stations = $$('article', vitaBody); figures = $$('.v-year i', vitaBody);
 }
 // (the shade lies behind the station the mouse was on last, at first behind the newest;
@@ -920,8 +922,8 @@ job.addEventListener('pointerover', (e) => bead?.swell(!!e.target.closest('.j-cl
 function openJob(b) {
   const [i, k] = b.dataset.job.split(' ').map(Number), lang = getLang(), c = CV[i], e = c.steps[k], from = b.closest('article').getBoundingClientRect();
   job.innerHTML = `<div class="j-box"><p class="j-at">${word(c.at, lang)}</p>
-    <h2 id="j-title">${word(e.role, lang)}</h2>${e.sub ? `<p class="j-sub">${word(e.sub, lang)}</p>` : ''}<p class="j-when">${[span(e, lang, t), lasted(e, t)].filter(Boolean).join(', ')}</p>
-    ${e.text ? `<ul>${word(e.text, lang).map((s) => `<li>${s}</li>`).join('')}</ul>` : ''}<a class="c-write live" href="#projects"><span>${t('cv.see')}</span><i class="ar" aria-hidden="true"></i></a></div><button class="j-close" type="button" aria-label="${t('close')}"><i aria-hidden="true"></i></button>`;
+    <h2 id="j-title">${word(e.role, lang)}</h2>${e.sub ? `<p class="j-sub">${word(e.sub, lang)}</p>` : ''}${c.study || c.apart ? '' : `<p class="j-when">${[span(e, lang, t), lasted(e, t)].filter(Boolean).join(', ')}</p>`}
+    ${e.text ? `<ul>${word(e.text, lang).map((s) => `<li>${s}</li>`).join('')}</ul>` : ''}</div><button class="j-close" type="button" aria-label="${t('close')}"><i aria-hidden="true"></i></button>`;
   job.append(beadBox);
   job._from = from;
   job.showModal();
@@ -948,9 +950,6 @@ async function closeJob() {
 vitaBody.addEventListener('click', (e) => { const b = e.target.closest('[data-job]'); if (b) openJob(b); });
 job.addEventListener('cancel', (e) => { e.preventDefault(); closeJob(); });
 job.addEventListener('click', (e) => {
-  const a = e.target.closest('a');
-  // (on to the projects: the page pours out of the button)
-  if (a) { e.preventDefault(); e.stopPropagation(); swapPage(allLayer, a); bead?.show(false); job.close(); return; }
   if (e.target === job || e.target.closest('.j-close')) closeJob();
 });
 writeVita();

@@ -275,7 +275,6 @@
 .j h2 { margin-left: -.03em; font-size: 42px; font-weight: 680; font-stretch: 106%; line-height: 1; letter-spacing: -.05em; }
 .j-when { margin-top: 12px; }
 .j ul { margin: 30px 0 0; padding: 0; list-style: none; font-size: 20px; font-weight: 580; letter-spacing: -.025em; } .j li { padding: 13px 0; } .j li + li { border-top: 1px solid var(--wash); }
-.j .c-write { min-height: 64px; margin-top: 30px; font-size: 18px; }
 [data-theme="dark"] .j-box { background: linear-gradient(150deg, rgba(255,255,255,.09), rgba(255,255,255,0) 46%), rgba(34,34,34,.6); box-shadow: inset 0 0 0 1px rgba(255,255,255,.13), inset 0 1.5px 0 rgba(255,255,255,.24), 0 30px 90px rgba(0,0,0,.6); }
 
 /* one project ------------------------------------------------------------------------------ */

@@ -1281,7 +1281,7 @@ addEventListener('keydown', (e) => {
   }
 });
 // filters: a year, from the list under the chevron, and a discipline ----------
-const years = [...new Set(projects.map((p) => p.meta[1]))].sort((a, b) => b - a);
+const years = [...new Set(projects.map((p) => p.meta[1]).filter(Boolean))].sort((a, b) => b - a);
 const filter = { cat: '', year: '' };         // it opens on every year
 const catButtons = $$('.archive-filter button');
 const yearBtn = $('.year-btn');
