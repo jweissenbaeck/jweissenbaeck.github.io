@@ -35,6 +35,7 @@ Windows narrower than 768 px, and phones in either direction, get a version of t
 - **Light and dark:** as the phone is set, until chosen in the menu. There is no sound on a phone.
 - **Contact:** one button, the profiles, and the small print in the calm sea the page ends in (`js/water.js`).
 - **All projects:** a page of its own (`/#projects`), two columns, filtered by discipline.
+- **CV:** another page (`/#cv`), from the same `js/cv.js` as the large one. A step opens where it stands; the PDF is one tap away.
 - **The dock:** the glass bar at the lower edge is the navigation. It opens into the menu (language, dark mode, profiles), and over a project it holds the way out.
 
 The script in the head of `index.html` decides which version a visitor gets (a touch screen whose shorter side is at most 600 px). Tablets get the large version.

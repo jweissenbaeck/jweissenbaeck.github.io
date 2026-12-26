@@ -11,6 +11,8 @@
 //   contact   one button, three links, and the small print in the calm sea the page ends in
 //             (water.js)
 //   projects  a page of its own (#projects): every project, in two columns
+//   cv        another one (#cv): the steps of my curriculum vitae, each opens under the
+//             finger, and all of it as a PDF (cv.js)
 // All of it in light and in dark (data-theme on the root, chosen in the menu).
 // The dock at the lower edge is the one control: it opens into the menu (and
 // stays open until it is closed), and over a project it becomes that project's.
@@ -20,6 +22,7 @@
 import { makeDrop, NAME } from './drop.js';
 import { makeWater } from './water.js';
 import { burn } from './burn.js';
+import { CV, said as word, span, lasted, since } from './cv.js';
 import { t, cat, apply as applyLang, setLang, onLang, getLang } from './i18n.js';
 
 const root = document.documentElement;
@@ -97,6 +100,12 @@ const all = make(`<div class="g" role="dialog" aria-modal="true" aria-labelledby
   </div>
   <div class="g-cols"><ol></ol><ol></ol></div>
 </div>`);
+const vita = make(`<div class="g v" role="dialog" aria-modal="true" aria-labelledby="v-title" hidden>
+  <button class="g-back glass" type="button"><i class="ar ar-back" aria-hidden="true"></i>${said('room.back')}</button>
+  <div class="g-head"><h1 class="big" id="v-title">CV</h1></div>
+  <a class="c-write v-save" download>${said('cv.save')}<i class="ar ar-down" aria-hidden="true"></i></a>
+  <div class="v-list"></div>
+</div>`);
 const sheet = make(`<div class="s" role="dialog" aria-labelledby="s-title" hidden>
   <div class="s-pics" tabindex="0"></div>
   <div class="s-text"><h2 id="s-title"></h2><p class="s-meta"><span></span><span></span></p><div class="s-words"></div>
@@ -110,12 +119,12 @@ const dock = make(`<div class="d glass is-away">
     <div class="d-out">${outside}</div>
   </div>
   <nav class="d-row d-main" aria-label="Menu"><i class="d-pill" aria-hidden="true"></i>
-    <a href="#me" data-i18n="nav.me"></a><a href="#contact" data-i18n="nav.contact"></a><a href="#projects" data-i18n="nav.projects"></a>
+    <a href="#me" data-i18n="nav.me"></a><a href="#contact" data-i18n="nav.contact"></a><a href="#projects" data-i18n="nav.projects"></a><a href="#cv">CV</a>
     <button class="d-btn" type="button" aria-expanded="false" aria-controls="more"><i aria-hidden="true"></i></button></nav>
   <div class="d-row d-sheet" inert><button class="d-close" type="button"><i aria-hidden="true"></i>${said('close')}</button><p aria-hidden="true"></p></div>
 </div>`);
 for (const el of [...document.body.children]) if (!el.matches('.skip, .loader, script')) el.remove();
-document.body.append(main, foot, all, sheet, dock);
+document.body.append(main, foot, all, vita, sheet, dock);
 $('.skip').href = '#work';
 
 // titles whose letters rise one by one, and the sentence, word by word --------
@@ -329,7 +338,10 @@ function shadeBar() {
 // layers over the page: all projects, one project. Each is a step of the
 // browser's history, so the phone's own way back closes it ----------------------
 const layers = [], pageTitle = document.title;
-const allLayer = { el: all, page: 'projects', opened() { drawAll(); $('.g-back').focus({ preventScroll: true }); } };
+const allLayer = { el: all, page: 'projects', opened() { drawAll(); $('.g-back', all).focus({ preventScroll: true }); } };
+const vitaLayer = { el: vita, page: 'cv', opened() { $('.g-back', vita).focus({ preventScroll: true }); } };
+const pages = { projects: allLayer, cv: vitaLayer }, nameOf = { projects: () => t('projects.all'), cv: () => 'CV' };
+const nameTab = () => { const id = layers[0]?.page; document.title = id ? `${nameOf[id]()}, Jacob Weissenbäck` : pageTitle; };
 const sheetLayer = { el: sheet, opened() { $('.d-close').focus({ preventScroll: true }); } };
 function cover() {
   const n = layers.length, project = layers.includes(sheetLayer);
@@ -339,7 +351,7 @@ function cover() {
   $('.d-main').inert = project;
   $('.d-sheet').inert = !project;
   dock.classList.toggle('is-sheet', project);
-  document.title = layers.includes(allLayer) ? `${t('projects.all')}, Jacob Weissenbäck` : pageTitle;
+  nameTab();
   more(false);
   mark();
   placeDock();
@@ -364,6 +376,20 @@ function hide(l) {
   water.wake();
   l.from?.focus?.({ preventScroll: true });
 }
+// (from one page straight to the other: the new one comes in over the old one, and the way
+// back still leads home)
+function swapPage(l, from) {
+  const old = layers.pop();
+  old.el.inert = true;
+  old.el.style.zIndex = '';
+  l.el.style.zIndex = 31;
+  openLayer(l, from, false);
+  history.replaceState({ jw: 1, page: l.page }, '', `#${l.page}`);
+  setTimeout(() => {
+    l.el.style.zIndex = '';
+    if (!layers.includes(old)) { old.el.classList.remove('is-open'); old.el.hidden = true; }
+  }, reduced ? 0 : 560);
+}
 let after = null;   // what happens once the way back has been taken
 function closeLayer(then, everything = false) {
   if (!layers.length) return;
@@ -373,8 +399,8 @@ function closeLayer(then, everything = false) {
 addEventListener('popstate', (e) => {
   const depth = e.state?.jw || 0;
   while (layers.length > depth) hide(layers.pop());
-  // (forward again to the page of all projects)
-  if (e.state?.page === 'projects' && !layers.length) openLayer(allLayer, null, false);
+  // (forward again to one of the pages)
+  if (pages[e.state?.page] && !layers.length) openLayer(pages[e.state.page], null, false);
   const f = after;
   after = null;
   // (after the browser has put the page back where it was)
@@ -382,10 +408,10 @@ addEventListener('popstate', (e) => {
 });
 // (opened or reloaded with its address, that page is there; the way back from it
 // leads to this one)
-const straight = location.hash === '#projects';
+const straight = pages[location.hash.slice(1)];
 if (history.state?.jw || straight) history.replaceState(null, '', location.pathname + location.search);
 addEventListener('keydown', (e) => { if (e.key === 'Escape') { if (moreOpen) more(false); else closeLayer(); } });
-$('.g-back').addEventListener('click', () => closeLayer());
+$$('.g-back').forEach((b) => b.addEventListener('click', () => closeLayer()));
 $('.d-close').addEventListener('click', () => closeLayer());
 
 // the sections: a long way is not scrolled through, it is gone at once
@@ -402,7 +428,8 @@ document.addEventListener('click', (e) => {
   e.preventDefault();
   more(false);
   const id = a.getAttribute('href').slice(1);
-  if (id === 'projects') { if (layers.length) all.scrollTo({ top: 0, behavior: 'smooth' }); else openLayer(allLayer, a); return; }
+  const page = pages[id];
+  if (page) { if (layers[0] === page) page.el.scrollTo({ top: 0, behavior: 'smooth' }); else if (layers.length) swapPage(page, a); else openLayer(page, a); return; }
   if (layers.length) closeLayer(() => goTo(id), true); else goTo(id);
 });
 
@@ -417,7 +444,7 @@ function placeDock() {
   dock.style.height = `${row.offsetHeight + (moreOpen ? moreEl.offsetHeight : 0)}px`;
 }
 function mark() {
-  const id = layers.includes(allLayer) ? 'projects' : part, on = ways.find((a) => a.getAttribute('href') === `#${id}`);
+  const id = layers[0]?.page ?? part, on = ways.find((a) => a.getAttribute('href') === `#${id}`);
   ways.forEach((a) => { if (a === on) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current'); });
   pill.style.opacity = on ? 1 : 0;
   if (on) { pill.style.transform = `translate3d(${on.offsetLeft}px,0,0)`; pill.style.width = `${on.offsetWidth}px`; }
@@ -464,6 +491,26 @@ function writeLists() {
 }
 writeLists();
 filter();
+
+// my curriculum vitae: a step opens where it stands and shows what I did there ----
+const steps = $('.v-list');
+function writeVita() {
+  const lang = getLang(), opened = $$('[aria-expanded="true"]', steps).map((b) => b.dataset.step);
+  $('.v-save').href = `cv/CV-Jacob-Weissenbaeck-${lang}.pdf`;
+  steps.innerHTML = CV.map((c, i) => `<section class="${c.apart ? 'is-apart' : ''}"><header><h2>${word(c.at, lang)}</h2><p>${since(c, lang, t)}</p></header>
+    ${c.steps.map((e, k) => {
+    const id = `v-${i}-${k}`, when = [word(e.sub, lang), ...(c.study ? [word(e.grade, lang)] : [span(e, lang, t), lasted(e, t)]).map((x) => x.replace(/ (?=[\d,.]+$)|(?<=\d) (?=\p{L}+$)/gu, '\u00a0'))].filter(Boolean).join(', '), is = opened.includes(id);
+    return `<article><h3>${e.text ? `<button type="button" data-step="${id}" aria-expanded="${is}" aria-controls="${id}">${word(e.role, lang)}<i class="v-plus" aria-hidden="true"></i></button>` : word(e.role, lang)}</h3><p>${when}</p>${e.text ? `<div class="v-more" id="${id}"${is ? '' : ' inert'}><ul>${word(e.text, lang).map((x) => `<li>${x}</li>`).join('')}</ul></div>` : ''}</article>`;
+  }).join('')}</section>`).join('');
+}
+writeVita();
+steps.addEventListener('click', (e) => {
+  const b = $('button', e.target.closest('article') || steps);
+  if (!e.target.closest('article') || !b || e.target.closest('.v-more')) return;
+  const to = b.getAttribute('aria-expanded') !== 'true';
+  b.setAttribute('aria-expanded', to);
+  $('.v-more', b.closest('article')).inert = !to;
+});
 
 // one project: its pictures, swiped through, its words, and the next one -------
 const pics = $('.s-pics'), count = $('.d-sheet p'), next = $('.s-next');
@@ -589,7 +636,8 @@ onLang(() => {
   writeWords();
   writeLists();
   if (open >= 0) writeSheet();
-  if (layers.includes(allLayer)) document.title = `${t('projects.all')}, Jacob Weissenbäck`;
+  writeVita();
+  nameTab();
   layout();
   mark();
 });
@@ -600,7 +648,7 @@ showTheme();
 layout();
 onFrame();
 new ResizeObserver(layout).observe(main);
-if (straight) openLayer(allLayer);
+if (straight) openLayer(straight);
 const first = [$('img', jack).decode()];
 Promise.race([Promise.allSettled([document.fonts.load('700 40px Archivo'), document.fonts.ready, ...first]), new Promise((r) => setTimeout(r, 5000))]).then(() => {
   layout();
