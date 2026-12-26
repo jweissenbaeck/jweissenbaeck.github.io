@@ -73,7 +73,7 @@ const main = make(`<main>
   <div class="h-role"><p data-i18n="hero.what"></p><p data-i18n="hero.where"></p></div>
   <canvas class="h-drop" aria-hidden="true"></canvas>
   <div class="h-me"><h2 data-i18n="nav.me"></h2><p class="h-say"></p><dl class="h-tools"></dl></div>
-  <div class="h-place"><div class="h-jack"><img src="img/jacob.webp" alt="Jacob Weissenbäck"><div class="h-behind" aria-hidden="true"><p></p></div><img class="h-front" src="img/jacob-front.webp" alt="" aria-hidden="true"></div></div>
+  <div class="h-place"><div class="h-jack"><img src="img/jacob.webp" alt="Jacob Weissenbäck"></div></div>
 </div></section>
 <section class="w" id="work" aria-labelledby="work-title"><div class="w-way"><div class="w-stage">
   <div class="w-head"><h2 class="big" id="work-title" data-i18n="work.title"></h2>
@@ -138,9 +138,8 @@ function writeWords() {
   });
   // (every word in a frame of its own, out of which it comes up)
   const text = t('me.lead'), lang = getLang();
-  say.innerHTML = `<span class="sr">${text}</span>${text.split(' ').map((w) => `<span class="h-word" aria-hidden="true"><i>${w}</i></span>`).join(' ')}`;
+  say.innerHTML = `<span class="sr">${text}</span>${text.split(' ').map((w) => `<span class="h-word" aria-hidden="true"><i data-w="${w}">${w}</i></span>`).join(' ')}`;
   $('.h-tools').innerHTML = TOOLS.map(({ name: n, list }, i) => `<div style="--n:${i}"><dt>${word(n, lang)}</dt><dd>${list.map(([tool, box, drawn]) => `<span><svg viewBox="${box}" aria-hidden="true">${drawn}</svg>${tool}</span>`).join('')}</dd></div>`).join('');
-  $('.h-behind p').innerHTML = `<span>${[...new Set(projects.map((p) => p.discipline))].map((d) => `<b>${cat(d)}</b>`).join('')}</span>`.repeat(2);
   const many = $('.d-main a[href="#projects"]');
   many.setAttribute('aria-label', `${t('nav.projects')} (${projects.length})`);
   many.innerHTML = `${t('nav.projects')}<sup aria-hidden="true">${projects.length}</sup>`;
@@ -157,7 +156,7 @@ const put = (el, transform, opacity = 1) => {
 const down = (y) => (Math.abs(y) < 0.05 ? 'none' : `translate3d(0,${y.toFixed(1)}px,0)`);
 const topOf = (el) => { let y = 0; for (let e = el; e; e = e.offsetParent) y += e.offsetTop; return y; };
 
-const hero = $('.h'), stage = $('.h-stage'), nameLines = $$('.h-name svg'), role = $('.h-role'), name = $('.h-name'), who = $('.h-me'), jack = $('.h-jack'), face = $('img', jack), front = $('.h-front'), behind = $('.h-behind');
+const hero = $('.h'), stage = $('.h-stage'), nameLines = $$('.h-name svg'), role = $('.h-role'), name = $('.h-name'), who = $('.h-me'), jack = $('.h-jack'), face = $('img', jack);
 const work = $('.w'), workStage = $('.w-stage'), strip = $('.w-strip'), rows = $$('.w-strip li'), cards = rows.filter((li) => !li.matches('.w-end')), cardPics = cards.map((li) => $('.w-pic', li).firstElementChild), about = $('.a'), aboutStage = $('.a-stage'), track = $('.a-track'), drumBox = $('.a-drum'), names = $$('.a-drum li'), print = $('.a-pic'), prints = $$('.a-pic img');
 let vh = 0, vw = 0, lines = [], page = 0;
 const at = {};
@@ -188,16 +187,14 @@ function measure() {
   // my picture fills the right side, as high as the screen; the words have the left one
   if (upright) Object.assign(pic, { x: 14, y: 14, w: vw - 28, h: vh * 0.46 }); else { pic.x = Math.round(vw * 0.6); pic.y = 14; pic.w = vw - pic.x - 14; pic.h = vh - 28; }
   jack.style.cssText = `left:${pic.x}px;top:${pic.y}px;width:${pic.w}px;height:${pic.h}px`; jack._o = jack._t = undefined;
-  // (the words are placed on the picture, 1100 by 1120, however much of it is seen)
-  const grown = Math.max(pic.w / 1100, pic.h / 1120), onto = (y) => y * grown - 0.3 * (1120 * grown - pic.h);
-  front.style.cssText = `left:${(320 * grown - 0.5 * (1100 * grown - pic.w)).toFixed(2)}px;top:${onto(120).toFixed(2)}px;width:${(460 * grown).toFixed(2)}px;height:${(500 * grown).toFixed(2)}px`;
-  behind.style.top = `${onto(285).toFixed(1)}px`; behind.style.fontSize = `${(318 * grown).toFixed(1)}px`; behind._t = behind._o = undefined;
   const top = upright ? pic.y + pic.h + 26 : 28, high = vh - top - 118, facts = $('.h-tools');
   who.style.cssText = `left:${gut}px;top:${top}px;width:${upright ? vw - 2 * gut : pic.x - gut - vw * 0.05}px;height:${high}px`; who._o = who._t = undefined;
+  $$('i', say).forEach((i) => { i.textContent = i.dataset.w; });
   fill(say, high - facts.offsetHeight - (upright ? 104 : 96), Math.min(vw * (upright ? 0.066 : 0.05), 104));
   lines = [];
   let last = -99;
   $$('.h-word', say).forEach((w) => { if (w.offsetTop > last + 4) { last = w.offsetTop; lines.push([]); } lines[lines.length - 1].push(w.firstElementChild); });
+  swell.set();
   // (the title of the projects stays on one line beside its buttons)
   const title = $('.w-head h2'), head_ = title.parentElement, narrow = getComputedStyle(head_).flexDirection === 'column';
   fit(title, head_.clientWidth - 2 * gut - (narrow ? 0 : $('.w-steer').offsetWidth + 40), Math.min(vw * 0.074, vh * 0.13));
@@ -214,6 +211,49 @@ function measure() {
   measureDrum();
   drawnAt = -1;
 }
+
+// the sentence about me gives way under the mouse: the letters around it change their weight,
+// softly, like a swell that goes along with it, and come back. Each stands in a place of its
+// own, as wide as it was, so that nothing moves
+const swell = (() => {
+  const REST = 600, UNDER = 200, all_ = [], at_ = { x: 0, y: 0, on: false };
+  let running = false, last = 0, size = 80;
+  function set() {
+    all_.length = 0;
+    if (!mouse || reduced) return;
+    const range = document.createRange(), box = say.getBoundingClientRect();
+    size = parseFloat(getComputedStyle(say).fontSize);
+    const words_ = $$('i', say).map((i) => {
+      const text = i.firstChild, n = text.length, shift = i.getBoundingClientRect().top - i.parentElement.getBoundingClientRect().top - parseFloat(getComputedStyle(i.parentElement).paddingTop);
+      return [i, Array.from({ length: n }, (_, k) => { range.setStart(text, k); range.setEnd(text, k + 1); const r = range.getBoundingClientRect(); return { c: text.data[k], x: r.left - box.left, y: r.top - shift - box.top + r.height / 2, w: r.width }; })];
+    });
+    for (const [i, letters_] of words_) {
+      i.replaceChildren(...letters_.map((l) => {
+        const el = document.createElement('b');
+        el.textContent = l.c; el.style.width = `${(l.w / size).toFixed(4)}em`;
+        all_.push({ el, x: l.x + l.w / 2, y: l.y, k: 0, shown: REST });
+        return el;
+      }));
+    }
+  }
+  function frame(now) {
+    const dt = Math.min(0.05, (now - last) / 1000), box = say.getBoundingClientRect(), x = at_.x - box.left, y = at_.y - box.top, wide_ = size * 2.3;
+    let still = true;
+    last = now;
+    for (const l of all_) {
+      const d = Math.hypot(l.x - x, (l.y - y) * 1.15) / wide_, to = at_.on && d < 1 ? (1 - d * d) ** 2 : 0;
+      l.k += (to - l.k) * (1 - Math.exp(-dt * (to > l.k ? 11 : 3.6)));
+      if (Math.abs(to - l.k) < 0.004) l.k = to; else still = false;
+      const weight = Math.round((REST + (UNDER - REST) * l.k) / 10) * 10;
+      if (weight !== l.shown) { l.shown = weight; l.el.style.fontWeight = weight === REST ? '' : weight; }
+    }
+    if (still) running = false; else requestAnimationFrame(frame);
+  }
+  function wake() { if (!running && all_.length) { running = true; last = performance.now(); requestAnimationFrame(frame); } }
+  who.addEventListener('pointermove', (e) => { if (e.pointerType !== 'mouse') return; at_.x = e.clientX; at_.y = e.clientY; at_.on = true; wake(); }, { passive: true });
+  who.addEventListener('pointerleave', () => { at_.on = false; wake(); });
+  return { set };
+})();
 
 // hero: the water, the name parting, my picture between its lines, the text ---------
 let began = 0;
@@ -247,10 +287,6 @@ function drawHero(y) {
   put(jack, down(lift), reduced ? smooth(0.3, 0.7, s) : drop.turns() ? (to < 1 ? 0 : 1) : to);
   drop.scroll(-Math.min(y, vh), y - wasY, -40 * f, 1 - f, 1 - smooth(0.13, 0.24, s), [to, show_], [0, near]);
   wasY = y;
-  // (once it is there, what I do goes by behind my head: on the picture lie the words, and on
-  // them my head once more, without the wall)
-  const q_ = smooth(THERE + 0.06, THERE + 0.5, s);
-  put(behind, reduced ? 'none' : `translate3d(0,${((1 - q_) * 60).toFixed(1)}px,0)`, q_);
   put(who, down(lift), smooth(TEXT[0] - 0.12, TEXT[0] + 0.06, s));
   const each = (TEXT[1] - TEXT[0]) / (lines.length + 2);
   lines.forEach((line, i) => { const q = smooth(0, 3, (s - TEXT[0]) / each - i); line.forEach((w) => put(w, reduced || q === 1 ? 'none' : `translate3d(0,${((1 - q) * 118).toFixed(1)}%,0)`)); });
@@ -1028,7 +1064,7 @@ layout();
 onFrame();
 new ResizeObserver(() => { if (root.scrollHeight !== page) layout(); }).observe(main);
 if (straight) openLayer(straight);
-Promise.race([Promise.allSettled([document.fonts.load('700 40px Archivo'), document.fonts.ready, face.decode(), front.decode()]), new Promise((r) => setTimeout(r, 4000))]).then(() => {
+Promise.race([Promise.allSettled([document.fonts.load('700 40px Archivo'), document.fonts.ready, face.decode()]), new Promise((r) => setTimeout(r, 4000))]).then(() => {
   layout();
   if (straight === allLayer) spread();
   // (what has to be prepared before it can be drawn for the first time is drawn once behind
@@ -1036,7 +1072,6 @@ Promise.race([Promise.allSettled([document.fonts.load('700 40px Archivo'), docum
   const once = make('<div class="once" aria-hidden="true" inert></div>');
   once.append(...[jack, workStage, aboutStage, dock].map((el) => { const c = el.cloneNode(true); c.style.cssText = ''; return c; }));
   $('.d', once).classList.remove('is-away');
-  $('.h-behind', once).style.opacity = 1;
   $$('[id]', once).forEach((el) => el.removeAttribute('id'));
   document.body.append(once);
   return new Promise((r) => setTimeout(r, 200)).then(() => once.remove());
