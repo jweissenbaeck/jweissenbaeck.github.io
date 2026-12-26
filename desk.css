@@ -79,10 +79,17 @@
 .h-me h2 { margin-bottom: 40px; font-size: clamp(17px, 1.32vw, 28px); font-weight: 560; line-height: 1.2; }
 .h-say { font-weight: 600; font-stretch: 106%; line-height: 1.04; letter-spacing: -.05em; }
 .h-word { display: inline-block; overflow: hidden; margin: -.1em -.05em -.2em; padding: .1em .05em .2em; vertical-align: top; }
-.h-word b { display: inline-flex; justify-content: center; font-weight: inherit; white-space: pre; }
 .h-word i { display: inline-block; font-style: normal; will-change: transform; }
 .h-tools { position: absolute; left: 0; right: 0; bottom: 0; display: flex; flex-wrap: wrap; gap: 8px; margin: 0; font-size: clamp(12.5px, 1.01vw, 22px); font-weight: 580; line-height: 1.3; }
 .h-tools > div { --k: clamp(0, var(--come) * 2.2 - var(--n) * .4, 1); flex: 1 1 auto; box-sizing: border-box; padding: 1em .95em 1.1em; border-radius: 22px; background: var(--work); opacity: var(--k); transform: translate3d(0, calc((1 - var(--k)) * 26px), 0); }
+/* (their grounds lie under them, so that they can move on their own) */
+.h-tools.is-live > div { background: none; }
+.t-under { position: absolute; left: 0; right: 0; bottom: 0; }
+.t-under > i { --k: clamp(0, var(--come) * 2.2 - var(--n, 0) * .4, 1); position: absolute; inset: 0; opacity: var(--k); transform: translate3d(0, calc((1 - var(--k)) * 26px), 0); }
+.t-under > i > i, .t-under > .t-ink { position: absolute; inset: 0 auto 0 0; border-radius: 22px; background: var(--work); }
+.t-under > .t-ink { background: var(--ink); opacity: 0; transition: opacity .28s; } .t-under > .t-ink.is-on { opacity: 1; }
+.h-tools :is(dt, em) { transition: color .3s; } .h-tools .is-on, .h-tools .is-on dt { color: var(--paper); }
+.h-tools em { font-style: normal; } .h-tools svg { transform-origin: 0 0; transition: color .3s; }
 .h-tools :is(dt, dd) { margin: 0; }
 .h-tools dt { margin-bottom: .8em; color: var(--soft); }
 .h-tools dd { display: grid; grid-template-rows: repeat(3, auto); grid-auto-flow: column; justify-content: start; gap: .66em 1em; }

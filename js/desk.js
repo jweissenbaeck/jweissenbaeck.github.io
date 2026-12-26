@@ -138,8 +138,8 @@ function writeWords() {
   });
   // (every word in a frame of its own, out of which it comes up)
   const text = t('me.lead'), lang = getLang();
-  say.innerHTML = `<span class="sr">${text}</span>${text.split(' ').map((w) => `<span class="h-word" aria-hidden="true"><i data-w="${w}">${w}</i></span>`).join(' ')}`;
-  $('.h-tools').innerHTML = TOOLS.map(({ name: n, list }, i) => `<div style="--n:${i}"><dt>${word(n, lang)}</dt><dd>${list.map(([tool, box, drawn]) => `<span><svg viewBox="${box}" aria-hidden="true">${drawn}</svg>${tool}</span>`).join('')}</dd></div>`).join('');
+  say.innerHTML = `<span class="sr">${text}</span>${text.split(' ').map((w) => `<span class="h-word" aria-hidden="true"><i>${w}</i></span>`).join(' ')}`;
+  $('.h-tools').innerHTML = TOOLS.map(({ name: n, list }, i) => `<div style="--n:${i}"><dt>${word(n, lang)}</dt><dd>${list.map(([tool, box, drawn]) => `<span><svg viewBox="${box}" aria-hidden="true">${drawn}</svg><em>${tool}</em></span>`).join('')}</dd></div>`).join('');
   const many = $('.d-main a[href="#projects"]');
   many.setAttribute('aria-label', `${t('nav.projects')} (${projects.length})`);
   many.innerHTML = `${t('nav.projects')}<sup aria-hidden="true">${projects.length}</sup>`;
@@ -189,12 +189,11 @@ function measure() {
   jack.style.cssText = `left:${pic.x}px;top:${pic.y}px;width:${pic.w}px;height:${pic.h}px`; jack._o = jack._t = undefined;
   const top = upright ? pic.y + pic.h + 26 : 28, high = vh - top - 118, facts = $('.h-tools');
   who.style.cssText = `left:${gut}px;top:${top}px;width:${upright ? vw - 2 * gut : pic.x - gut - vw * 0.05}px;height:${high}px`; who._o = who._t = undefined;
-  $$('i', say).forEach((i) => { i.textContent = i.dataset.w; });
   fill(say, high - facts.offsetHeight - (upright ? 104 : 96), Math.min(vw * (upright ? 0.066 : 0.05), 104));
   lines = [];
   let last = -99;
   $$('.h-word', say).forEach((w) => { if (w.offsetTop > last + 4) { last = w.offsetTop; lines.push([]); } lines[lines.length - 1].push(w.firstElementChild); });
-  swell.set();
+  shelf.set();
   // (the title of the projects stays on one line beside its buttons)
   const title = $('.w-head h2'), head_ = title.parentElement, narrow = getComputedStyle(head_).flexDirection === 'column';
   fit(title, head_.clientWidth - 2 * gut - (narrow ? 0 : $('.w-steer').offsetWidth + 40), Math.min(vw * 0.074, vh * 0.13));
@@ -212,46 +211,105 @@ function measure() {
   drawnAt = -1;
 }
 
-// the sentence about me gives way under the mouse: the letters around it change their weight,
-// softly, like a swell that goes along with it, and come back. Each stands in a place of its
-// own, as wide as it was, so that nothing moves
-const swell = (() => {
-  const REST = 600, UNDER = 200, all_ = [], at_ = { x: 0, y: 0, on: false };
-  let running = false, last = 0, size = 80;
+// my tools, in cards that make room for one another: the one under the mouse opens, its signs
+// grow and stand side by side, the others draw together until only their signs are left. An
+// ink-coloured ground glides from card to card. Everything hangs on springs of its own.
+// (js moves what the style sheet has laid out; without a mouse, a tap opens a card)
+const shelf = (() => {
+  const box = $('.h-tools'), under_ = make('<div class="t-under" aria-hidden="true"></div>'), GAP = 8;
+  let cards_ = [], parts = [], grounds = [], ink = null, on = -1, plan = [], W = 0, H = 0, running = false, last = 0;
+  box.before(under_);
+  const spring = (at, stiff, soft = 0.82) => ({ at, to: at, v: 0, stiff, soft });
+  function pull_(s, dt) { s.v += ((s.to - s.at) * s.stiff - s.v * 2 * Math.sqrt(s.stiff) * s.soft) * dt; s.at += s.v * dt; if (Math.abs(s.to - s.at) < 0.002 && Math.abs(s.v) < 0.02) { s.at = s.to; s.v = 0; return false; } return true; }
   function set() {
-    all_.length = 0;
-    if (!mouse || reduced) return;
-    const range = document.createRange(), box = say.getBoundingClientRect();
-    size = parseFloat(getComputedStyle(say).fontSize);
-    const words_ = $$('i', say).map((i) => {
-      const text = i.firstChild, n = text.length, shift = i.getBoundingClientRect().top - i.parentElement.getBoundingClientRect().top - parseFloat(getComputedStyle(i.parentElement).paddingTop);
-      return [i, Array.from({ length: n }, (_, k) => { range.setStart(text, k); range.setEnd(text, k + 1); const r = range.getBoundingClientRect(); return { c: text.data[k], x: r.left - box.left, y: r.top - shift - box.top + r.height / 2, w: r.width }; })];
+    on = -1; parts = []; grounds = []; ink = null;
+    under_.replaceChildren();
+    box.classList.remove('is-live');
+    if (reduced) return;
+    const els = [...box.children];
+    els.forEach((el) => { el.classList.remove('is-on'); $$('dt, svg, em', el).forEach((e) => { e.style.transform = ''; e.style.opacity = ''; }); });
+    W = box.clientWidth; H = box.clientHeight;
+    if (els.some((el) => el.offsetTop !== els[0].offsetTop)) return;   // (in two rows there is no room for it)
+    cards_ = els.map((el, i) => {
+      const r = el.getBoundingClientRect(), of = (e) => { const q = e.getBoundingClientRect(); return { x: q.left - r.left, y: q.top - r.top, w: q.width, h: q.height }; };
+      const tools_ = $$('dd > span', el).map((s) => ({ svg: $('svg', s), em: $('em', s), a: of($('svg', s)), b: of($('em', s)) })), columns = [...new Set(tools_.map((q) => Math.round(q.a.x)))];
+      return { i, el, x: el.offsetLeft, w: el.offsetWidth, dt: $('dt', el), d: of($('dt', el)), tools: tools_, columns };
     });
-    for (const [i, letters_] of words_) {
-      i.replaceChildren(...letters_.map((l) => {
-        const el = document.createElement('b');
-        el.textContent = l.c; el.style.width = `${(l.w / size).toFixed(4)}em`;
-        all_.push({ el, x: l.x + l.w / 2, y: l.y, k: 0, shown: REST });
-        return el;
-      }));
+    const line = (el, key, stiff) => { const p = { el, x: spring(0, stiff), y: spring(0, stiff), s: spring(1, stiff, 0.7), o: spring(1, 210, 1), key }; parts.push(p); return p; };
+    cards_.forEach((c) => {
+      c.head = line(c.dt, 'dt', 190);
+      c.tools.forEach((q, j) => { q.p = line(q.svg, 'svg', 210 - j * 13); q.n = line(q.em, 'em', 200 - j * 13); });
+      const shell = make(`<i style="--n:${c.i}"><i></i></i>`);
+      under_.append(shell);
+      grounds.push({ el: shell.firstElementChild, l: spring(c.x, 190, 0.9), r: spring(c.x + c.w, 190, 0.9) });
+    });
+    const el = make('<i class="t-ink"></i>');
+    under_.append(el);
+    ink = { el, l: spring(0, 190, 0.9), r: spring(0, 190, 0.9) };
+    under_.style.height = `${H}px`;
+    box.classList.add('is-live');
+    aim(-1);
+    [...parts.flatMap((p) => [p.x, p.y, p.s, p.o]), ...grounds.flatMap((g) => [g.l, g.r])].forEach((s) => { s.at = s.to; });
+    draw();
+  }
+  // where everything stands when card k is open (-1: as laid out)
+  function aim(k) {
+    const sign = cards_[0].tools[0].a.w, air = sign * 0.5, shut = cards_.map((c) => Math.max(sign * 2.5, c.columns.length * sign + (c.columns.length - 1) * air + sign * 1.4));
+    const wide_ = W - GAP * (cards_.length - 1) - shut.reduce((a, b, i) => a + (i === k ? 0 : b), 0);
+    let x = 0;
+    plan = cards_.map((c, i) => { const w = k < 0 ? c.w : i === k ? wide_ : shut[i], at_ = k < 0 ? c.x : x; x += w + GAP; return [at_, at_ + w]; });
+    cards_.forEach((c, i) => {
+      const [l, r] = plan[i], dx = l - c.x;
+      grounds[i].l.to = l; grounds[i].r.to = r;
+      const tell = (p, px, py, ps, po) => { p.x.to = px; p.y.to = py; p.s.to = ps; p.o.to = po; p.o.stiff = po ? 150 : 1400; };   // (names go at once and come back calmly)
+      if (k < 0) { tell(c.head, 0, 0, 1, 1); c.tools.forEach((q) => { tell(q.p, 0, 0, 1, 1); tell(q.n, 0, 0, 1, 1); }); return; }
+      if (i === k) {
+        const pad = c.d.x * 1.35, each = (r - l - 2 * pad + sign * 0.4) / c.tools.length, large = Math.min(H * 0.38, each * 0.66), foot_ = H - c.d.y - c.tools[0].b.h;
+        tell(c.head, dx + pad - c.d.x, 0, 1, 1);
+        c.tools.forEach((q, j) => { const tx = pad + j * each; tell(q.p, dx + tx - q.a.x, foot_ - H * 0.06 - large - q.a.y, large / q.a.w, 1); tell(q.n, dx + tx - q.b.x, foot_ - q.b.y, 1, 1); });
+        return;
+      }
+      const inner = c.columns.length * sign + (c.columns.length - 1) * air, left = (r - l - inner) / 2, rows_ = Math.ceil(c.tools.length / c.columns.length), top_ = (H - rows_ * sign - (rows_ - 1) * air) / 2;
+      tell(c.head, dx + left - c.d.x, 0, 1, 0);
+      c.tools.forEach((q, j) => { const tx = left + Math.floor(j / rows_) * (sign + air); tell(q.p, dx + tx - q.a.x, top_ + (j % rows_) * (sign + air) - q.a.y, 1, 1); tell(q.n, dx + tx - q.b.x + sign * 0.6, top_ + (j % rows_) * (sign + air) - q.a.y, 1, 0); });
+    });
+  }
+  function draw() {
+    for (const p of parts) {
+      const still = !p.x.at && !p.y.at && p.s.at === 1;
+      p.el.style.transform = still ? '' : `translate(${p.x.at.toFixed(2)}px,${p.y.at.toFixed(2)}px)${p.key === 'svg' ? ` scale(${p.s.at.toFixed(4)})` : ''}`;
+      p.el.style.opacity = p.o.at === 1 ? '' : clamp(p.o.at).toFixed(3);
     }
+    for (const g of [...grounds, ink]) { g.el.style.transform = `translate(${g.l.at.toFixed(2)}px,0)`; g.el.style.width = `${Math.max(0, g.r.at - g.l.at).toFixed(2)}px`; }
   }
   function frame(now) {
-    const dt = Math.min(0.05, (now - last) / 1000), box = say.getBoundingClientRect(), x = at_.x - box.left, y = at_.y - box.top, wide_ = size * 2.3;
-    let still = true;
+    if (!ink) { running = false; return; }
+    let left = clamp((now - last) / 1000, 0.001, 0.05), moves = true;
     last = now;
-    for (const l of all_) {
-      const d = Math.hypot(l.x - x, (l.y - y) * 1.15) / wide_, to = at_.on && d < 1 ? (1 - d * d) ** 2 : 0;
-      l.k += (to - l.k) * (1 - Math.exp(-dt * (to > l.k ? 11 : 3.6)));
-      if (Math.abs(to - l.k) < 0.004) l.k = to; else still = false;
-      const weight = Math.round((REST + (UNDER - REST) * l.k) / 10) * 10;
-      if (weight !== l.shown) { l.shown = weight; l.el.style.fontWeight = weight === REST ? '' : weight; }
-    }
-    if (still) running = false; else requestAnimationFrame(frame);
+    const all_ = [...parts.flatMap((p) => [p.x, p.y, p.s, p.o]), ...[...grounds, ink].flatMap((g) => [g.l, g.r])];
+    while (left > 0) { const dt = Math.min(left, 0.008); left -= dt; moves = false; for (const s of all_) if (pull_(s, dt)) moves = true; }
+    draw();
+    if (moves) requestAnimationFrame(frame); else running = false;
   }
-  function wake() { if (!running && all_.length) { running = true; last = performance.now(); requestAnimationFrame(frame); } }
-  who.addEventListener('pointermove', (e) => { if (e.pointerType !== 'mouse') return; at_.x = e.clientX; at_.y = e.clientY; at_.on = true; wake(); }, { passive: true });
-  who.addEventListener('pointerleave', () => { at_.on = false; wake(); });
+  function open_(k) {
+    if (!ink || k === on) return;
+    const was = on;
+    on = k;
+    aim(k);
+    // (the ground stretches: the edge in front hurries, the one behind follows)
+    const [l, r] = plan[k < 0 ? was : k];
+    if (was < 0) { ink.l.at = grounds[k].l.at; ink.r.at = grounds[k].r.at; ink.l.v = ink.r.v = 0; }
+    const right = l > ink.l.at;
+    ink.l.stiff = was < 0 || k < 0 ? 190 : right ? 105 : 260; ink.r.stiff = was < 0 || k < 0 ? 190 : right ? 260 : 105;
+    ink.l.to = l; ink.r.to = r;
+    ink.el.classList.toggle('is-on', k >= 0);
+    cards_.forEach((c, i) => c.el.classList.toggle('is-on', i === k));
+    if (!running) { running = true; last = performance.now(); requestAnimationFrame(frame); }
+  }
+  const at_ = (e) => { const x = e.clientX - box.getBoundingClientRect().left; return plan.findIndex(([l, r]) => x >= l && x <= r); };
+  box.addEventListener('pointermove', (e) => { if (e.pointerType !== 'mouse' || !ink || !who.classList.contains('is-here')) return; const k = at_(e); if (k >= 0) open_(k); }, { passive: true });
+  box.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') open_(-1); });
+  box.addEventListener('click', (e) => { if (e.pointerType === 'mouse' || !ink) return; const k = at_(e); open_(k === on ? -1 : k); });
   return { set };
 })();
 
