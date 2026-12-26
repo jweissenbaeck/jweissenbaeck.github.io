@@ -18,7 +18,7 @@
 // and the links are those of index.html.
 import { makeDrop, NAME, CUT } from './drop.js';
 import { makeWater } from './water.js';
-import { makeRipple } from './ripple.js';
+import { makeLens } from './lens.js';
 import { burn } from './burn.js';
 import { CV, said as word, span, lasted, since } from './cv.js';
 import { TOOLS } from './tools.js';
@@ -52,6 +52,8 @@ const projects = $$('.work-list .win').map((a) => {
 const wide = (p) => p.pictures[0] || p.cover;
 const selected = projects.filter((p) => p.selected);
 const picture = (p) => (p.cover ? `<img src="${p.cover}" alt="" loading="lazy" decoding="async" draggable="false">` : letter(p));
+// (five others, a hand of cards on the way to all of them)
+const hand = projects.filter((p) => p.cover).sort((a, b) => a.selected - b.selected).slice(0, 5);
 const mail = $('.foot-mail').href;
 const outside = $$('.foot-links a').map((a) => `<a href="${a.href}" target="_blank" rel="noopener">${a.textContent.trim()}<i class="ar ar-up" aria-hidden="true"></i></a>`).join('');
 const kinds = $$('.archive-filter button').map((b) => b.cloneNode(true));
@@ -78,7 +80,7 @@ const main = make(`<main>
 <section class="w" id="work" aria-labelledby="work-title"><div class="w-way"><div class="w-stage">
   <div class="w-head"><h2 class="big" id="work-title" data-i18n="work.title"></h2>
     <div class="w-steer"><button class="w-prev" type="button"><i class="ar ar-back" aria-hidden="true"></i></button><a class="w-all" href="#projects">${said('projects.all')}<b>${projects.length}</b></a><button class="w-next" type="button"><i class="ar" aria-hidden="true"></i></button></div></div>
-  <ol class="w-strip">${selected.map((p) => `<li><button type="button" data-project="${projects.indexOf(p)}"><span class="w-pic">${picture(p)}</span><span class="w-cap"><b>${p.title}</b><small></small></span></button></li>`).join('')}<li class="w-end"><a href="#projects">${said('projects.all')}<i class="ar" aria-hidden="true"></i></a></li></ol>
+  <ol class="w-strip">${selected.map((p) => `<li><button type="button" data-project="${projects.indexOf(p)}"><span class="w-pic">${picture(p)}</span><span class="w-cap"><b>${p.title}</b><small></small></span></button></li>`).join('')}<li class="w-end"><a href="#projects">${said('projects.all')}<i class="ar" aria-hidden="true"></i><span class="w-hand" aria-hidden="true">${hand.map((p, i) => `<img src="${p.cover}" alt="" loading="lazy" decoding="async" draggable="false" style="--i:${i - 2}">`).join('')}</span></a></li></ol>
 </div></div></section>
 <section class="a" id="about" aria-labelledby="about-title">
   <h2 class="sr" id="about-title" data-i18n="whatido"></h2>
@@ -92,7 +94,7 @@ const main = make(`<main>
 const foot = make(`<footer class="c" id="contact">
   <h2 class="c-title rise" data-rise="hello.title"></h2>
   <div class="c-row"><a class="c-write live" href="${mail}">${said('hello.write')}<i class="ar" aria-hidden="true"></i></a><div class="c-links">${outside.replace(/<a /g, '<a class="live" ')}</div></div>
-  <div class="c-water"><svg><path class="w-row"/><path class="w-row"/><path class="w-row"/><path id="c-arc" fill="none"/><text text-anchor="middle"><textPath href="#c-arc" startOffset="50%">${rights}<tspan dx="1.6em"><a href="legal.html#imprint" data-i18n="imprint"></a></tspan><tspan dx="1.6em"><a href="legal.html#privacy" data-i18n="privacy"></a></tspan><tspan dx="1.6em"><a class="c-cv" download="">CV</a></tspan></textPath></text></svg></div>
+  <div class="c-water"><svg><path class="w-row"/><path class="w-row"/><path class="w-row"/><path id="c-arc" fill="none"/><text text-anchor="middle"><textPath href="#c-arc" startOffset="50%">${rights}<tspan dx="1.6em"><a href="legal.html#imprint" data-i18n="imprint"></a></tspan><tspan dx="1.6em"><a href="legal.html#privacy" data-i18n="privacy"></a></tspan><tspan dx="1.6em"><a class="c-cv" download=""><tspan>CV</tspan><tspan dx=".3em">↓</tspan></a></tspan></textPath></text></svg></div>
 </footer>`);
 const all = make(`<div class="g" role="dialog" aria-modal="true" aria-labelledby="all-title" data-lenis-prevent hidden>
   <div class="g-top"><button class="g-back glass live" type="button"><i class="ar ar-back" aria-hidden="true"></i>${said('room.back')}</button><div class="g-kinds glass" role="group"></div></div>
@@ -120,9 +122,10 @@ const dock = make(`<div class="d glass is-away">
     <button class="d-btn" type="button" aria-expanded="false" aria-controls="more"><i aria-hidden="true"></i></button></nav>
   <div class="d-row d-sheet" inert><button class="d-close" type="button"><i aria-hidden="true"></i>${said('close')}</button><button class="d-next" type="button">${said('project.next')}<i class="ar" aria-hidden="true"></i></button></div>
 </div>`);
-const bubble = make('<div class="k" aria-hidden="true"><span></span></div>');
+const bubble = make('<div class="k" aria-hidden="true"><canvas></canvas><span></span></div>');
+const job = make('<dialog class="j" aria-labelledby="j-title"></dialog>');
 for (const el of [...document.body.children]) if (!el.matches('.skip, .loader, script')) el.remove();
-document.body.append(main, foot, all, vita, sheet, dock, bubble);
+document.body.append(main, foot, all, vita, sheet, dock, bubble, job);
 $('.skip').href = '#work';
 
 // the title at the end, whose letters rise one by one, and the text about me -----
@@ -451,39 +454,33 @@ if (mouse && !reduced) {
   root.addEventListener('pointerleave', () => over(null));
 }
 // a drop of glass beside the pointer says what a click does here
-const bub = { x: 0, y: 0, tx: 0, ty: 0, key: '', running: false, last: 0, had: false };
-function flow(time) {
-  const dt = Math.min(0.05, (time - bub.last) / 1000), k = 1 - Math.exp(-dt * 13); bub.last = time;
-  bub.x += (bub.tx - bub.x) * k; bub.y += (bub.ty - bub.y) * k;
-  const dx = bub.tx - bub.x, dy = bub.ty - bub.y, far = Math.hypot(dx, dy), long = Math.min(0.34, far / 420), a = Math.atan2(dy, dx);
-  bubble.style.transform = `translate3d(${bub.x.toFixed(1)}px,${bub.y.toFixed(1)}px,0) rotate(${a.toFixed(3)}rad) scale(${(1 + long).toFixed(3)},${(1 - long * 0.6).toFixed(3)}) rotate(${(-a).toFixed(3)}rad)`;
-  if (far < 0.2) { bub.running = false; return; }
-  requestAnimationFrame(flow);
-}
+const bub = { x: 0, y: 0, key: '', had: false };
+const frames = $$('.w-strip .w-pic'), lens = mouse && !reduced ? makeLens($('canvas', bubble), $('span', bubble), { isDark, pictures: () => (!layers.length ? frames : layers.at(-1) === allLayer ? tilePics : []) }) : null;
+if (!lens) $('canvas', bubble).remove();
+bubble.classList.toggle('is-plain', !lens);
 function under(el) {
   if (!mouse || reduced || !bub.had) return;
-  const hit = el || document.elementFromPoint(bub.tx, bub.ty);
-  const key = !hit?.closest || hit.closest('.d, .g-top, .w-steer') ? '' : hit.closest('.w-strip button, .g-tile, .s-next') ? 'cursor.view' : hit.closest('.g') && plane.room ? 'cursor.drag' : '';
+  const hit = el || document.elementFromPoint(bub.x, bub.y);
+  const key = !hit?.closest || hit.closest('.d, .g-top, .w-steer') ? '' : hit.closest('.w-strip button, .g-tile, .s-next') ? 'cursor.view' : '';
   if (key === bub.key) return;
   bub.key = key;
-  if (key) { bubble.firstElementChild.textContent = t(key); if (!bubble.classList.contains('is-on')) { bub.x = bub.tx; bub.y = bub.ty; } }
+  if (key) $('span', bubble).textContent = t(key);
   bubble.classList.toggle('is-on', !!key);
+  lens?.show(!!key);
 }
 if (mouse && !reduced) {
   document.addEventListener('pointermove', (e) => {
     if (e.pointerType !== 'mouse') return;
-    bub.had = true; bub.tx = e.clientX; bub.ty = e.clientY;
+    bub.had = true; bub.x = e.clientX; bub.y = e.clientY;
+    if (lens) lens.move(bub.x, bub.y); else bubble.style.transform = `translate3d(${bub.x}px,${bub.y}px,0)`;
     under(e.target);
-    if (!bub.running) { bub.running = true; bub.last = performance.now(); requestAnimationFrame(flow); }
   }, { passive: true });
-  root.addEventListener('pointerleave', () => { bub.key = ''; bubble.classList.remove('is-on'); });
-  // the pictures on the plane are water
-  const touch = makeRipple();
-  if (touch) all.addEventListener('pointermove', (e) => { const tile = !plane.held && e.target.closest?.('.g-tile'); if (tile) touch($('.g-pic', tile), e); }, { passive: true });
+  root.addEventListener('pointerleave', () => { bub.key = ''; bubble.classList.remove('is-on'); lens?.show(false); });
 }
 
 // a page pours out of a point, and runs back into it: an outline that is nowhere quite
 // round, and a thin film of water that goes ahead of it ----------------------------
+let pouring = 0;   // (while it is above nothing, the glass on the pages is not blurred: that would be too much at once)
 function pour(el, [x, y], opening, done) {
   el._pour?.();
   if (reduced) { done?.(); return; }
@@ -499,8 +496,9 @@ function pour(el, [x, y], opening, done) {
   };
   const curve = (k) => (k < 0.5 ? 4 * k * k * k : 1 - (-2 * k + 2) ** 3 / 2);
   let going = true, start = 0;
-  const end = () => { going = false; el._pour = null; film.remove(); el.style.clipPath = ''; };
+  const end = () => { going = false; el._pour = null; film.remove(); el.style.clipPath = ''; root.classList.toggle('is-pouring', --pouring > 0); };
   el._pour = end;
+  root.classList.toggle('is-pouring', ++pouring > 0);
   const set = (k) => { const c = opening ? curve(k) : 1 - curve(k); el.style.clipPath = path(far * c, k); film.style.clipPath = path(far * Math.min(1.05, c * 1.12 + 0.03 * Math.sin(Math.min(1, c * 1.4) * Math.PI)), k + 0.25); };
   set(0);
   requestAnimationFrame(function step(time) {
@@ -561,6 +559,24 @@ function hide(l) {
   l.from?.focus?.({ preventScroll: true });
   returning = false;
 }
+// from one of the pages to another: the new one pours over the old one, which lies still
+// under it until it is covered. It takes its place in the history too
+function swapPage(to, from) {
+  const old = layers.pop();
+  old.el._pour?.();
+  old.el.style.zIndex = '';
+  Object.assign(to, { from: old.from, point: middle(from) });
+  layers.push(to);
+  to.el._pour?.();
+  to.el.hidden = false;
+  to.el.style.zIndex = 31;
+  old.el.inert = true;
+  covers();
+  to.opened?.();
+  under();
+  pour(to.el, to.point, true, () => { to.el.style.zIndex = ''; if (!layers.includes(old)) old.el.hidden = true; under(); });
+  history.replaceState({ jw: layers.length, page: to.page }, '', `#${to.page}`);
+}
 let after = null;   // what happens once the way back has been taken
 function closeLayer(then, everything = false) {
   if (!layers.length) return;
@@ -584,10 +600,11 @@ const straight = pages[location.hash.slice(1)];
 if (history.state?.jw || straight) history.replaceState(null, '', location.pathname + location.search);
 const ARROWS = { ArrowRight: [1, 0], ArrowLeft: [-1, 0], ArrowDown: [0, 1], ArrowUp: [0, -1] };
 addEventListener('keydown', (e) => {
+  if (job.open) return;
   if (e.key === 'Escape') { if (moreOpen) { more(false); moreBtn.focus(); } else closeLayer(); return; }
   const way = ARROWS[e.key], top = layers.at(-1);
   if (!way || e.ctrlKey || e.metaKey || e.altKey) return;
-  if (top === allLayer) { e.preventDefault(); pan(way[0] * innerWidth * 0.3, way[1] * innerHeight * 0.35); return; }
+  if (top === allLayer) { if (way[1]) { e.preventDefault(); pan(0, way[1] * innerHeight * 0.35); } return; }
   if (top === sheetLayer && e.key === 'ArrowRight') nextProject();
   if (!top && way[0] && part === 'work') { e.preventDefault(); turn(way[0]); }
 });
@@ -617,6 +634,7 @@ document.addEventListener('click', (e) => {
   const to = pages[id];
   if (to) {
     if (!layers.length) openLayer(to, a);
+    else if (layers.at(-1) !== to && layers.length === 1) swapPage(to, a);
     else if (layers.at(-1) !== to) closeLayer(() => openLayer(to, a), true);
     else if (to === allLayer) { plane.tx = plane.ty = 0; roll(); } else vita.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' });
     return;
@@ -628,7 +646,7 @@ document.addEventListener('click', (e) => {
 let moreOpen = false;
 const moreEl = $('.d-more', dock), moreBtn = $('.d-btn', dock), rowMain = $('.d-main', dock), rowSheet = $('.d-sheet', dock);
 // (the wheel over it turns what lies under it)
-dock.addEventListener('wheel', (e) => { const l = layers.at(-1), k = e.deltaMode ? 32 : 1; if (l === allLayer) pan(e.deltaX * k, e.deltaY * k); else if (l) l.el.scrollBy({ top: e.deltaY * k }); }, { passive: true });
+dock.addEventListener('wheel', (e) => { const l = layers.at(-1), k = e.deltaMode ? 32 : 1; if (l === allLayer) pan(0, e.deltaY * k); else if (l) l.el.scrollBy({ top: e.deltaY * k }); }, { passive: true });
 // (its size goes over from one of its forms to the other)
 function placeDock() {
   const row = layers.includes(sheetLayer) ? rowSheet : rowMain;
@@ -665,24 +683,24 @@ function more(to) {
 }
 moreBtn.addEventListener('click', () => more(!moreOpen));
 
-// all projects: a plane larger than the screen --------------------------------------
+// all projects: columns, longer than the screen, scrolled or pulled up and down ------------
 const kindsBox = $('.g-kinds'), planeEl = $('.g-plane'), heading = $('.g-title'), allCount = $('sup', heading);
 kindsBox.append(...kinds);
 applyLang(kindsBox);
 const tiles = projects.map((p, i) => ({ p, el: make(`<li class="g-tile"><button type="button" data-project="${i}"><span class="g-pic">${p.cover ? `<img src="${p.cover}" alt="" loading="lazy" decoding="async" draggable="false">` : letter(p)}</span><b>${p.title}</b><span class="g-kind"></span></button></li>`), x: 0, y: 0, o: 0, X: 0, Y: 0, O: 1, deep: 0 }));
 $('ol', planeEl).append(...tiles.map((q) => q.el));
-const plane = { x: 0, y: 0, tx: 0, ty: 0, w: 0, h: 0, held: null, grip: 0, running: false, last: 0, room: false };
+const tilePics = tiles.map((q) => $('.g-pic', q.el));
+const plane = { x: 0, y: 0, tx: 0, ty: 0, w: 0, h: 0, held: null, grip: 0, running: false, last: 0 };
 let chosen = '';
 // every tile gets its place: columns that start at different heights
 function spread(anew = false, from = null) {
-  const W = innerWidth, H = innerHeight, gut = parseFloat(getComputedStyle(foot).paddingLeft), list = tiles.filter((q) => !chosen || q.p.discipline === chosen);
-  const tw = W < 900 ? W * 0.4 : clamp(W * 0.21, 230, 460), gap = tw * 0.17, most = W < 900 ? 4 : 6, n = Math.min(most, Math.max(2, Math.ceil(Math.sqrt(list.length * 1.7))));
+  const W = all.clientWidth, H = innerHeight, gut = parseFloat(getComputedStyle(foot).paddingLeft), list = tiles.filter((q) => !chosen || q.p.discipline === chosen);
+  const n = W < 600 ? 2 : W < 900 ? 3 : W < 1200 ? 4 : 5, gap = clamp(W * 0.018, 14, 40), tw = (W - 2 * gut - (n - 1) * gap) / n;
   planeEl.style.setProperty('--tw', `${tw}px`);
-  const head = heading.offsetTop + heading.offsetHeight + tw * 0.12, wideness = n * (tw + gap) - gap, left = gut, low = Array.from({ length: n }, (_, k) => head + [0, 0.42, 0.16, 0.56, 0.08, 0.34][k % 6] * tw);
-  list.forEach((q, i) => { const k = i % n; q.X = left + k * (tw + gap); q.Y = low[k]; q.O = 1; q.deep = k % 2 ? 0.07 : 0; low[k] += q.el.offsetHeight + gap; });
+  const head = heading.offsetTop + heading.offsetHeight + tw * 0.12, left = gut, low = Array.from({ length: n }, (_, k) => head + [0, 0.3, 0.12, 0.38, 0.06][k % 5] * tw);
+  list.forEach((q, i) => { const k = i % n; q.X = left + k * (tw + gap); q.Y = low[k]; q.O = 1; q.deep = k % 2 ? 0.07 : 0; low[k] += q.el.offsetHeight + gap * 1.5; });
   tiles.forEach((q) => { const is = list.includes(q); if (!is) q.O = 0; q.el.inert = !is; });
-  plane.w = Math.max(0, left + wideness + gut - W); plane.h = Math.max(0, Math.max(...low) - gap + 120 - H);
-  plane.room = plane.w > 0 || plane.h > 0;
+  plane.h = Math.max(0, Math.max(...low) - gap + 120 - H);
   allCount.textContent = list.length;
   kinds.forEach((b) => b.setAttribute('aria-pressed', b.dataset.cat === chosen));
   if (from) { plane.x = plane.y = plane.tx = plane.ty = 0; }
@@ -710,7 +728,7 @@ function rollStep(time) {
 }
 function roll() { if (all.hidden || plane.running) return; plane.running = true; plane.last = performance.now(); requestAnimationFrame(rollStep); }
 function pan(dx, dy) { plane.tx = clamp(plane.tx + dx, 0, plane.w); plane.ty = clamp(plane.ty + dy, 0, plane.h); roll(); }
-all.addEventListener('wheel', (e) => { if (e.ctrlKey) return; e.preventDefault(); const k = e.deltaMode ? 32 : 1; pan((e.shiftKey && !e.deltaX ? e.deltaY : e.deltaX) * k, (e.shiftKey && !e.deltaX ? 0 : e.deltaY) * k); }, { passive: false });
+all.addEventListener('wheel', (e) => { if (e.ctrlKey) return; e.preventDefault(); pan(0, e.deltaY * (e.deltaMode ? 32 : 1)); }, { passive: false });
 let pulled = false;
 all.addEventListener('pointerdown', (e) => {
   pulled = false;
@@ -723,7 +741,7 @@ addEventListener('pointermove', (e) => {
   const dx = e.clientX - h.x, dy = e.clientY - h.y, time = performance.now();
   if (!h.moved && Math.hypot(dx, dy) < 6) return;
   if (!h.moved) { h.moved = pulled = true; all.classList.add('is-held'); }
-  const soft = (v, most) => (v < 0 ? v * 0.3 : v > most ? most + (v - most) * 0.3 : v), nx = soft(h.tx - dx, plane.w), ny = soft(h.ty - dy, plane.h), dt = Math.max(1, time - h.last);
+  const soft = (v, most) => (v < 0 ? v * 0.3 : v > most ? most + (v - most) * 0.3 : v), nx = 0, ny = soft(h.ty - dy, plane.h), dt = Math.max(1, time - h.last);
   h.vx = mixed(h.vx, (nx - plane.tx) / dt, 0.4); h.vy = mixed(h.vy, (ny - plane.ty) / dt, 0.4); h.last = time;
   plane.tx = nx; plane.ty = ny;
   roll();
@@ -836,20 +854,56 @@ $('.d-next').addEventListener('click', nextProject);
 // my curriculum vitae: on the left a year whose figures roll as the stations go by on the
 // right, and under it the way to the PDF; both stay where they are ------------------------
 const vitaBody = $('.v-body'), pdf = () => `cv/CV-Jacob-Weissenbaeck-${getLang()}.pdf`;
-let stations = [], figures = [];
+let stations = [], figures = [], pointed = null;
 function writeVita() {
   const lang = getLang();
   vitaBody.innerHTML = `<div class="v-side"><div class="v-year" aria-hidden="true">${'<span><i>0<br>1<br>2<br>3<br>4<br>5<br>6<br>7<br>8<br>9</i></span>'.repeat(4)}</div><a class="v-save live" href="${pdf()}" download>${t('cv.save')}<i class="ar ar-down" aria-hidden="true"></i></a></div>
-    <div class="v-list">${CV.map((job) => `<section${job.apart ? ' class="is-apart"' : ''}><header><h2>${word(job.at, lang)}</h2><p>${since(job, lang, t)}</p></header>
-      ${job.steps.map((e) => `<article data-year="${e.from.slice(0, 4)}"><p class="v-when"><span>${span(e, lang, t)}</span><span>${lasted(e, t)}</span></p><h3>${word(e.role, lang)}</h3>${e.text ? `<ul>${word(e.text, lang).map((s) => `<li>${s}</li>`).join('')}</ul>` : ''}</article>`).join('')}</section>`).join('')}</div>`;
+    <div class="v-list"><i class="v-mark" aria-hidden="true"></i>${CV.map((c, i) => `<section${c.apart ? ' class="is-apart"' : ''}><header><h2>${word(c.at, lang)}</h2><p>${since(c, lang, t)}</p></header>
+      ${c.steps.map((e, k) => `<article data-year="${e.from.slice(0, 4)}"><h3><button type="button" aria-haspopup="dialog" data-job="${i} ${k}">${word(e.role, lang)}</button></h3><p>${[span(e, lang, t), lasted(e, t)].filter(Boolean).join(', ')}</p><i class="v-plus" aria-hidden="true"></i></article>`).join('')}</section>`).join('')}</div>`;
   stations = $$('article', vitaBody); figures = $$('.v-year i', vitaBody);
 }
+// (the shade lies behind the station the page is at, or the one the mouse is on)
 function drawVita() {
   // (the line starts at the first one and sinks towards the end, so that each gets its turn)
-  const p = vita.scrollTop / Math.max(1, vita.scrollHeight - vita.clientHeight), first = Math.min(innerHeight * 0.5, stations[0].getBoundingClientRect().top + vita.scrollTop + 10), line = mixed(first, innerHeight * 0.78, p), on = stations.filter((e) => e.getBoundingClientRect().top < line).at(-1) || stations[0];
+  const p = vita.scrollTop / Math.max(1, vita.scrollHeight - vita.clientHeight), first = Math.min(innerHeight * 0.5, stations[0].getBoundingClientRect().top + vita.scrollTop + 10), line = mixed(first, innerHeight * 0.78, p), on = pointed || stations.filter((e) => e.getBoundingClientRect().top < line).at(-1) || stations[0];
+  const list = $('.v-list', vitaBody).getBoundingClientRect(), r = on.getBoundingClientRect(), mark_ = $('.v-mark', vitaBody);
+  mark_.style.transform = `translate3d(0,${(r.top - list.top).toFixed(1)}px,0)`; mark_.style.height = `${r.height.toFixed(1)}px`;
   stations.forEach((e) => e.classList.toggle('is-on', e === on));
-  if (on) figures.forEach((f, i) => { f.style.transform = `translate3d(0,${-10 * +on.dataset.year[i]}%,0)`; });
+  figures.forEach((f, i) => { f.style.transform = `translate3d(0,${-10 * +on.dataset.year[i]}%,0)`; });
 }
+if (mouse) vitaBody.addEventListener('pointerover', (e) => { const is = e.target.closest('article'); if (is === pointed) return; pointed = is; drawVita(); });
+if (mouse) vitaBody.addEventListener('pointerleave', () => { pointed = null; drawVita(); });
+// what I did at a station: a small sheet of its own over the page
+function openJob(b) {
+  const [i, k] = b.dataset.job.split(' ').map(Number), lang = getLang(), c = CV[i], e = c.steps[k], from = b.closest('article').getBoundingClientRect();
+  job.innerHTML = `<div class="j-top"><p>${word(c.at, lang)}</p><button class="j-close" type="button" aria-label="${t('close')}"><i aria-hidden="true"></i></button></div>
+    <h2 id="j-title">${word(e.role, lang)}</h2><p class="j-when">${[span(e, lang, t), lasted(e, t)].filter(Boolean).join(', ')}</p>
+    ${e.text ? `<ul>${word(e.text, lang).map((s) => `<li>${s}</li>`).join('')}</ul>` : ''}<a class="c-write live" href="#projects">${t('cv.see')}<i class="ar" aria-hidden="true"></i></a>`;
+  job._from = from;
+  job.showModal();
+  moveJob(true);
+}
+// (it comes from the line that was clicked, and goes back there)
+function moveJob(open_) {
+  const r = job.getBoundingClientRect(), y = clamp((job._from.top + job._from.height / 2 - r.top - r.height / 2) * 0.35, -120, 120);
+  const film = [{ opacity: 0, transform: `translate3d(0,${y.toFixed(0)}px,0) scale(.94)` }, { opacity: 1, transform: 'none' }];
+  return job.animate(open_ ? film : film.reverse(), { duration: reduced ? 1 : open_ ? 620 : 260, easing: open_ ? SETTLE : 'ease-in', fill: open_ ? 'none' : 'forwards' });
+}
+async function closeJob() {
+  if (!job.open || job.classList.contains('is-going')) return;
+  job.classList.add('is-going');
+  const film = moveJob(false);
+  await film.finished.catch(() => {});
+  job.close(); film.cancel(); job.classList.remove('is-going');
+}
+vitaBody.addEventListener('click', (e) => { const b = e.target.closest('[data-job]'); if (b) openJob(b); });
+job.addEventListener('cancel', (e) => { e.preventDefault(); closeJob(); });
+job.addEventListener('click', (e) => {
+  const a = e.target.closest('a');
+  // (on to the projects: the page pours out of the button)
+  if (a) { e.preventDefault(); e.stopPropagation(); swapPage(allLayer, a); job.close(); return; }
+  if (e.target === job || e.target.closest('.j-close')) closeJob();
+});
 let vitaAsked = false;
 vita.addEventListener('scroll', () => { if (!vitaAsked) { vitaAsked = true; requestAnimationFrame(() => { vitaAsked = false; drawVita(); }); } }, { passive: true });
 writeVita();
@@ -901,7 +955,7 @@ function words() {
   prev.setAttribute('aria-label', t('card.prev')); nextCard.setAttribute('aria-label', t('project.next'));
   // (the PDF in the language of the page)
   $$('.c-cv, .d-cv').forEach((a) => { a.setAttribute('href', pdf()); a.setAttribute('aria-label', `CV, ${t('cv.save')}`); });
-  if (bub.key) bubble.firstElementChild.textContent = t(bub.key);
+  if (bub.key) $('span', bubble).textContent = t(bub.key);
 }
 onLang(() => {
   words();

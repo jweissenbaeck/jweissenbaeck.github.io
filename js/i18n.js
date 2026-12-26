@@ -43,7 +43,7 @@ const STRINGS = {
     'me.text': 'I’m a {who|UI and UX designer}, specialised in building {scale|scalable} {product|digital products} and {ui|interface design}. On the side, I do {cut|video editing}, {photo|photography} and {ads|advertising}.',
     // (the version for large screens: js/desk.js, js/cv.js)
     'me.lead': 'I’m a UI and UX designer, specialised in building scalable digital products and interface design.',
-    'nav.cv': 'CV', 'cv.title': 'Curriculum vitae', 'cv.save': 'Download PDF', 'cv.today': 'today', 'cv.from': 'from', 'cv.since': 'since', 'cv.month': 'month|months', 'cv.year': 'year|years',
+    'nav.cv': 'CV', 'cv.title': 'Curriculum vitae', 'cv.save': 'Download PDF', 'cv.today': 'today', 'cv.see': 'See the projects', 'cv.from': 'from', 'cv.since': 'since', 'cv.month': 'month|months', 'cv.year': 'year|years',
     'love.ads': 'Advertising', 'love.chess': 'Chess', 'love.gym': 'Gym',
     'hello.title': 'Contact', dark: 'Dark mode',
     'hello.write': 'Write an email',
@@ -82,7 +82,7 @@ const STRINGS = {
     'nav.projects': 'Projekte', 'nav.me': 'Über mich', 'card.prev': 'Vorheriges Projekt',
     'me.text': 'Ich bin {who|UI- und UX-Designer} und spezialisiere mich auf die Entwicklung {scale|skalierbarer} {product|digitaler Produkte} und {ui|Interface-Design}. Nebenbei mache ich noch {cut|Videoschnitt}, {photo|Fotografie} und {ads|Advertising}.',
     'me.lead': 'Ich bin UI- und UX-Designer und spezialisiere mich auf die Entwicklung skalierbarer digitaler Produkte und Interface-Design.',
-    'nav.cv': 'Lebenslauf', 'cv.title': 'Lebenslauf', 'cv.save': 'PDF herunterladen', 'cv.today': 'heute', 'cv.from': 'ab', 'cv.since': 'seit', 'cv.month': 'Monat|Monate', 'cv.year': 'Jahr|Jahre',
+    'nav.cv': 'Lebenslauf', 'cv.title': 'Lebenslauf', 'cv.save': 'PDF herunterladen', 'cv.today': 'heute', 'cv.see': 'Zu den Projekten', 'cv.from': 'ab', 'cv.since': 'seit', 'cv.month': 'Monat|Monate', 'cv.year': 'Jahr|Jahre',
     'love.ads': 'Advertising', 'love.chess': 'Schach', 'love.gym': 'Gym',
     'hello.title': 'Kontakt', dark: 'Dark Mode',
     'hello.write': 'E-Mail schreiben',

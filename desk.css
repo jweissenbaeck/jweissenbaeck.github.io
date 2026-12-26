@@ -43,6 +43,7 @@
   -webkit-backdrop-filter: blur(18px) saturate(1.7); backdrop-filter: blur(18px) saturate(1.7);
   box-shadow: inset 0 0 0 1px var(--edge), inset 0 1px 0 var(--shine), 0 12px 32px rgba(0,0,0,.16);
 }
+.is-pouring .glass { background: var(--glass-more); -webkit-backdrop-filter: none; backdrop-filter: none; }
 .big { font-size: min(7.4vw, 13svh); font-weight: 680; font-stretch: 112%; line-height: .98; letter-spacing: -.05em; }
 .rise > span { display: inline-block; overflow: hidden; margin: -.12em -.06em -.2em 0; padding: .12em .06em .2em 0; white-space: nowrap; vertical-align: top; }
 .rise i { display: inline-block; font-style: normal; }
@@ -53,11 +54,12 @@
 .ar-down { width: 17px; transform: rotate(90deg); }
 .ar-up { width: 15px; transform: rotate(-45deg); }
 .letter { position: absolute; inset: 0; display: grid; place-items: center; font-size: 180px; font-weight: 700; font-stretch: 125%; line-height: 1; letter-spacing: 0; opacity: .85; }
-.ripple { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; pointer-events: none; }
-/* (the drop beside the pointer) */
-.k { position: fixed; left: 0; top: 0; z-index: 80; width: 0; height: 0; pointer-events: none; will-change: transform; }
-.k span { position: absolute; left: -52px; top: -52px; display: grid; place-items: center; width: 104px; height: 104px; border-radius: 50%; background: rgba(255,255,255,.86); box-shadow: inset 0 0 0 1px rgba(255,255,255,.5), 0 10px 30px rgba(0,0,0,.18); color: #151515; font-size: 17px; font-weight: 640; scale: 0; transition: scale .5s var(--settle); }
-.k.is-on span { scale: 1; }
+/* (the drop of glass at the pointer, js/lens.js; without it, a plain round) */
+.k { position: fixed; left: 0; top: 0; z-index: 80; width: 0; height: 0; pointer-events: none; will-change: transform; visibility: hidden; }
+.k.is-seen, .k.is-plain { visibility: visible; }
+.k span { position: absolute; left: -52px; top: -52px; display: grid; place-items: center; width: 104px; height: 104px; color: #151515; font-size: 18px; font-weight: 680; letter-spacing: -.02em; transition: color .25s; }
+.k.is-plain span { border-radius: 50%; background: rgba(255,255,255,.86); box-shadow: 0 10px 30px rgba(0,0,0,.18); scale: 0; transition: scale .5s var(--settle); }
+.k.is-plain.is-on span { scale: 1; }
 
 /* hero: the name and the glass, my picture between its lines ------------------------- */
 .h { height: 365vh; background: var(--paper); }
@@ -111,7 +113,10 @@
 .w-strip button:focus-visible { outline-offset: -6px; border-radius: 36px; }
 .w-pic { position: relative; display: block; height: var(--ch); overflow: hidden; border-radius: 36px; background: var(--wash); transform: translateZ(0); }
 .w-pic img { position: absolute; left: -9%; top: 0; width: 118%; max-width: none; height: 100%; object-fit: cover; }
-.w-end a { display: flex; align-items: center; justify-content: space-between; height: var(--ch); padding: 0 44px; box-sizing: border-box; border-radius: 36px; background: var(--wash); font-size: clamp(26px, 2.6vw, 56px); font-weight: 660; letter-spacing: -.045em; text-decoration: none; }
+.w-end a { position: relative; display: flex; align-items: center; justify-content: space-between; height: var(--ch); padding: 0 40px calc(var(--ch) - 104px); box-sizing: border-box; overflow: hidden; border-radius: 36px; background: var(--wash); font-size: clamp(26px, 2.6vw, 56px); font-weight: 660; letter-spacing: -.045em; text-decoration: none; }
+/* (a stack of pictures that opens like a hand of cards: slow to start, quick, slow to rest) */
+.w-hand { position: absolute; left: 50%; bottom: 0; width: 0; height: 0; }
+.w-hand img { --go: 0; position: absolute; left: calc(var(--ch) * -.21); bottom: calc(var(--ch) * -.06); width: calc(var(--ch) * .42); max-width: none; aspect-ratio: 4 / 5; object-fit: cover; border-radius: 22px; box-shadow: 0 8px 26px rgba(0,0,0,.2); transform-origin: 50% 130%; transform: translate3d(0, 26%, 0) rotate(calc(var(--i) * 2.2deg)); transition: transform .95s cubic-bezier(.72, 0, .08, 1) calc((2 - var(--i)) * 18ms); }
 .w-cap { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 14px 4px 0; line-height: 26px; white-space: nowrap; }
 .w-cap b { font-size: 21px; font-weight: 660; letter-spacing: -.035em; }
 .w-cap small { font-size: 16px; font-weight: 520; }
@@ -149,7 +154,8 @@
 .w-row + .w-row + .w-row { opacity: 1; }
 .c-water text { fill: var(--day); font-size: 17px; font-weight: 560; letter-spacing: -.01em; }
 /* (the seam round the letters makes them easier to hit) */
-.c-water a { text-decoration: underline; text-underline-offset: 4px; stroke: transparent; stroke-width: 18px; pointer-events: all; }
+.c-water a:not(.c-cv), .c-cv tspan:first-child { text-decoration: underline; }
+.c-water a { text-underline-offset: 4px; stroke: transparent; stroke-width: 18px; pointer-events: all; }
 
 /* the dock: the ways, and folded away in it language, light and profiles ----------------- */
 .d { position: fixed; left: 50%; bottom: var(--foot); z-index: 60; height: 60px; transform: translate3d(-50%, 0, 0); overflow: hidden; overflow: clip; border-radius: 30px; color: var(--ink); transition: width .6s var(--settle), height .6s var(--settle), transform 1s var(--settle), background-color .3s; }
@@ -228,21 +234,36 @@
 .v-year i { display: block; font-style: normal; text-align: center; transition: transform 1.1s var(--settle); }
 .v-save { display: inline-flex; align-items: center; gap: 14px; min-height: 60px; margin-top: 24px; padding: 0 24px 0 26px; border-radius: 30px; background: var(--ink); color: var(--paper); font-size: 17px; font-weight: 600; text-decoration: none; }
 .v-list { --dot: 14px; font-size: clamp(16px, 1.15vw, 24px); font-weight: 520; line-height: 1.35; }
-.v-list section + section { margin-top: 9vh; } .v-list section:first-child header { padding-top: 0; border-top: 0; }
-.v-list header { display: flex; align-items: baseline; justify-content: space-between; gap: 24px; padding: 18px 0 4.4vh; border-top: 1px solid; }
+.v-list section + section { margin-top: 6vh; } .v-list section:first-of-type header { padding-top: 0; border-top: 0; }
+.v-list header { display: flex; align-items: baseline; justify-content: space-between; gap: 24px; padding: 18px 0 14px; border-top: 1px solid; }
 .v-list h2 { font-size: clamp(19px, 1.45vw, 31px); font-weight: 660; letter-spacing: -.03em; line-height: 1.2; }
 .v-list header p { white-space: nowrap; }
-/* (one line joins the steps at one place, from the lowest up to the newest) */
-.v-list article { position: relative; padding: 0 0 7vh 40px; transition: color .5s; }
-.v-list article:last-child { padding-bottom: 0; }
-.v-list article::before { content: ''; position: absolute; left: 0; top: calc(.675em - var(--dot) / 2); width: var(--dot); height: var(--dot); box-sizing: border-box; border: 2px solid; border-radius: 50%; transition: background-color .5s; }
-.v-list article.is-on::before { background: currentColor; }
-.v-list section:not(.is-apart) article:not(:last-child)::after { content: ''; position: absolute; left: calc(var(--dot) / 2 - 1px); top: calc(.675em + var(--dot) / 2 + 7px); bottom: calc(var(--dot) / 2 + 7px - .675em); width: 2px; background: var(--ink); }
-.v-list article:not(.is-on) { color: var(--soft); }
-.v-when { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 24px; }
-.v-list h3 { margin: 9px 0 0 -.03em; font-size: clamp(26px, 2.5vw, 54px); font-weight: 660; font-stretch: 104%; line-height: 1.02; letter-spacing: -.05em; }
-.v-list ul { margin: 2vh 0 0; padding: 0; list-style: none; }
-.v-list li + li { margin-top: .3em; }
+/* (one line joins the steps at one place, from the lowest up to the newest, whose dot is full) */
+.v-list { position: relative; }
+.v-mark { position: absolute; z-index: 0; left: -18px; right: -18px; top: 0; border-radius: 22px; background: var(--wash); transition: transform .6s var(--settle), height .6s var(--settle); }
+.v-list section { position: relative; z-index: 1; }
+.v-list article { --h3: calc(clamp(24px, 2.2vw, 48px) * 1.1); position: relative; padding: 20px 60px 22px 40px; }
+.v-list article::before { content: ''; position: absolute; left: 0; top: calc(20px + var(--h3) / 2 - var(--dot) / 2); width: var(--dot); height: var(--dot); box-sizing: border-box; border: 2px solid; border-radius: 50%; }
+.v-list section:first-of-type article:first-of-type::before { background: currentColor; }
+.v-list section:not(.is-apart) article:not(:last-child)::after { content: ''; position: absolute; left: calc(var(--dot) / 2 - 1px); top: calc(20px + var(--h3) / 2 + var(--dot) / 2 + 6px); bottom: calc(var(--dot) / 2 + 6px - 20px - var(--h3) / 2); width: 2px; background: currentColor; }
+.v-list h3 { margin: 0 0 4px -.03em; font-size: clamp(24px, 2.2vw, 48px); font-weight: 660; font-stretch: 104%; line-height: 1.1; letter-spacing: -.045em; }
+.v-list h3 button { text-align: left; } .v-list h3 button::after { content: ''; position: absolute; z-index: 1; inset: 0 -18px; border-radius: 22px; }
+.v-list h3 button:focus-visible { outline: none; } .v-list h3 button:focus-visible::after { outline: 2px solid; outline-offset: -2px; }
+.v-plus { position: absolute; right: 4px; top: calc(20px + var(--h3) / 2 - 9px); width: 18px; height: 18px; }
+.v-plus::before, .v-plus::after { content: ''; position: absolute; left: 0; right: 0; top: 8px; height: 2px; border-radius: 1px; background: currentColor; } .v-plus::after { transform: rotate(90deg); }
+
+/* (what I did there) */
+.j { position: fixed; inset: 0; margin: auto; width: min(560px, calc(100vw - 48px)); max-height: calc(100vh - 60px); height: fit-content; box-sizing: border-box; overflow: auto; padding: 30px 34px 34px; border: 0; border-radius: 32px; background: var(--work); color: var(--ink); box-shadow: 0 30px 90px rgba(0,0,0,.28); font-size: 18px; font-weight: 540; line-height: 1.4; letter-spacing: -.015em; }
+.j::backdrop { background: rgba(20,20,20,.34); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); animation: j-in .4s ease; } .j.is-going::backdrop { opacity: 0; transition: opacity .26s; }
+@keyframes j-in { from { opacity: 0; } }
+.j-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 34px; font-weight: 640; }
+.j-close { position: relative; width: 48px; height: 48px; margin: -9px -14px -9px 0; border-radius: 50%; background: var(--wash); } .j-close i { position: absolute; left: 17px; top: 17px; width: 14px; height: 14px; }
+.j-close i::before, .j-close i::after { content: ''; position: absolute; left: -2px; right: -2px; top: 6px; height: 2px; border-radius: 1px; background: currentColor; transform: rotate(45deg); } .j-close i::after { transform: rotate(-45deg); }
+.j h2 { margin-left: -.03em; font-size: 42px; font-weight: 680; font-stretch: 106%; line-height: 1; letter-spacing: -.05em; }
+.j-when { margin-top: 12px; }
+.j ul { margin: 30px 0 0; padding: 0; list-style: none; font-size: 20px; font-weight: 580; letter-spacing: -.025em; } .j li { padding: 13px 0; } .j li + li { border-top: 1px solid var(--wash); }
+.j .c-write { min-height: 64px; margin-top: 30px; font-size: 18px; }
+[data-theme="dark"] .j { box-shadow: 0 0 0 1px var(--edge), 0 30px 90px rgba(0,0,0,.6); }
 
 /* one project ------------------------------------------------------------------------------ */
 .s { position: fixed; inset: 0; z-index: 56; background: var(--work); overflow-x: hidden; overflow-y: scroll; scrollbar-width: thin; scrollbar-color: inherit; overscroll-behavior: contain; }
@@ -277,17 +298,18 @@
 .burn { position: fixed; inset: 0; z-index: 90; }
 
 /* under the mouse, and under the finger -------------------------------------------------- */
-/* a button that fills from below like a glass, its surface a little curved; the words and the
-   arrow stay as they are and only change their colour */
+/* a button that fills from its middle: a small pill opens to both sides until it is as large
+   as the button; the words and the arrow stay as they are and only change their colour */
 .live { position: relative; overflow: hidden; isolation: isolate; }
-.live-ink { position: absolute; inset: 0; display: flex; align-items: center; justify-content: inherit; gap: inherit; padding: inherit; border-radius: inherit; background: var(--ink); color: var(--paper); pointer-events: none; clip-path: ellipse(110% 0% at 50% 100%); transition: clip-path .55s cubic-bezier(.4, 0, .2, 1); }
-.is-live .live-ink { clip-path: ellipse(110% 118% at 50% 100%); }
+.live-ink { position: absolute; inset: 0; display: flex; align-items: center; justify-content: inherit; gap: inherit; padding: inherit; border-radius: inherit; background: var(--ink); color: var(--paper); pointer-events: none; clip-path: inset(50% 50% round 40px); transition: clip-path .6s cubic-bezier(.65, 0, .1, 1); }
+.is-live .live-ink { clip-path: inset(0 0 round 40px); }
 :is(.c-write, .v-save) { border: 2px solid var(--ink); box-sizing: border-box; }
 :is(.c-write, .v-save) .live-ink { background: var(--work); color: var(--ink); }
 .live, .g-kinds button, .d-close { transition: transform .4s var(--bounce), background-color .4s, color .4s; } :is(.live, .g-kinds button, .d-close):active { transform: scale(.97); }
 .w-all, .w-end a { transition: background-color .5s; }
 .d-out a { background: linear-gradient(currentColor, currentColor) 0 calc(50% + .72em) / 0 2px no-repeat; transition: background-size .5s var(--settle); }
 @media (hover: hover) {
+  .w-end a:hover img { transform: translate3d(calc(var(--i) * 9%), calc(var(--i) * var(--i) * 1.2% - 4%), 0) rotate(calc(var(--i) * 11.5deg)); transition-delay: calc((var(--i) + 2) * 26ms); }
   .w-all:hover { background: color-mix(in srgb, var(--ink) 80%, var(--work)); }
   .d-out a:hover { background-size: 100% 2px; }
   .g-kinds button:not([aria-pressed="true"]):hover { background: var(--wash); }

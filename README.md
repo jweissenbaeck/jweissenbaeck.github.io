@@ -10,13 +10,13 @@ The portfolio of Jacob Weissenbäck, UI/UX designer from Salzburg. Black and whi
 - **What I do and love:** names round a drum that the page turns, each with its picture.
 - **Contact:** one word, one button, the profiles, and a calm sea with the small print, the CV as a PDF among it.
 - **CV:** a page of its own (`/#cv`). The steps at each company are joined by a line, with how long each lasted; on the left a year rolls as they go by, and the PDF button stays under it.
-- **All projects:** a plane larger than the screen (`/#projects`), pulled about in every direction and filtered by discipline. It pours out of the button that opened it.
+- **All projects:** five columns (`/#projects`), scrolled or pulled up and down and filtered by discipline. It pours out of the button that opened it.
 - **Light and dark:** as the device is set, until chosen in the dock; the change eats its way across the page like fire through paper.
 
 ## Built with
 
 - Plain HTML, CSS and JavaScript (ES modules). There is no framework and no build step.
-- Two small WebGL 2 shaders: the glass (`js/drop.js`) and the ripples (`js/ripple.js`). Without WebGL the page works the same.
+- Two small WebGL 2 shaders: the glass (`js/drop.js`) and the drop at the pointer (`js/lens.js`). Without WebGL the page works the same.
 - [Lenis](https://lenis.darkroom.engineering/) for smooth scrolling on large screens; the View Transitions API for the change of theme.
 - `prefers-reduced-motion`, keyboard navigation and touch input are supported throughout.
 
@@ -47,7 +47,7 @@ legal.html        imprint and privacy notice
 404.html          shown by GitHub Pages for any address that does not exist
 style.css         what both versions share, the imprint, and the version before
 js/desk.js        the version for large screens, with desk.css
-js/ripple.js      the pictures of all projects as water, under the mouse
+js/lens.js        the drop at the pointer, which bends the pictures it lies on
 js/drop.js        the liquid glass, and the outline of the name
 js/water.js       the sea at the end
 js/cv.js          the curriculum vitae: companies and the steps there
