@@ -19,7 +19,7 @@
 import { makeDrop, NAME, CUT } from './drop.js';
 import { makeWater } from './water.js';
 import { makeLens } from './lens.js';
-import { makeInk } from './ink.js';
+import { makePool } from './pool.js';
 import { burn } from './burn.js';
 import { CV, said as word, span, lasted, since } from './cv.js';
 import { TOOLS } from './tools.js';
@@ -73,7 +73,7 @@ const main = make(`<main>
   <h1 class="h-name" aria-label="Jacob Weissenbäck"><svg viewBox="0 0 ${NAME.w} ${cutAt}" aria-hidden="true"><path d="${NAME.d}"/></svg><svg viewBox="0 ${cutAt} ${NAME.w} ${(NAME.h * (1 - CUT)).toFixed(1)}" aria-hidden="true"><path d="${NAME.d}"/></svg></h1>
   <div class="h-role"><p data-i18n="hero.what"></p><p data-i18n="hero.where"></p></div>
   <canvas class="h-drop" aria-hidden="true"></canvas>
-  <div class="h-me"><canvas class="h-ink" aria-hidden="true"></canvas><h2 data-i18n="nav.me"></h2><p class="h-say"></p><dl class="h-tools"></dl></div>
+  <div class="h-me"><canvas class="h-pool" aria-hidden="true"></canvas><h2 data-i18n="nav.me"></h2><p class="h-say"></p><dl class="h-tools"></dl></div>
   <div class="h-place"><div class="h-jack"><img src="img/jacob.webp" alt="Jacob Weissenbäck"></div></div>
 </div></section>
 <section class="w" id="work" aria-labelledby="work-title"><div class="w-way"><div class="w-stage">
@@ -194,7 +194,7 @@ function measure() {
   lines = [];
   let last = -99;
   $$('.h-word', say).forEach((w) => { if (w.offsetTop > last + 4) { last = w.offsetTop; lines.push([]); } lines[lines.length - 1].push(w.firstElementChild); });
-  layInk();
+  pool?.set();
   // (the title of the projects stays on one line beside its buttons)
   const title = $('.w-head h2'), head_ = title.parentElement, narrow = getComputedStyle(head_).flexDirection === 'column';
   fit(title, head_.clientWidth - 2 * gut - (narrow ? 0 : $('.w-steer').offsetWidth + 40), Math.min(vw * 0.074, vh * 0.13));
@@ -212,21 +212,8 @@ function measure() {
   drawnAt = -1;
 }
 
-// the sentence about me is ink, and the mouse stirs the water it stands in (js/ink.js)
-const inky = $('.h-ink'), ink = mouse && !reduced ? makeInk(inky, { isDark }) : null;
-function layInk() {
-  if (!ink) return;
-  // (it reaches to my picture and never onto it)
-  const upright = pic.w > vw * 0.7, left = who.offsetLeft, top = who.offsetTop, from = upright ? pic.y + pic.h : 0, look = getComputedStyle(say), size = parseFloat(look.fontSize);
-  const words = $$('.h-word', say).map((w) => { const i = w.firstElementChild, y = w.offsetTop + i.offsetTop - (i.offsetParent === w ? 0 : w.offsetTop), x = i.offsetLeft + (i.offsetParent === w ? w.offsetLeft : 0); return { text: i.textContent, x: x + left, y: y + top - from + i.offsetHeight / 2 + size * 0.34, w: i.offsetWidth }; });
-  ink.set({ x: -left, y: from - top, w: upright ? vw : pic.x, h: vh - from }, words, { font: `600 ${size}px Archivo, sans-serif`, spacing: look.letterSpacing });
-}
-stage.addEventListener('pointermove', (e) => {
-  if (!ink || e.pointerType !== 'mouse' || !who.classList.contains('is-here')) return;
-  const r = inky.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
-  if (x < 0 || y < 0 || x > r.width || y > r.height) ink.leave(); else ink.stir(x, y);
-}, { passive: true });
-stage.addEventListener('pointerleave', () => ink?.leave());
+// the cards of my tools turn into water under the mouse (js/pool.js), once they are there
+const pool = reduced ? null : makePool($('.h-pool'), $('.h-tools'), { isDark, there: () => who._q === '1.000' });
 
 // hero: the water, the name parting, my picture between its lines, the text ---------
 let began = 0;

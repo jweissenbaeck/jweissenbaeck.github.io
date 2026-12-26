@@ -5,7 +5,7 @@
 The portfolio of Jacob Weissenbäck, UI/UX designer from Salzburg. Black and white, one typeface, colour only in the pictures of the projects, and water as the thread through all of it:
 
 - **Hero:** the name in two lines, and liquid glass that bends its letters and can be pulled about.
-- **About me:** scrolled on, the two lines of the name part, and the glass flows between them and turns into the portrait. Beside it one sentence comes up line by line, with my tools under it, in groups. The sentence is written in ink: where the mouse goes through it, ink comes off the letters and drifts away.
+- **About me:** scrolled on, the two lines of the name part, and the glass flows between them and turns into the portrait. Beside it one sentence comes up line by line, with my tools under it, in groups. The groups are cards: the one under the mouse turns into water, with rings where the mouse goes.
 - **Selected Work:** a row of cards as on a phone, title and kind under each, pulled with the mouse or moved with two arrows, which bring the next project to the middle. The page scrolls past it.
 - **What I do and love:** names round a drum that the page turns, each with its picture.
 - **Contact:** one word, one button, the profiles, and a calm sea with the small print, the CV as a PDF among it.
@@ -16,7 +16,7 @@ The portfolio of Jacob Weissenbäck, UI/UX designer from Salzburg. Black and whi
 ## Built with
 
 - Plain HTML, CSS and JavaScript (ES modules). There is no framework and no build step.
-- Three small pieces of WebGL 2: the glass (`js/drop.js`), the drop at the pointer (`js/lens.js`) and the ink of the sentence about me (`js/ink.js`). Without WebGL the page works the same.
+- Three small pieces of WebGL 2: the glass (`js/drop.js`), the drop at the pointer (`js/lens.js`) and the water on the cards of my tools (`js/pool.js`). Without WebGL the page works the same.
 - [Lenis](https://lenis.darkroom.engineering/) for smooth scrolling on large screens; the View Transitions API for the change of theme.
 - `prefers-reduced-motion`, keyboard navigation and touch input are supported throughout.
 
@@ -48,7 +48,7 @@ legal.html        imprint and privacy notice
 style.css         what both versions share, the imprint, and the version before
 js/desk.js        the version for large screens, with desk.css
 js/lens.js        the drop at the pointer, which bends the pictures it lies on
-js/ink.js         the ink that comes off the sentence about me, in moving water
+js/pool.js        the cards of my tools, which turn into water under the mouse
 js/drop.js        the liquid glass, and the outline of the name
 js/water.js       the sea at the end
 js/cv.js          the curriculum vitae: companies and the steps there
