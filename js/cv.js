@@ -7,9 +7,9 @@
 //   sub        what stands under the role, before the dates (may be left out)
 //   grade      of a degree
 //   text       what I did there, a list for each language (may be left out)
-const cross = { en: 'Austrian Red Cross', de: 'Österreichisches Rotes Kreuz' }, intern = { en: 'IT Internship', de: 'IT-Praktikum' };
+const cross = { en: 'Austrian Red Cross', de: 'Österreichisches Rotes Kreuz' }, intern = 'Information Technology';
 export const CV = [
-  { at: 'Websline', where: 'Salzburg', steps: [
+  { at: 'Websline', steps: [
     { from: '2027-01', role: 'UI / UX Design Professional' },
     { from: '2026-03', to: '2026-12', role: 'Junior UI / UX Designer',
       text: { en: ['High-fidelity prototyping', 'Building and developing a scalable design system', 'Bridge between design and development', 'AI integration in workflows'],
@@ -30,10 +30,8 @@ export const CV = [
 export const said = (v, lang) => (typeof v === 'string' ? v : v?.[lang] ?? v?.en ?? '');
 const count = (s) => { const [y, m] = s.split('-'); return y * 12 + +m - 1; };
 const day = (s, lang) => new Intl.DateTimeFormat(lang === 'de' ? 'de-AT' : 'en-GB', { month: 'short', year: 'numeric' }).format(new Date(+s.slice(0, 4), s.slice(5) - 1, 1));
-// "Sep 2025 – today"; a single month only once; "from Jan 2027" while that is still to come
+// "Sept 2025 – now"; a single month only once
 export function span({ from, to }, lang, t) {
-  const now = new Date();
-  if (count(from) > now.getFullYear() * 12 + now.getMonth()) return `${t('cv.from')} ${day(from, lang)}`;
   return from === to ? day(from, lang) : `${day(from, lang)} – ${to ? day(to, lang) : t('cv.today')}`;
 }
 // is this where I am at the moment?
@@ -47,5 +45,5 @@ export function lasted({ from, to }, t) {
   const say = (k, v) => (v ? `${v} ${t(k).split('|')[+(v > 1)]}` : '');
   return n < 1 ? '' : [say('cv.year', Math.floor(n / 12)), say('cv.month', n % 12)].filter(Boolean).join(' ');
 }
-// "Salzburg, since Sep 2025"; for a degree its dates
-export const since = ({ where, steps, study }, lang, t) => (study ? span(steps[0], lang, t) : [said(where, lang), steps[0].to ? '' : `${t('cv.since')} ${day(steps.at(-1).from, lang)}`].filter(Boolean).join(', '));
+// what stands beside a place: from the first step there until now, or the dates of a degree
+export const since = ({ steps, study }, lang, t) => (study ? span(steps[0], lang, t) : steps[0].to ? '' : span({ from: steps.at(-1).from }, lang, t));
