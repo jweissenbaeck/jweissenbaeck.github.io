@@ -118,7 +118,7 @@
 .a-stage { position: sticky; top: 0; height: 100vh; height: 100lvh; overflow: hidden; border-radius: 36px 36px 0 0; }
 .a-band { overflow: hidden; padding: calc(34px + env(safe-area-inset-top, 0px)) 0 0; }
 .a-track { display: flex; width: max-content; animation: band 20s linear infinite; will-change: transform; }
-@keyframes band { to { transform: translate3d(-33.3333%, 0, 0); } }
+@keyframes band { to { transform: translate3d(-50%, 0, 0); } }
 .a-track p { flex: none; display: flex; align-items: center; font-size: min(7.6vw, 9vh); font-weight: 660; font-stretch: 106%; line-height: 1.2; letter-spacing: -.035em; white-space: nowrap; }
 .a-track i { flex: none; width: .36em; height: .36em; margin: 0 .55em; background: currentColor; border-radius: 50%; }
 .a-drum { position: absolute; left: var(--gut); right: 0; top: calc(84px + env(safe-area-inset-top, 0px)); bottom: calc(88px + var(--bar) + env(safe-area-inset-bottom, 0px)); perspective: 1100px; perspective-origin: 14% 50%; }

@@ -22,6 +22,8 @@ const STRINGS = {
     whatido: 'What I do',
     // (the band over the cave: what I do, and round it what it comes from)
     'band.0': 'What I do', 'band.1': 'What I love', 'band.2': 'What I make', 'band.3': 'What I chase', 'band.4': 'What drives me', 'band.5': 'What I aspire to',
+    // (only on a phone)
+    'band.6': 'My passion', 'band.7': 'What excites me', 'band.8': 'What inspires me', 'band.9': 'What makes me curious', 'band.10': 'What I enjoy',
     'skill.0': 'UI / UX Design', 'skill.1': 'Product Design', 'skill.2': 'Graphic Design', 'skill.3': 'Web Design',
     'skill.4': 'Videography', 'skill.5': 'Video Editing', 'skill.6': 'Photography', 'skill.7': 'Motion Design',
     'cat.UI / UX Design': 'UI / UX Design', 'cat.Video Editing': 'Video Editing', 'cat.Photography': 'Photography',
@@ -59,6 +61,7 @@ const STRINGS = {
     earth: 'Und was darunter liegt.',
     whatido: 'Was ich mache',
     'band.0': 'Was ich mache', 'band.1': 'Was ich liebe', 'band.2': 'Was ich gestalte', 'band.3': 'Was ich suche', 'band.4': 'Was mich antreibt', 'band.5': 'Wonach ich strebe',
+    'band.6': 'Meine Leidenschaft', 'band.7': 'Was mich begeistert', 'band.8': 'Was mich inspiriert', 'band.9': 'Was mich neugierig macht', 'band.10': 'Was mir Freude macht',
     'skill.0': 'UI / UX Design', 'skill.1': 'Produktdesign', 'skill.2': 'Grafikdesign', 'skill.3': 'Webdesign',
     'skill.4': 'Videografie', 'skill.5': 'Videoschnitt', 'skill.6': 'Fotografie', 'skill.7': 'Motion Design',
     'cat.UI / UX Design': 'UI / UX Design', 'cat.Video Editing': 'Videoschnitt', 'cat.Photography': 'Fotografie',

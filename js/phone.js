@@ -2,8 +2,8 @@
 // It is black and white; the only colours are those of the projects' pictures.
 //   hero      the name, and liquid glass that bends its letters and can be pulled about with the
 //             finger (drop.js). Scrolled on, it goes up and fades, and who I am,
-//             picture and text as one, comes after it in the same
-//             movement; the glass turns into the picture
+//             comes after it in the same movement; the glass turns
+//             into my picture, and the text comes line by line
 //   work      the selected projects, a row of cards with the next one in sight
 //   about     what I do and what I love: the names stand round a drum, as in the
 //             index of the large version; the page turns it, and the picture beside
@@ -78,7 +78,7 @@ const main = make(`<main>
 <section class="a" id="about" aria-labelledby="about-title">
   <h2 class="sr" id="about-title" data-i18n="whatido"></h2>
   <div class="a-way"><div class="a-stage">
-    <div class="a-band" aria-hidden="true"><div class="a-track">${`<p>${[1, 0, 2, 4].map((k) => `<span data-i18n="band.${k}"></span><i></i>`).join('')}</p>`.repeat(3)}</div></div>
+    <div class="a-band" aria-hidden="true"><div class="a-track">${`<p>${[2, 1, 4, 6, 7, 0, 8, 10, 9].map((k) => `<span data-i18n="band.${k}"></span><i></i>`).join('')}</p>`.repeat(2)}</div></div>
     <div class="a-drum"><ol>${loves.map(([key], i) => `<li><button type="button" data-love="${i}" data-i18n="${key}"></button></li>`).join('')}</ol></div>
     <div class="a-pic" aria-hidden="true">${loves.map(() => '<img alt="" decoding="async">').join('')}</div>
   </div></div>
@@ -148,7 +148,7 @@ const topOf = (el) => { let y = 0; for (let e = el; e; e = e.offsetParent) y += 
 const hero = $('.h'), stage = $('.h-stage'), role = $('.h-role'), name = $('.h-name'), me = $('.h-me h2'), jack = $('.h-jack'), who = $('.h-me');
 const work = $('.w'), strip = $('.w-strip'), cards = $$('.w-strip li');
 const about = $('.a'), track = $('.a-track'), way = $('.a-way'), drumBox = $('.a-drum'), names = $$('.a-drum li'), print = $('.a-pic'), prints = $$('.a-pic img');
-let vh = 0, at = {};
+let vh = 0, at = {}, lines = [];
 
 // lines set exactly as wide as their place
 function fit(el, width, most = Infinity) {
@@ -169,24 +169,29 @@ function measure() {
   water.resize();
   drop.resize();
   at.rise = riseEls.map(topOf);
+  // (the text about me, line by line)
+  lines = [];
+  let top = -99;
+  $$('i', say).forEach((w) => { if (w.offsetTop > top + 4) { top = w.offsetTop; lines.push([]); } lines[lines.length - 1].push(w); });
   step = Math.max(1, cards[1] ? cards[1].offsetLeft - cards[0].offsetLeft : 1);
   drawnAtX = -1;
 }
 
 // hero: one movement, all of it by the finger and nothing by the clock. The name goes up as
 // fast as the page and fades; who I am comes after it, at first just as fast, then slower
-// and slower until it stands. It stays for a while before the work comes over it
+// and slower until it stands. Then the finger brings the text, one line after the other, and
+// after the last one the work comes over it
 const drop = makeDrop(stage, $('.h-drop'), name, role, jack, { reduced, before: () => drawHero(Math.max(0, scrollY)), isDark: () => isDark(), seen: () => scrollY < at.way + vh * 0.5 && !layers.length });
 const water = makeWater($('.c-water'), { reduced, seen: () => scrollY > at.end - vh && !layers.length });
 let wasY = Math.max(0, scrollY);
-const FROM = 0.25, COME = 0.4, SEEN = 0.34, face = $('img', jack);
+const FROM = 0.25, COME = 0.4, SEEN = 0.34, TEXT = [0.34, 0.9], face = $('img', jack);
 function drawHero(y) {
   if (y > at.way + 2 * vh) return;
   const p = clamp(y / at.way), s = y / vh, up = -Math.min(y, vh), ink = 1 - smooth(0.17, 0.36, s);
   put(name, move(0, up), ink);
   const f = clamp((p - 0.05) / 0.17);
   put(role, move(0, -40 * f), 1 - f);
-    // (over COME of a screen; half of that is the way it makes: so it starts at the page's speed)
+  // (over COME of a screen; half of that is the way it makes: so it starts at the page's speed)
   const left = 1 - clamp((s - FROM) / COME);
   const far = left * left * COME / 2 * vh, near = 1 + left * left * 0.14, turn = clamp((s - 0.05) / 0.45), to = smooth(0, 1, turn);
   put(who, reduced ? 'none' : `translate3d(0,${far.toFixed(1)}px,0)`, smooth(FROM, FROM + 0.17, s));
@@ -194,6 +199,9 @@ function drawHero(y) {
   put(jack, 'none', drop.turns() && to < 1 ? 0 : 1);
   drop.scroll(up, y - wasY, -40 * f, 1 - f, ink, [to, smooth(0.15, 0.34, s)], [far, near]);
   wasY = y;
+  // (three lines at a time are on their way)
+  const each = (TEXT[1] - TEXT[0]) / (lines.length + 2);
+  lines.forEach((line, i) => { const k = smooth(0, 3, (s - TEXT[0]) / each - i); line.forEach((w) => put(w, reduced ? 'none' : `translate3d(0,${((1 - k) * 18).toFixed(1)}px,0)`, k)); });
   who.classList.toggle('is-here', s > SEEN);
 }
 
