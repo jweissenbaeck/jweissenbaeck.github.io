@@ -54,8 +54,8 @@
 </script>
 <!-- (?v=: the version of the code, raised with every change to it, so a
      browser that kept the last one fetches all of the new one, never half) -->
-<script type="importmap">{ "imports": { "three": "./lib/three.module.min.js", "./js/water.js": "./js/water.js?v=2026122934", "./js/lens.js": "./js/lens.js?v=2026122934", "./js/cv.js": "./js/cv.js?v=2026122934", "./js/tools.js": "./js/tools.js?v=2026122934", "./js/drop.js": "./js/drop.js?v=2026122934", "./js/burn.js": "./js/burn.js?v=2026122934", "./js/cave.js": "./js/cave.js?v=2026122934", "./js/gallery.js": "./js/gallery.js?v=2026122934", "./js/hero.js": "./js/hero.js?v=2026122934", "./js/i18n.js": "./js/i18n.js?v=2026122934", "./js/kit.js": "./js/kit.js?v=2026122934", "./js/paint.js": "./js/paint.js?v=2026122934", "./js/sky.js": "./js/sky.js?v=2026122934", "./js/sound.js": "./js/sound.js?v=2026122934", "./js/works.js": "./js/works.js?v=2026122934" } }</script>
-<link rel="stylesheet" href="style.css?v=2026122934">
+<script type="importmap">{ "imports": { "three": "./lib/three.module.min.js", "./js/water.js": "./js/water.js?v=2026122935", "./js/lens.js": "./js/lens.js?v=2026122935", "./js/cv.js": "./js/cv.js?v=2026122935", "./js/tools.js": "./js/tools.js?v=2026122935", "./js/drop.js": "./js/drop.js?v=2026122935", "./js/burn.js": "./js/burn.js?v=2026122935", "./js/cave.js": "./js/cave.js?v=2026122935", "./js/gallery.js": "./js/gallery.js?v=2026122935", "./js/hero.js": "./js/hero.js?v=2026122935", "./js/i18n.js": "./js/i18n.js?v=2026122935", "./js/kit.js": "./js/kit.js?v=2026122935", "./js/paint.js": "./js/paint.js?v=2026122935", "./js/sky.js": "./js/sky.js?v=2026122935", "./js/sound.js": "./js/sound.js?v=2026122935", "./js/works.js": "./js/works.js?v=2026122935" } }</script>
+<link rel="stylesheet" href="style.css?v=2026122935">
 <script>
 document.documentElement.classList.add('js', 'is-loading');
 // (the page will be German: its words wait for i18n.js, instead of showing in English first)
@@ -67,7 +67,7 @@ try { if (localStorage.getItem('jw-lang') === 'de') document.documentElement.cla
 // (js/main.js and the files it names; nothing of it is loaded otherwise).
 (function (tower) {
   var narrow = matchMedia('(max-width: 767.98px)'), small = function () { return narrow.matches || (matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) <= 600); }, phone = small();
-  var css = function (f) { return '<link rel="stylesheet" href="' + f + '?v=2026122934">'; }, js = function (f) { return '<script type="module" src="js/' + f + '?v=2026122934"><\/script>'; };
+  var css = function (f) { return '<link rel="stylesheet" href="' + f + '?v=2026122935">'; }, js = function (f) { return '<script type="module" src="js/' + f + '?v=2026122935"><\/script>'; };
   var font = function (f) { return '<link rel="preload" href="fonts/' + f + '.woff2" as="font" type="font/woff2" crossorigin>'; }, lib = function (f) { return '<script src="lib/' + f + '.min.js" defer><\/script>'; };
   if (tower) {
     document.write(font('plex-mono-400') + font('plex-mono-500') + '<link rel="modulepreload" href="lib/three.module.min.js">' + lib('gsap') + lib('ScrollTrigger') + lib('lenis') + js('main.js'));

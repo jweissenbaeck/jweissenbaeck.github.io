@@ -498,7 +498,7 @@ const steps = $('.v-list');
 function writeVita() {
   const lang = getLang(), opened = $$('[aria-expanded="true"]', steps).map((b) => b.dataset.step);
   $('.v-save').href = `cv/CV-Jacob-Weissenbaeck-${lang}.pdf`;
-  steps.innerHTML = CV.map((c, i) => `<section class="${c.apart ? 'is-apart' : ''}"><header><h2>${word(c.at, lang)}</h2><p>${since(c, lang, t)}</p></header>
+  steps.innerHTML = CV.map((c, i) => `<section class="${c.apart ? 'is-apart' : c.study ? 'is-study' : ''}"><header><h2>${word(c.at, lang)}</h2><p>${since(c, lang, t)}</p></header>
     ${c.steps.map((e, k) => {
     const id = `v-${i}-${k}`, when = [word(e.sub, lang), ...(c.study ? [word(e.grade, lang)] : [span(e, lang, t), lasted(e, t)]).map((x) => x.replace(/ (?=[\d,.]+$)|(?<=\d) (?=\p{L}+$)/gu, '\u00a0'))].filter(Boolean).join(', '), is = opened.includes(id);
     return `<article><h3>${e.text ? `<button type="button" data-step="${id}" aria-expanded="${is}" aria-controls="${id}">${word(e.role, lang)}<i class="v-plus" aria-hidden="true"></i></button>` : word(e.role, lang)}</h3><p>${when}</p>${e.text ? `<div class="v-more" id="${id}"${is ? '' : ' inert'}><ul>${word(e.text, lang).map((x) => `<li>${x}</li>`).join('')}</ul></div>` : ''}</article>`;
