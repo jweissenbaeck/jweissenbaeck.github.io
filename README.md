@@ -5,11 +5,11 @@
 The portfolio of Jacob Weissenbäck, UI/UX designer from Salzburg. Black and white, one typeface, colour only in the pictures of the projects, and water as the thread through all of it:
 
 - **Hero:** the name in two lines, and liquid glass that bends its letters and can be pulled about.
-- **About me:** scrolled on, the two lines of the name part, and the glass flows between them and turns into the portrait. Beside it one sentence comes up line by line, with three facts under it.
-- **Selected Work:** a row of cards as on a phone, pulled with the mouse or moved with two arrows. The page scrolls past it.
+- **About me:** scrolled on, the two lines of the name part, and the glass flows between them and turns into the portrait. Beside it one sentence comes up line by line, with my tools under it.
+- **Selected Work:** a row of cards as on a phone, title and kind under each, pulled with the mouse or moved with two arrows. The page scrolls past it.
 - **What I do and love:** names round a drum that the page turns, each with its picture.
-- **Contact:** one word, one button, the profiles, the CV as a PDF, and a calm sea.
-- **CV:** a page of its own (`/#cv`). A year, as large as it can be, rolls as the stations go by.
+- **Contact:** one word, one button, the profiles, and a calm sea with the small print, the CV as a PDF among it.
+- **CV:** a page of its own (`/#cv`). The steps at each company are joined by a line, with every promotion named; a year, as large as it can be, rolls as they go by.
 - **All projects:** a plane larger than the screen (`/#projects`), pulled about in every direction and filtered by discipline. It pours out of the button that opened it.
 - **Light and dark:** as the device is set, until chosen in the dock; the change eats its way across the page like fire through paper.
 
@@ -50,7 +50,8 @@ js/desk.js        the version for large screens, with desk.css
 js/ripple.js      the pictures of all projects as water, under the mouse
 js/drop.js        the liquid glass, and the outline of the name
 js/water.js       the sea at the end
-js/cv.js          the curriculum vitae: stations, tools, interests
+js/cv.js          the curriculum vitae: companies and the steps there
+js/tools.js       the tools in "About me", with their signs
 cv/               its PDFs, and the sheet they are printed from
 js/burn.js        the change between light and dark
 js/phone.js       the version for phones, with phone.css
@@ -94,7 +95,7 @@ A search and replace of the old version does it.
 
 ## Changing the CV
 
-Everything in it is in `js/cv.js`; an empty part is left out. The page `/#cv` follows by itself. The two PDFs have to be made anew: with the local server running, open `cv/print.html` (English) and `cv/print.html?de` (German) in Chrome and print each as a PDF (A4, no margins, no headers, with backgrounds) over `cv/CV-Jacob-Weissenbaeck-en.pdf` and `-de.pdf`.
+Everything in it is in `js/cv.js`. The page `/#cv` follows by itself. The two PDFs have to be made anew: with the local server running, open `cv/print.html` (English) and `cv/print.html?de` (German) in Chrome and print each as a PDF (A4, no margins, no headers, with backgrounds) over `cv/CV-Jacob-Weissenbaeck-en.pdf` and `-de.pdf`.
 
 ## Adding a project
 
@@ -128,6 +129,7 @@ The second paragraph …" data-text-de="Lumina ist …">
 | The other pictures in `img/loves`: drawn for this site, or made from `img/examples` | | |
 | Portrait (`img/jacob.webp`) | Jacob Weissenbäck | All rights reserved |
 | IBM Plex Mono | IBM | SIL Open Font License 1.1 (`fonts/OFL.txt`) |
+| Signs of the tools (`js/tools.js`) | [Simple Icons](https://simpleicons.org) | CC0 1.0; the marks belong to their owners |
 | Archivo | The Archivo Project Authors | SIL Open Font License 1.1 (`fonts/OFL-Archivo.txt`) |
 | three.js, Lenis | | MIT |
 | GSAP, ScrollTrigger | GreenSock / Webflow | [Standard "No Charge" license](https://gsap.com/standard-license) |

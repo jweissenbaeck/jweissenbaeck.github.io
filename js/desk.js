@@ -20,7 +20,8 @@ import { makeDrop, NAME, CUT } from './drop.js';
 import { makeWater } from './water.js';
 import { makeRipple } from './ripple.js';
 import { burn } from './burn.js';
-import { CV, said as word, span } from './cv.js';
+import { CV, said as word, span, risen, since } from './cv.js';
+import { TOOLS } from './tools.js';
 import { t, cat, apply as applyLang, setLang, onLang, getLang } from './i18n.js';
 
 const root = document.documentElement;
@@ -71,13 +72,13 @@ const main = make(`<main>
   <h1 class="h-name" aria-label="Jacob Weissenbäck"><svg viewBox="0 0 ${NAME.w} ${cutAt}" aria-hidden="true"><path d="${NAME.d}"/></svg><svg viewBox="0 ${cutAt} ${NAME.w} ${(NAME.h * (1 - CUT)).toFixed(1)}" aria-hidden="true"><path d="${NAME.d}"/></svg></h1>
   <div class="h-role"><p data-i18n="hero.what"></p><p data-i18n="hero.where"></p></div>
   <canvas class="h-drop" aria-hidden="true"></canvas>
-  <div class="h-me"><h2 data-i18n="nav.me"></h2><p class="h-say"></p><dl class="h-facts"></dl></div>
+  <div class="h-me"><h2 data-i18n="nav.me"></h2><p class="h-say"></p><dl class="h-tools"></dl></div>
   <div class="h-place"><div class="h-jack"><img src="img/jacob.webp" alt="Jacob Weissenbäck"></div></div>
 </div></section>
 <section class="w" id="work" aria-labelledby="work-title"><div class="w-way"><div class="w-stage">
   <div class="w-head"><h2 class="big" id="work-title" data-i18n="work.title"></h2>
     <div class="w-steer"><button class="w-prev" type="button"><i class="ar ar-back" aria-hidden="true"></i></button><a class="w-all" href="#projects">${said('projects.all')}<b>${projects.length}</b></a><button class="w-next" type="button"><i class="ar" aria-hidden="true"></i></button></div></div>
-  <ol class="w-strip">${selected.map((p) => `<li><button type="button" data-project="${projects.indexOf(p)}"><span class="w-pic">${picture(p)}</span><span class="w-cap glass"><span><b>${p.title}</b><small></small></span><i class="ar" aria-hidden="true"></i></span></button></li>`).join('')}</ol>
+  <ol class="w-strip">${selected.map((p) => `<li><button type="button" data-project="${projects.indexOf(p)}"><span class="w-pic">${picture(p)}</span><span class="w-cap"><b>${p.title}</b><small></small></span></button></li>`).join('')}</ol>
 </div></div></section>
 <section class="a" id="about" aria-labelledby="about-title">
   <h2 class="sr" id="about-title" data-i18n="whatido"></h2>
@@ -90,8 +91,8 @@ const main = make(`<main>
 </main>`);
 const foot = make(`<footer class="c" id="contact">
   <h2 class="c-title rise" data-rise="hello.title"></h2>
-  <div class="c-row"><a class="c-write" href="${mail}">${said('hello.write')}<i class="ar" aria-hidden="true"></i></a><div class="c-links">${outside}<a class="c-cv" download><span>CV</span><i class="ar ar-down" aria-hidden="true"></i></a></div></div>
-  <div class="c-water"><svg><path class="w-row"/><path class="w-row"/><path class="w-row"/><path id="c-arc" fill="none"/><text text-anchor="middle"><textPath href="#c-arc" startOffset="50%">${rights}<tspan dx="1.6em"><a href="legal.html#imprint" data-i18n="imprint"></a></tspan><tspan dx="1.6em"><a href="legal.html#privacy" data-i18n="privacy"></a></tspan></textPath></text></svg></div>
+  <div class="c-row"><a class="c-write" href="${mail}">${said('hello.write')}<i class="ar" aria-hidden="true"></i></a><div class="c-links">${outside}</div></div>
+  <div class="c-water"><svg><path class="w-row"/><path class="w-row"/><path class="w-row"/><path id="c-arc" fill="none"/><text text-anchor="middle"><textPath href="#c-arc" startOffset="50%">${rights}<tspan dx="1.6em"><a href="legal.html#imprint" data-i18n="imprint"></a></tspan><tspan dx="1.6em"><a href="legal.html#privacy" data-i18n="privacy"></a></tspan><tspan dx="1.6em"><a class="c-cv" download="">CV</a></tspan></textPath></text></svg></div>
 </footer>`);
 const all = make(`<div class="g" role="dialog" aria-modal="true" aria-labelledby="all-title" data-lenis-prevent hidden>
   <div class="g-top"><button class="g-back glass" type="button"><i class="ar ar-back" aria-hidden="true"></i>${said('room.back')}</button><div class="g-kinds glass" role="group"></div></div>
@@ -135,9 +136,9 @@ function writeWords() {
     el._letters = $$('i', el);
   });
   // (every word in a frame of its own, out of which it comes up)
-  const text = t('me.lead'), lang = getLang(), job = CV.work.find((w) => !w.to);
+  const text = t('me.lead'), lang = getLang();
   say.innerHTML = `<span class="sr">${text}</span>${text.split(' ').map((w) => `<span class="h-word" aria-hidden="true"><i>${w}</i></span>`).join(' ')}`;
-  $('.h-facts').innerHTML = [job && ['me.now', `${word(job.at, lang)}, ${word(job.where, lang)}`], ['me.side', t('me.sides')], ['me.way', `<a href="#cv">${t('nav.cv')}<i class="ar" aria-hidden="true"></i></a>`]].filter(Boolean).map(([k, v]) => `<div><dt>${t(k)}</dt><dd>${v}</dd></div>`).join('');
+  $('.h-tools').innerHTML = TOOLS.map(({ name: n, list }) => `<div><dt>${word(n, lang)}</dt><dd>${list.map(([tool, d]) => `<span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>${tool}</span>`).join('')}</dd></div>`).join('');
 }
 applyLang();
 writeWords();
@@ -182,7 +183,7 @@ function measure() {
   // my picture fills the right side, as high as the screen; the words have the left one
   if (upright) Object.assign(pic, { x: 14, y: 14, w: vw - 28, h: vh * 0.46 }); else { pic.x = Math.round(vw * 0.6); pic.y = 14; pic.w = vw - pic.x - 14; pic.h = vh - 28; }
   jack.style.cssText = `left:${pic.x}px;top:${pic.y}px;width:${pic.w}px;height:${pic.h}px`; jack._o = jack._t = undefined;
-  const top = upright ? pic.y + pic.h + 26 : 28, high = vh - top - 118, facts = $('.h-facts');
+  const top = upright ? pic.y + pic.h + 26 : 28, high = vh - top - 118, facts = $('.h-tools');
   who.style.cssText = `left:${gut}px;top:${top}px;width:${upright ? vw - 2 * gut : pic.x - gut - vw * 0.05}px;height:${high}px`; who._o = who._t = undefined;
   fill(say, high - facts.offsetHeight - (upright ? 60 : 96), Math.min(vw * (upright ? 0.066 : 0.05), 104));
   lines = [];
@@ -794,17 +795,17 @@ $('.d-next').addEventListener('click', nextProject);
 const vitaBody = $('.v-body'), vitaTitle = $('.v-title');
 let stations = [], figures = [];
 function writeVita() {
-  const lang = getLang(), list = [['work', CV.work], ['school', CV.school]].flatMap(([k, l]) => l.map((e, i) => ({ ...e, part: i ? '' : k })));
-  const words_ = (k, l) => (l.length ? `<section class="v-row"><h2>${t(`cv.${k}`)}</h2><ul>${l.map((v) => `<li>${word(v, lang)}</li>`).join('')}</ul></section>` : '');
+  const lang = getLang();
   vitaTitle.innerHTML = `<span>${t('cv.title')}</span>`;
-  vitaBody.innerHTML = `<div class="v-time"><div class="v-year" aria-hidden="true">${'<span><i>0<br>1<br>2<br>3<br>4<br>5<br>6<br>7<br>8<br>9</i></span>'.repeat(4)}</div>
-    <div class="v-list">${list.map((e) => `${e.part ? `<h2>${t(`cv.${e.part}`)}</h2>` : ''}<article data-year="${e.from.slice(0, 4)}"><p>${span(e, lang, t('cv.today'))}</p><h3>${word(e.role, lang)}</h3><p class="v-at">${[word(e.at, lang), word(e.where, lang)].filter(Boolean).join(', ')}</p>${e.text ? `<ul class="v-text">${word(e.text, lang).map((s) => `<li>${s}</li>`).join('')}</ul>` : ''}</article>`).join('')}</div></div>
-    ${words_('langs', CV.langs)}${words_('skills', [0, 1, 2, 3, 4, 5, 6, 7].map((i) => t(`skill.${i}`)))}${words_('tools', CV.tools)}${words_('loves', CV.loves)}`;
+  vitaBody.innerHTML = `<div class="v-year" aria-hidden="true">${'<span><i>0<br>1<br>2<br>3<br>4<br>5<br>6<br>7<br>8<br>9</i></span>'.repeat(4)}</div>
+    <div class="v-list">${CV.map((job) => `<section><header><h2>${word(job.at, lang)}</h2><p>${since(job, lang, t)}</p></header>
+      ${job.steps.map((e, i) => { const up = risen(job.steps, i, t); return `<article data-year="${e.from.slice(0, 4)}"><p class="v-when"><span>${span(e, lang, t)}</span>${up ? `<span>${up}<i class="ar ar-high" aria-hidden="true"></i></span>` : ''}</p><h3>${word(e.role, lang)}</h3>${e.text ? `<ul>${word(e.text, lang).map((s) => `<li>${s}</li>`).join('')}</ul>` : ''}</article>`; }).join('')}</section>`).join('')}</div>`;
   stations = $$('article', vitaBody); figures = $$('.v-year i', vitaBody);
 }
 const fitVita = () => fit(vitaTitle.firstElementChild, vitaTitle.clientWidth * 0.985, innerHeight * 0.46);
 function drawVita() {
-  const line = innerHeight * 0.55, on = stations.filter((e) => e.getBoundingClientRect().top < line).at(-1) || stations[0];
+  // (the line sinks towards the end, so that the last one gets its turn too)
+  const p = vita.scrollTop / Math.max(1, vita.scrollHeight - vita.clientHeight), line = innerHeight * (0.5 + 0.28 * p * p), on = stations.filter((e) => e.getBoundingClientRect().top < line).at(-1) || stations[0];
   stations.forEach((e) => e.classList.toggle('is-on', e === on));
   if (on) figures.forEach((f, i) => { f.style.transform = `translate3d(0,${-10 * +on.dataset.year[i]}%,0)`; });
 }
@@ -858,8 +859,8 @@ function words() {
   moreBtn.setAttribute('aria-label', t(moreOpen ? 'close' : 'menu'));
   prev.setAttribute('aria-label', t('card.prev')); nextCard.setAttribute('aria-label', t('project.next'));
   // (the PDF in the language of the page)
-  $$('.c-cv, .v-save').forEach((a) => { a.href = `cv/CV-Jacob-Weissenbaeck-${getLang()}.pdf`; });
-  $('.c-cv').setAttribute('aria-label', t('cv.save'));
+  $$('.c-cv, .v-save').forEach((a) => { a.setAttribute('href', `cv/CV-Jacob-Weissenbaeck-${getLang()}.pdf`); });
+  $('.c-cv').setAttribute('aria-label', `CV, ${t('cv.save')}`);
   if (bub.key) bubble.firstElementChild.textContent = t(bub.key);
 }
 onLang(() => {
