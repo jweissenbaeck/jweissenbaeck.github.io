@@ -53,7 +53,7 @@ const wide = (p) => p.pictures[0] || p.cover;
 const selected = projects.filter((p) => p.selected);
 const picture = (p) => (p.cover ? `<img src="${p.cover}" alt="" loading="lazy" decoding="async" draggable="false">` : letter(p));
 const mail = $('.foot-mail').href;
-const outside = $$('.foot-links a').map((a) => `<a href="${a.href}" target="_blank" rel="noopener">${a.textContent.trim()}<i class="ar ar-up" aria-hidden="true"></i></a>`).join('');
+const outside = $$('.foot-links a').map((a) => `<a href="${a.href}" target="_blank" rel="noopener"><span>${a.textContent.trim()}</span><i class="ar ar-up" aria-hidden="true"></i></a>`).join('');
 const kinds = $$('.archive-filter button').map((b) => b.cloneNode(true));
 const rights = $('.foot-meta p').textContent;
 const letter = (p) => `<b class="letter" aria-hidden="true">${p.title[0]}</b>`;
@@ -875,9 +875,9 @@ const vitaBody = $('.v-body'), pdf = () => `cv/CV-Jacob-Weissenbaeck-${getLang()
 let stations = [], figures = [], pointed = 0;
 function writeVita() {
   const lang = getLang();
-  vitaBody.innerHTML = `<div class="v-side"><div class="v-year" aria-hidden="true">${'<span><i>0<br>1<br>2<br>3<br>4<br>5<br>6<br>7<br>8<br>9</i></span>'.repeat(4)}</div><a class="v-save live" href="${pdf()}" download>${t('cv.save')}<i class="ar ar-down" aria-hidden="true"></i></a></div>
+  vitaBody.innerHTML = `<div class="v-side"><div class="v-year" aria-hidden="true">${'<span><i>0<br>1<br>2<br>3<br>4<br>5<br>6<br>7<br>8<br>9</i></span>'.repeat(4)}</div><a class="v-save live" href="${pdf()}" download><span>${t('cv.save')}</span><i class="ar ar-down" aria-hidden="true"></i></a></div>
     <div class="v-list"><i class="v-mark" aria-hidden="true"></i>${CV.map((c, i) => `<section class="${c.apart ? 'is-apart' : c.study ? 'is-study' : ''}"><header><h2>${word(c.at, lang)}</h2><p>${since(c, lang, t)}</p></header>
-      ${c.steps.map((e, k) => `<article data-year="${e.from.slice(0, 4)}"><h3><button type="button" aria-haspopup="dialog" data-job="${i} ${k}">${word(e.role, lang)}</button></h3><p>${[span(e, lang, t), lasted(e, t), word(e.note, lang)].filter(Boolean).join(', ')}</p><i class="v-plus" aria-hidden="true"></i></article>`).join('')}</section>`).join('')}</div>`;
+      ${c.steps.map((e, k) => `<article data-year="${e.from.slice(0, 4)}"><h3><button type="button" aria-haspopup="dialog" data-job="${i} ${k}">${word(e.role, lang)}</button></h3>${e.sub ? `<p class="v-sub">${word(e.sub, lang)}</p>` : ''}<p>${[span(e, lang, t), lasted(e, t), word(e.note, lang)].filter(Boolean).join(', ')}</p><i class="v-plus" aria-hidden="true"></i></article>`).join('')}</section>`).join('')}</div>`;
   stations = $$('article', vitaBody); figures = $$('.v-year i', vitaBody);
 }
 // (the shade lies behind the station the mouse was on last, at first behind the newest;
@@ -903,8 +903,8 @@ job.addEventListener('pointerover', (e) => bead?.swell(!!e.target.closest('.j-cl
 function openJob(b) {
   const [i, k] = b.dataset.job.split(' ').map(Number), lang = getLang(), c = CV[i], e = c.steps[k], from = b.closest('article').getBoundingClientRect();
   job.innerHTML = `<div class="j-box"><p class="j-at">${word(c.at, lang)}</p>
-    <h2 id="j-title">${word(e.role, lang)}</h2><p class="j-when">${[span(e, lang, t), lasted(e, t)].filter(Boolean).join(', ')}</p>
-    ${e.text ? `<ul>${word(e.text, lang).map((s) => `<li>${s}</li>`).join('')}</ul>` : ''}<a class="c-write live" href="#projects">${t('cv.see')}<i class="ar" aria-hidden="true"></i></a></div><button class="j-close" type="button" aria-label="${t('close')}"><i aria-hidden="true"></i></button>`;
+    <h2 id="j-title">${word(e.role, lang)}</h2>${e.sub ? `<p class="j-sub">${word(e.sub, lang)}</p>` : ''}<p class="j-when">${[span(e, lang, t), lasted(e, t)].filter(Boolean).join(', ')}</p>
+    ${e.text ? `<ul>${word(e.text, lang).map((s) => `<li>${s}</li>`).join('')}</ul>` : ''}<a class="c-write live" href="#projects"><span>${t('cv.see')}</span><i class="ar" aria-hidden="true"></i></a></div><button class="j-close" type="button" aria-label="${t('close')}"><i aria-hidden="true"></i></button>`;
   job.append(beadBox);
   job._from = from;
   job.showModal();

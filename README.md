@@ -9,7 +9,7 @@ The portfolio of Jacob Weissenbäck, UI/UX designer from Salzburg. Black and whi
 - **Selected Work:** a row of cards as on a phone, title and kind under each, pulled with the mouse or moved with two arrows, which bring the next project to the middle. The page scrolls past it.
 - **What I do and love:** names round a drum that the page turns, each with its picture.
 - **Contact:** one word, one button, the profiles, and a calm sea with the small print, the CV as a PDF among it.
-- **CV:** a page of its own (`/#cv`). The steps at each company are joined by a line, with how long each lasted; the line leads on to my studies. On the left a year rolls to the one under the mouse, with the PDF button under it. A click opens what I did there, on a sheet of glass.
+- **CV:** a page of its own (`/#cv`). The steps at each company are joined by a line, with how long each lasted; under them my studies. On the left a year rolls to the one under the mouse, with the PDF button under it. A click opens what I did there, on a sheet of glass.
 - **All projects:** five columns (`/#projects`), scrolled or pulled up and down and filtered by discipline. It pours out of the button that opened it.
 - **Light and dark:** as the device is set, until chosen in the dock; the change eats its way across the page like fire through paper.
 

@@ -3,7 +3,8 @@
 // one text for both. The newest comes first.
 //   from, to   'year-month'; without "to" it goes on until today
 //   apart      true: its steps have nothing to do with each other, no line joins them
-//   study      true: what came before the work; the line leads on to it
+//   study      true: a degree; its short name is set larger
+//   sub        a line under the role (may be left out)
 //   note       a few words more beside the dates (may be left out)
 //   text       what I did there, a list for each language (may be left out)
 const cross = { en: 'Austrian Red Cross', de: 'Österreichisches Rotes Kreuz' }, intern = { en: 'IT Internship', de: 'IT-Praktikum' };
@@ -16,7 +17,7 @@ export const CV = [
     { from: '2025-09', to: '2026-02', role: 'UI / UX Design Trainee' },
   ] },
   { at: { en: 'University of Salzburg', de: 'Universität Salzburg' }, study: true, steps: [
-    { from: '2022-10', to: '2025-09', role: { en: 'BSc Digitalisation – Innovation – Society', de: 'BSc Digitalisierung – Innovation – Gesellschaft' }, note: { en: 'with distinction', de: 'mit Auszeichnung' },
+    { from: '2022-10', to: '2025-09', role: 'BSc', sub: { en: 'Digitalisation – Innovation – Society', de: 'Digitalisierung – Innovation – Gesellschaft' }, note: { en: 'grade 1.4 with distinction', de: 'Note 1,4 mit Auszeichnung' },
       text: { en: ['Graduated with distinction, grade 1.4 (1 is the best)', 'Awarded a scholarship'], de: ['Mit Auszeichnung abgeschlossen, Note 1,4', 'Stipendium erhalten'] } },
   ] },
   { at: cross, apart: true, steps: [

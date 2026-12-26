@@ -23,8 +23,7 @@ h2 { font-size: 14pt; font-weight: 660; line-height: 1.15; letter-spacing: -.035
 article { position: relative; padding: 0 0 6mm 8mm; } article:last-child { padding-bottom: 0; }
 article::before { content: ''; position: absolute; left: 0; top: 2px; box-sizing: border-box; width: 14px; height: 14px; border: 2px solid; border-radius: 50%; } article:first-child.now::before { background: #151515; }
 section:not(.apart) article:not(:last-child)::after { content: ''; position: absolute; left: 6px; top: 20px; bottom: 2px; width: 2px; background: #151515; }
-/* (the line goes on from the first step at work to what I studied before) */
-.study { border-top: 0; } section:has(+ .study) article:last-child::after { content: ''; position: absolute; left: 6px; top: 20px; bottom: calc(-12.5mm + 4px); width: 2px; background: #151515; }
+.study h3 { font-size: 24pt; font-weight: 700; line-height: 1.05; } .sub { font-size: 12.5pt; font-weight: 620; letter-spacing: -.025em; }
 .when { display: flex; justify-content: space-between; }
 h3 { margin-top: .8mm; font-size: 17pt; font-weight: 660; line-height: 1.15; letter-spacing: -.04em; }
 ul { margin-top: 2mm; list-style: none; color: #444; font-size: 10.4pt; }
@@ -42,7 +41,7 @@ document.title = `Jacob Weissenbäck, ${t('cv.title')}`;
 const page = await (await fetch('../index.html')).text(), site = new DOMParser().parseFromString(page, 'text/html');
 const mail = site.querySelector('.foot-mail').getAttribute('href'), linked = [...site.querySelectorAll('.foot-links a')].map((a) => a.getAttribute('href')).filter((u) => /linkedin|behance/.test(u));
 const bare = (u) => u.replace(/^mailto:|^https:\/\/(www\.)?|\/$/g, ''), link = (u) => `<a href="${u}">${bare(u)}</a>`;
-const job = (j) => `<section${j.apart ? ' class="apart"' : j.study ? ' class="study"' : ''}><div><h2>${said(j.at, lang)}</h2><p>${since(j, lang, t)}</p></div><div>${j.steps.map((e) => `<article${e.to ? '' : ' class="now"'}><p class="when"><span>${span(e, lang, t)}</span><span>${lasted(e, t)}</span></p><h3>${said(e.role, lang)}</h3>${e.text ? `<ul>${said(e.text, lang).map((s) => `<li>${s}</li>`).join('')}</ul>` : ''}</article>`).join('')}</div></section>`;
+const job = (j) => `<section${j.apart ? ' class="apart"' : j.study ? ' class="study"' : ''}><div><h2>${said(j.at, lang)}</h2><p>${since(j, lang, t)}</p></div><div>${j.steps.map((e) => `<article${e.to ? '' : ' class="now"'}><p class="when"><span>${span(e, lang, t)}</span><span>${lasted(e, t)}</span></p><h3>${said(e.role, lang)}</h3>${e.sub ? `<p class="sub">${said(e.sub, lang)}</p>` : ''}${e.text ? `<ul>${said(e.text, lang).map((s) => `<li>${s}</li>`).join('')}</ul>` : ''}</article>`).join('')}</div></section>`;
 document.body.innerHTML = `<header class="top"><div><h1>Jacob<br>Weissenbäck</h1><p class="lead">${t('me.lead')}</p></div><img src="../img/jacob.webp" alt=""></header>
 <p class="reach"><span style="grid-row: span 2">${t('hero.where')}</span>${[mail, 'https://jweissenbaeck.github.io/', ...linked].map(link).join('')}</p>
 ${CV.map(job).join('')}`;
