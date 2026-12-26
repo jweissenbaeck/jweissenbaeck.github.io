@@ -20,7 +20,7 @@ import { makeDrop, NAME, CUT } from './drop.js';
 import { makeWater } from './water.js';
 import { makeLens } from './lens.js';
 import { burn } from './burn.js';
-import { CV, said as word, span, lasted, since } from './cv.js';
+import { CV, said as word, span, lasted, since, isNow } from './cv.js';
 import { TOOLS } from './tools.js';
 import { t, cat, apply as applyLang, setLang, onLang, getLang } from './i18n.js';
 
@@ -894,7 +894,7 @@ function writeVita() {
   const lang = getLang();
   vitaBody.innerHTML = `<div class="v-side"><div class="v-year" aria-hidden="true">${'<span><i>0<br>1<br>2<br>3<br>4<br>5<br>6<br>7<br>8<br>9</i></span>'.repeat(4)}</div><a class="v-save live" href="${pdf()}" download><span>${t('cv.save')}</span><i class="ar ar-down" aria-hidden="true"></i></a></div>
     <div class="v-list"><i class="v-mark" aria-hidden="true"></i>${CV.map((c, i) => `<section class="${c.apart ? 'is-apart' : c.study ? 'is-study' : ''}"><header><h2>${word(c.at, lang)}</h2><p>${since(c, lang, t)}</p></header>
-      ${c.steps.map((e, k) => `<article data-year="${e.from.slice(0, 4)}"><h3><button type="button" aria-haspopup="dialog" data-job="${i} ${k}">${word(e.role, lang)}</button></h3><p>${[word(e.sub, lang), ...(c.study ? [word(e.grade, lang)] : [span(e, lang, t), lasted(e, t)])].filter(Boolean).join(', ')}</p><i class="v-plus" aria-hidden="true"></i></article>`).join('')}</section>`).join('')}</div>`;
+      ${c.steps.map((e, k) => `<article${isNow(e) ? ' class="is-now"' : ''} data-year="${e.from.slice(0, 4)}"><h3><button type="button" aria-haspopup="dialog" data-job="${i} ${k}">${word(e.role, lang)}</button></h3><p>${[word(e.sub, lang), ...(c.study ? [word(e.grade, lang)] : [span(e, lang, t), lasted(e, t)])].filter(Boolean).join(', ')}</p><i class="v-plus" aria-hidden="true"></i></article>`).join('')}</section>`).join('')}</div>`;
   stations = $$('article', vitaBody); figures = $$('.v-year i', vitaBody);
 }
 // (the shade lies behind the station the mouse was on last, at first behind the newest;

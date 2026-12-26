@@ -36,6 +36,11 @@ export function span({ from, to }, lang, t) {
   if (count(from) > now.getFullYear() * 12 + now.getMonth()) return `${t('cv.from')} ${day(from, lang)}`;
   return from === to ? day(from, lang) : `${day(from, lang)} – ${to ? day(to, lang) : t('cv.today')}`;
 }
+// is this where I am at the moment?
+export function isNow({ from, to }) {
+  const now = new Date(), n = now.getFullYear() * 12 + now.getMonth();
+  return count(from) <= n && (!to || count(to) >= n);
+}
 // "10 months", "1 year 2 months": how long it lasted, or lasts by now
 export function lasted({ from, to }, t) {
   const now = new Date(), n = (to ? count(to) : now.getFullYear() * 12 + now.getMonth()) - count(from) + 1;

@@ -11,8 +11,8 @@
 //   contact   one button, three links, and the small print in the calm sea the page ends in
 //             (water.js)
 //   projects  a page of its own (#projects): every project, in two columns
-//   cv        another one (#cv): the steps of my curriculum vitae, each opens under the
-//             finger, and all of it as a PDF (cv.js)
+//   cv        another one (#cv): the steps of my curriculum vitae, each opens on a
+//             sheet of glass, and all of it as a PDF (cv.js)
 // All of it in light and in dark (data-theme on the root, chosen in the menu).
 // The dock at the lower edge is the one control: it opens into the menu (and
 // stays open until it is closed), and over a project it becomes that project's.
@@ -22,7 +22,7 @@
 import { makeDrop, NAME } from './drop.js';
 import { makeWater } from './water.js';
 import { burn } from './burn.js';
-import { CV, said as word, span, lasted, since } from './cv.js';
+import { CV, said as word, span, lasted, since, isNow } from './cv.js';
 import { t, cat, apply as applyLang, setLang, onLang, getLang } from './i18n.js';
 
 const root = document.documentElement;
@@ -112,6 +112,7 @@ const sheet = make(`<div class="s" role="dialog" aria-labelledby="s-title" hidde
     <a class="c-write s-link" target="_blank" rel="noopener" hidden>${said('room.view')}<i class="ar ar-up" aria-hidden="true"></i></a></div>
   <button class="s-next" type="button"><span class="s-peek" aria-hidden="true"></span><span class="s-to">${said('project.next')}<b></b></span></button>
 </div>`);
+const job = make('<div class="j" role="dialog" aria-modal="true" aria-labelledby="j-title" hidden><div class="j-dim"></div><div class="j-box"></div></div>');
 const dock = make(`<div class="d glass is-away">
   <div class="d-more" id="more" hidden>
     <div class="d-set"><span class="d-lang" role="group" aria-label="Language / Sprache"><button type="button" data-lang="en" lang="en" aria-label="English">EN</button><button type="button" data-lang="de" lang="de" aria-label="Deutsch">DE</button></span>
@@ -125,7 +126,7 @@ const dock = make(`<div class="d glass is-away">
 </div>`);
 for (const el of [...document.body.children]) if (!el.matches('.skip, .loader, script')) el.remove();
 document.getElementById('wait')?.remove();
-document.body.append(main, foot, all, vita, sheet, dock);
+document.body.append(main, foot, all, vita, sheet, dock, job);
 $('.skip').href = '#work';
 
 // titles whose letters rise one by one, and the sentence, word by word --------
@@ -341,6 +342,7 @@ function shadeBar() {
 const layers = [], pageTitle = document.title;
 const allLayer = { el: all, page: 'projects', opened() { drawAll(); $('.g-back', all).focus({ preventScroll: true }); } };
 const vitaLayer = { el: vita, page: 'cv', opened() { $('.g-back', vita).focus({ preventScroll: true }); } };
+const jobLayer = { el: job, opened() { $('.j-close', job).focus({ preventScroll: true }); } };
 const pages = { projects: allLayer, cv: vitaLayer }, nameOf = { projects: () => t('projects.all'), cv: () => 'CV' };
 const nameTab = () => { const id = layers[0]?.page; document.title = id ? `${nameOf[id]()}, Jacob Weissenbäck` : pageTitle; };
 const sheetLayer = { el: sheet, opened() { $('.d-close').focus({ preventScroll: true }); } };
@@ -349,6 +351,7 @@ function cover() {
   root.classList.toggle('is-covered', n > 0);
   main.inert = foot.inert = n > 0;
   layers.forEach((l, i) => { l.el.inert = i < n - 1; });
+  dock.inert = layers.includes(jobLayer);
   $('.d-main').inert = project;
   $('.d-sheet').inert = !project;
   dock.classList.toggle('is-sheet', project);
@@ -430,6 +433,8 @@ document.addEventListener('click', (e) => {
   more(false);
   const id = a.getAttribute('href').slice(1);
   const page = pages[id];
+  // (out of a step of my CV: first its sheet goes)
+  if (page && layers.includes(jobLayer)) { closeLayer(() => swapPage(page, a)); return; }
   if (page) { if (layers[0] === page) page.el.scrollTo({ top: 0, behavior: 'smooth' }); else if (layers.length) swapPage(page, a); else openLayer(page, a); return; }
   if (layers.length) closeLayer(() => goTo(id), true); else goTo(id);
 });
@@ -453,8 +458,8 @@ function mark() {
 function more(to) {
   if (to === moreOpen) return;
   moreOpen = to;
-  if (to) moreEl.hidden = false;
-  else setTimeout(() => { if (!moreOpen) moreEl.hidden = true; }, reduced ? 0 : 420);
+  // (it has to have been there once, unseen, or it would be in its place at once)
+  if (to) { moreEl.hidden = false; void moreEl.offsetWidth; } else setTimeout(() => { if (!moreOpen) moreEl.hidden = true; }, reduced ? 0 : 540);
   dock.classList.toggle('is-more', to);
   moreBtn.setAttribute('aria-expanded', to);
   moreBtn.setAttribute('aria-label', t(to ? 'close' : 'menu'));
@@ -493,25 +498,29 @@ function writeLists() {
 writeLists();
 filter();
 
-// my curriculum vitae: a step opens where it stands and shows what I did there ----
-const steps = $('.v-list');
+// my curriculum vitae: a step opens what I did there, on a sheet of glass over the page ----
+// (a line may end after the dates, not within them)
+const whenOf = (e) => [span(e, getLang(), t), lasted(e, t)].filter(Boolean).map((x) => `<span>${x}</span>`).join(', ');
+const steps = $('.v-list'), jobBox = $('.j-box', job);
 function writeVita() {
-  const lang = getLang(), opened = $$('[aria-expanded="true"]', steps).map((b) => b.dataset.step);
+  const lang = getLang();
   $('.v-save').href = `cv/CV-Jacob-Weissenbaeck-${lang}.pdf`;
   steps.innerHTML = CV.map((c, i) => `<section class="${c.apart ? 'is-apart' : c.study ? 'is-study' : ''}"><header><h2>${word(c.at, lang)}</h2><p>${since(c, lang, t)}</p></header>
-    ${c.steps.map((e, k) => {
-    const id = `v-${i}-${k}`, when = [word(e.sub, lang), ...(c.study ? [word(e.grade, lang)] : [span(e, lang, t), lasted(e, t)]).map((x) => x.replace(/ (?=[\d,.]+$)|(?<=\d) (?=\p{L}+$)/gu, '\u00a0'))].filter(Boolean).join(', '), is = opened.includes(id);
-    return `<article><h3>${e.text ? `<button type="button" data-step="${id}" aria-expanded="${is}" aria-controls="${id}">${word(e.role, lang)}<i class="v-plus" aria-hidden="true"></i></button>` : word(e.role, lang)}</h3><p>${when}</p>${e.text ? `<div class="v-more" id="${id}"${is ? '' : ' inert'}><ul>${word(e.text, lang).map((x) => `<li>${x}</li>`).join('')}</ul></div>` : ''}</article>`;
-  }).join('')}</section>`).join('');
+    ${c.steps.map((e, k) => `<article${isNow(e) ? ' class="is-now"' : ''}><h3><button type="button" aria-haspopup="dialog" data-job="${i} ${k}">${word(e.role, lang)}<i class="v-plus" aria-hidden="true"></i></button></h3>${e.sub ? `<p>${word(e.sub, lang)}</p>` : ''}<p>${c.study ? word(e.grade, lang) : whenOf(e)}</p></article>`).join('')}</section>`).join('');
 }
 writeVita();
-steps.addEventListener('click', (e) => {
-  const b = $('button', e.target.closest('article') || steps);
-  if (!e.target.closest('article') || !b || e.target.closest('.v-more')) return;
-  const to = b.getAttribute('aria-expanded') !== 'true';
-  b.setAttribute('aria-expanded', to);
-  $('.v-more', b.closest('article')).inert = !to;
-});
+function openJob(b) {
+  const [i, k] = b.dataset.job.split(' ').map(Number), lang = getLang(), c = CV[i], e = c.steps[k], from = b.closest('article').getBoundingClientRect();
+  jobBox.innerHTML = `<p class="j-at">${word(c.at, lang)}</p>
+    <h2 id="j-title">${word(e.role, lang)}</h2>${e.sub ? `<p class="j-sub">${word(e.sub, lang)}</p>` : ''}<p class="j-when">${whenOf(e)}</p>
+    ${e.text ? `<ul>${word(e.text, lang).map((s) => `<li>${s}</li>`).join('')}</ul>` : ''}<a class="c-write" href="#projects"><span>${t('cv.see')}</span><i class="ar" aria-hidden="true"></i></a><button class="j-close" type="button" aria-label="${t('close')}"><i aria-hidden="true"></i></button>`;
+  // (it comes from the side of the line that was touched, and goes back there)
+  job.style.setProperty('--from', `${(clamp((from.top + from.height / 2 - innerHeight / 2) * 0.2, -60, 60)).toFixed(0)}px`);
+  openLayer(jobLayer, b);
+  jobBox.scrollTop = 0;
+}
+steps.addEventListener('click', (e) => { const b = $('button', e.target.closest('article') || job); if (b && e.target.closest('article')) openJob(b); });
+job.addEventListener('click', (e) => { if (e.target.closest('.j-close') || !e.target.closest('.j-box')) closeLayer(); });
 
 // one project: its pictures, swiped through, its words, and the next one -------
 const pics = $('.s-pics'), count = $('.d-sheet p'), next = $('.s-next');

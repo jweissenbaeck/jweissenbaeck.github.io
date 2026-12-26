@@ -9,7 +9,7 @@ The portfolio of Jacob Weissenbäck, UI/UX designer from Salzburg. Black and whi
 - **Selected Work:** a row of cards as on a phone, title and kind under each, pulled with the mouse or moved with two arrows, which bring the next project to the middle. The page scrolls past it.
 - **What I do and love:** names round a drum that the page turns, each with its picture.
 - **Contact:** one word, one button, the profiles, and a calm sea with the small print.
-- **CV:** a page of its own (`/#cv`). The steps at each company are joined by a line, with how long each lasted; under them my studies. On the left a year rolls to the one under the mouse, with the PDF button under it. A click opens what I did there, on a sheet of glass.
+- **CV:** a page of its own (`/#cv`). The steps at each company are joined by a line, with how long each lasted; under them my studies. Only the dot of the step I am at now is filled (it goes by the date). On the left a year rolls to the one under the mouse, with the PDF button under it. A click opens what I did there, on a sheet of glass.
 - **All projects:** five columns (`/#projects`), scrolled or pulled up and down and filtered by discipline. It pours out of the button that opened it.
 - **Light and dark:** as the device is set, until chosen in the dock; the change eats its way across the page like fire through paper.
 
@@ -35,7 +35,7 @@ Windows narrower than 768 px, and phones in either direction, get a version of t
 - **Light and dark:** as the phone is set, until chosen in the menu. There is no sound on a phone.
 - **Contact:** one button, the profiles, and the small print in the calm sea the page ends in (`js/water.js`).
 - **All projects:** a page of its own (`/#projects`), two columns, filtered by discipline.
-- **CV:** another page (`/#cv`), from the same `js/cv.js` as the large one. A step opens where it stands; the PDF is one tap away.
+- **CV:** another page (`/#cv`), from the same `js/cv.js` as the large one. A tap on a step opens what I did there, on a sheet of glass; the PDF is one tap away.
 - **The dock:** the glass bar at the lower edge is the navigation. It opens into the menu (language, dark mode, profiles), and over a project it holds the way out.
 
 The script in the head of `index.html` decides which version a visitor gets (a touch screen whose shorter side is at most 600 px). Tablets get the large version.

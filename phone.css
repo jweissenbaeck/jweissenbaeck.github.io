@@ -14,7 +14,7 @@
   --glass: rgba(255,255,255,.64); --glass-more: rgba(255,255,255,.82); --edge: rgba(255,255,255,.38); --shine: rgba(255,255,255,.75);
   --wash: rgba(0,0,0,.09);
   --gut: 20px;
-  --out: cubic-bezier(.2, .8, .2, 1);
+  --out: cubic-bezier(.2, .8, .2, 1); --settle: cubic-bezier(.16, 1, .3, 1); --glide: cubic-bezier(.3, .15, .1, 1);
   --foot: calc(16px + env(safe-area-inset-bottom, 0px));
   scrollbar-gutter: auto; color-scheme: light; -webkit-tap-highlight-color: transparent;
 }
@@ -151,11 +151,11 @@
 
 /* the dock: menu, and over a project its controls --------------------------------- */
 .d {
-  position: fixed; left: 50%; bottom: var(--foot); z-index: 60; transform: translate3d(-50%, 0, 0); overflow: hidden; border-radius: 30px; color: var(--ink);
-  transition: width .46s var(--out), height .46s var(--out), transform .8s var(--out); contain: layout paint;
+  position: fixed; left: 50%; bottom: var(--foot); z-index: 60; transform: translate3d(-50%, 0, 0); overflow: hidden; overflow: clip; border-radius: 30px; color: var(--ink);
+  transition: width .52s var(--glide), height .52s var(--glide), transform .8s var(--out), background-color .4s ease; contain: layout paint;
 }
 .d.is-away { transform: translate3d(-50%, 140%, 0); }
-.d-row { position: absolute; left: 50%; bottom: 0; display: flex; align-items: center; height: 60px; padding: 6px; transform: translate3d(-50%, 0, 0); transition: opacity .25s ease, transform .46s var(--out); white-space: nowrap; }
+.d-row { position: absolute; left: 50%; bottom: 0; display: flex; align-items: center; height: 60px; padding: 6px; transform: translate3d(-50%, 0, 0); transition: opacity .25s ease, transform .52s var(--glide); white-space: nowrap; }
 .d-row a, .d-row button { position: relative; display: flex; align-items: center; min-height: 48px; padding: 0 clamp(8px, 3.1vw, 16px); border-radius: 24px; font-size: clamp(13px, 4.1vw, 16px); font-weight: 600; text-decoration: none; transition: color .3s; }
 .d-row a[aria-current] { color: var(--paper); }
 .d-pill { position: absolute; left: 0; top: 6px; width: 10px; height: 48px; border-radius: 24px; background: var(--ink); opacity: 0; transition: transform .46s var(--out), width .46s var(--out), opacity .3s; }
@@ -172,8 +172,9 @@
 .d-close i::before, .d-close i::after { content: ''; position: absolute; left: -2px; right: -2px; top: 6px; height: 2px; border-radius: 1px; background: currentColor; transform: rotate(45deg); }
 .d-close i::after { transform: rotate(-45deg); }
 .d-sheet p { padding: 0 16px 0 14px; font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; }
-.d-more { position: absolute; left: 50%; width: 100%; bottom: 60px; padding: 16px 12px 8px; opacity: 0; transform: translate3d(-50%, 20px, 0); transition: opacity .25s ease, transform .46s var(--out); }
-.d-more[hidden] { display: none; }
+.d-more { position: absolute; left: 50%; width: 100%; bottom: 60px; padding: 16px 12px 8px; opacity: 0; transform: translate3d(-50%, 24px, 0); transition: opacity .36s ease, transform .52s var(--glide); will-change: transform, opacity; }
+/* (folded away it stays laid out, so that nothing has to be prepared when it opens) */
+.d-more[hidden] { display: block; visibility: hidden; }
 .is-more .d-more { opacity: 1; transform: translate3d(-50%, 0, 0); }
 .d.is-more { background: var(--glass-more); }
 .d-set { display: flex; justify-content: space-between; gap: 8px; }
@@ -220,7 +221,7 @@
 /* my curriculum vitae: another page like it ---------------------------------------- */
 /* (lines, dots and distances are those of the large version, desk.css) */
 .v-save { width: fit-content; gap: 14px; min-height: 60px; margin: 24px var(--gut) 40px; padding: 0 24px 0 26px; border-radius: 30px; font-size: 17px; }
-.v-list { --dot: 14px; --size: clamp(18px, 5.6vw, 22px); --h3: calc(var(--size) * 1.1); padding: 0 var(--gut); font-size: 16px; font-weight: 520; line-height: 1.35; }
+.v-list { --dot: 14px; --size: clamp(17px, 5.15vw, 22px); --h3: calc(var(--size) * 1.1); padding: 0 var(--gut); font-size: 16px; font-weight: 520; line-height: 1.35; }
 .v-list section + section { margin-top: 30px; }
 .v-list header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 14px; padding: 18px 0 14px; border-top: 1px solid; }
 .v-list :is(section:first-of-type, .is-study) header { padding-top: 0; border-top: 0; }
@@ -231,17 +232,32 @@
 .v-list h3 button { display: block; width: 100%; padding-right: 34px; text-align: left; }
 .v-list h3 button::after { content: ''; position: absolute; inset: 0; }
 .v-list h3 button:focus-visible { outline: none; } .v-list h3 button:focus-visible::after { outline: 2px solid; border-radius: 14px; }
-/* (the steps at one place are joined by a line; the dot of the newest is open: it goes on) */
-.v-list article::before { content: ''; position: absolute; left: 0; top: calc(15px + var(--h3) / 2 - var(--dot) / 2); width: var(--dot); height: var(--dot); box-sizing: border-box; border: 2px solid; border-radius: 50%; background: currentColor; }
-.v-list section:first-of-type article:first-of-type::before { background: none; }
+/* (what stands under a step keeps clear of the plus beside it) */
+.v-list article p { padding-right: 28px; font-size: clamp(14px, 3.85vw, 16px); letter-spacing: -.02em; text-wrap: balance; }
+.v-list article p span, .j-when span { white-space: nowrap; }
+/* (the steps at one place are joined by a line; only the dot of where I am now is filled) */
+.v-list article::before { content: ''; position: absolute; left: 0; top: calc(15px + var(--h3) / 2 - var(--dot) / 2); width: var(--dot); height: var(--dot); box-sizing: border-box; border: 2px solid; border-radius: 50%; }
+.v-list .is-now::before { background: currentColor; }
 .v-list section:not(.is-apart) article:not(:last-child)::after { content: ''; position: absolute; left: calc(var(--dot) / 2 - 1px); top: calc(15px + var(--h3) / 2 + var(--dot) / 2 + 6px); bottom: calc(var(--dot) / 2 + 6px - 15px - var(--h3) / 2); width: 2px; background: currentColor; }
 .v-plus { position: absolute; right: 4px; top: calc(15px + var(--h3) / 2 - 9px); width: 18px; height: 18px; }
-.v-plus::before, .v-plus::after { content: ''; position: absolute; left: 0; right: 0; top: 8px; height: 2px; border-radius: 1px; background: currentColor; transition: transform .4s var(--out); } .v-plus::after { transform: rotate(90deg); }
-[aria-expanded="true"] .v-plus::after { transform: rotate(0deg); }
-.v-more { position: relative; z-index: 1; display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows .46s var(--out), opacity .3s; }
-.v-more ul { min-height: 0; overflow: hidden; margin: 0; padding: 0; list-style: none; font-size: 17px; letter-spacing: -.02em; }
-.v-more li { padding: 10px 0; border-top: 1px solid var(--wash); } .v-more li:first-child { margin-top: 12px; }
-article:has([aria-expanded="true"]) .v-more { grid-template-rows: 1fr; opacity: 1; }
+.v-plus::before, .v-plus::after { content: ''; position: absolute; left: 0; right: 0; top: 8px; height: 2px; border-radius: 1px; background: currentColor; } .v-plus::after { transform: rotate(90deg); }
+
+/* what I did at a station: a sheet of glass over the page, as in the large version */
+.j { position: fixed; inset: 0; z-index: 70; display: grid; place-items: center; padding: calc(16px + env(safe-area-inset-top, 0px)) 16px calc(16px + env(safe-area-inset-bottom, 0px)); pointer-events: none; }
+.j[hidden] { display: none; }
+.j.is-open { pointer-events: auto; }
+.j-dim { position: absolute; inset: 0; background: rgba(20,20,20,.34); opacity: 0; transition: opacity .3s ease; touch-action: none; }
+.j-box { position: relative; width: 100%; max-width: 520px; max-height: 100%; box-sizing: border-box; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; padding: 26px 24px 24px; border-radius: 32px; background: var(--glass-more); -webkit-backdrop-filter: blur(26px) saturate(1.8); backdrop-filter: blur(26px) saturate(1.8); box-shadow: inset 0 0 0 1px var(--edge), inset 0 1px 0 var(--shine), 0 24px 70px rgba(0,0,0,.28); font-size: 17px; font-weight: 540; line-height: 1.4; letter-spacing: -.015em; opacity: 0; transform: translate3d(0, var(--from, 0px), 0) scale(.95); transition: opacity .24s ease, transform .3s ease; }
+.j.is-open .j-dim { opacity: 1; }
+.j.is-open .j-box { opacity: 1; transform: none; transition: opacity .3s ease, transform .6s var(--settle); }
+.j-at { min-height: 24px; margin-bottom: 28px; padding-right: 52px; font-weight: 640; }
+.j h2 { margin-left: -.03em; font-size: clamp(28px, 8.8vw, 36px); font-weight: 680; font-stretch: 106%; line-height: 1.02; letter-spacing: -.05em; }
+.j-sub { margin-top: 10px; font-size: 18px; font-weight: 620; line-height: 1.25; letter-spacing: -.03em; }
+.j-when { margin-top: 10px; }
+.j ul { margin: 22px 0 0; padding: 0; list-style: none; font-size: 18px; font-weight: 580; line-height: 1.3; letter-spacing: -.025em; } .j li { padding: 12px 0; } .j li + li { border-top: 1px solid var(--wash); }
+.j .c-write { min-height: 60px; margin-top: 26px; font-size: 17px; }
+.j-close { position: absolute; right: 14px; top: 14px; width: 48px; height: 48px; border-radius: 50%; background: var(--wash); } .j-close i { position: absolute; left: 17px; top: 17px; width: 14px; height: 14px; }
+.j-close i::before, .j-close i::after { content: ''; position: absolute; left: -2px; right: -2px; top: 6px; height: 2px; border-radius: 1px; background: currentColor; transform: rotate(45deg); } .j-close i::after { transform: rotate(-45deg); }
 
 /* one project ---------------------------------------------------------------------- */
 .s { position: fixed; inset: 0; z-index: 56; background: var(--work); overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; transform: translate3d(0, 104%, 0); border-radius: 36px 36px 0 0; transition: transform .54s var(--out), border-radius .54s; }
