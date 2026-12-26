@@ -700,21 +700,24 @@ $('ol', planeEl).append(...tiles.map((q) => q.el));
 const tilePics = tiles.map((q) => $('.g-pic', q.el));
 const plane = { x: 0, y: 0, tx: 0, ty: 0, w: 0, h: 0, held: null, grip: 0, running: false, last: 0 };
 let chosen = '';
-// the title says what is shown: all projects, or the kind that is chosen. The new words push
-// the old ones up out of their line, and the number goes along
+// the title says what is shown: all projects, or the kind that is chosen. The old words
+// fade, the new ones come up in their place, and the number glides to where they end
 function nameAll(moves) {
   const now = $('.g-name > span:last-child', heading), key = kinds.find((b) => chosen && b.dataset.cat === chosen)?.dataset.i18n || 'projects.all';
   if (now.dataset.i18n === key) return;
-  const x = allCount.offsetLeft, old = now.cloneNode(true);
+  const x = allCount.getBoundingClientRect().left, seen = getComputedStyle(now).opacity, old = now.cloneNode(true);
   $$('.is-old', heading).forEach((el) => el.remove());
+  [now, allCount].forEach((el) => el.getAnimations().forEach((f) => f.cancel()));
   now.dataset.i18n = key; now.textContent = t(key);
   if (!moves || reduced) return;
   old.className = 'is-old'; old.setAttribute('aria-hidden', 'true'); old.removeAttribute('data-i18n');
   now.before(old);
-  const how = { duration: 800, easing: 'cubic-bezier(.66,0,.12,1)' };
-  old.animate([{ transform: 'none' }, { transform: 'translate3d(0,-115%,0)' }], { ...how, fill: 'forwards' }).onfinish = () => old.remove();
-  now.animate([{ transform: 'translate3d(0,115%,0)' }, { transform: 'none' }], how);
-  allCount.animate([{ transform: `translate3d(${x - allCount.offsetLeft}px,0,0)` }, { transform: 'none' }], how);
+  // (it is out of the way of the letters: they are gone before it comes back over their
+  // place, and there only after it has gone on)
+  const by = x - allCount.getBoundingClientRect().left, wider = by < 0;
+  old.animate([{ opacity: seen, transform: 'none' }, { opacity: 0, transform: 'translate3d(0,-14%,0)' }], { duration: 280, easing: 'ease-out', fill: 'forwards' }).onfinish = () => old.remove();
+  now.animate([{ opacity: 0, transform: 'translate3d(0,20%,0)' }, { opacity: 1, transform: 'none' }], { duration: 700, delay: wider ? 330 : 230, easing: SETTLE, fill: 'backwards' });
+  allCount.animate([{ transform: `translate3d(${by}px,0,0)` }, { transform: 'none' }], { duration: wider ? 560 : 850, delay: wider ? 0 : 90, easing: wider ? 'cubic-bezier(.4,0,.1,1)' : 'cubic-bezier(.6,0,.1,1)', fill: 'backwards' });
 }
 // every tile gets its place: columns that start at different heights
 function spread(anew = false, from = null) {
@@ -896,7 +899,7 @@ function writeVita() {
   const lang = getLang();
   vitaBody.innerHTML = `<div class="v-side"><div class="v-year" aria-hidden="true">${'<span><i>0<br>1<br>2<br>3<br>4<br>5<br>6<br>7<br>8<br>9</i></span>'.repeat(4)}</div><a class="v-save live" href="${pdf()}" download><span>${t('cv.save')}</span><i class="ar ar-down" aria-hidden="true"></i></a></div>
     <div class="v-list"><i class="v-mark" aria-hidden="true"></i>${CV.map((c, i) => `<section class="${c.apart ? 'is-apart' : c.study ? 'is-study' : ''}"><header><h2>${word(c.at, lang)}</h2><p>${since(c, lang, t)}</p></header>
-      ${c.steps.map((e, k) => `<article data-year="${e.from.slice(0, 4)}"><h3><button type="button" aria-haspopup="dialog" data-job="${i} ${k}">${word(e.role, lang)}</button></h3>${e.sub ? `<p class="v-sub">${word(e.sub, lang)}</p>` : ''}${(c.study ? word(e.text, lang) : [[span(e, lang, t), lasted(e, t)].filter(Boolean).join(', ')]).map((s) => `<p>${s}</p>`).join('')}<i class="v-plus" aria-hidden="true"></i></article>`).join('')}</section>`).join('')}</div>`;
+      ${c.steps.map((e, k) => `<article data-year="${e.from.slice(0, 4)}"><h3><button type="button" aria-haspopup="dialog" data-job="${i} ${k}">${word(e.role, lang)}</button></h3><p>${[word(e.sub, lang), ...(c.study ? [word(e.grade, lang)] : [span(e, lang, t), lasted(e, t)])].filter(Boolean).join(', ')}</p><i class="v-plus" aria-hidden="true"></i></article>`).join('')}</section>`).join('')}</div>`;
   stations = $$('article', vitaBody); figures = $$('.v-year i', vitaBody);
 }
 // (the shade lies behind the station the mouse was on last, at first behind the newest;
