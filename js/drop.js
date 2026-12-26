@@ -78,7 +78,7 @@ const DROPS = [[0.115, 34, 0.02, 0.5, 0], [0.07, 21, 0.13, 0.62, 1.9], [0.055, 1
 
 // (picture: the frame of it on the page; before: called ahead of every frame, so that glass
 // and page are never apart)
-export function makeDrop(stage, canvas, name, role, picture, { reduced, isDark, seen, before, large = false }) {
+export function makeDrop(stage, canvas, name, role, picture, { reduced, isDark, seen, before }) {
   const gl = canvas.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: false });
   let set = null, W = 1, H = 1, unit = 1, running = false, started = false, last = 0, time = 0, grown = 0, up = 0, finger = null, tilt = { x: 0, y: 0 }, box = [0, 0, 1, 1], sized = '', lineBox = [0, 0, 1, 1], lineUp = 0, lineInk = 1, wordInk = 1, lineTex = null, written = '', home = null, down = null, turn = 0, show = 0, drift = 0, zoom = 1, ready = false, frameBox = [0, 0, 1, 1], shotBox = [0, 0, 1, 1], round = 0;
   const img = picture.querySelector('img');
@@ -94,7 +94,7 @@ export function makeDrop(stage, canvas, name, role, picture, { reduced, isDark, 
     const p = gl.getAttribLocation(program, 'p');
     gl.enableVertexAttribArray(p); gl.vertexAttribPointer(p, 2, gl.FLOAT, false, 0, 0);
     const c = document.createElement('canvas'), x = c.getContext('2d');
-    c.width = large ? 4096 : 2048; c.height = c.width * 0.415;
+    c.width = 2048; c.height = 850;
     x.fillStyle = '#000'; x.fillRect(0, 0, c.width, c.height); x.fillStyle = '#fff';
     x.setTransform(c.width / NAME.w, 0, 0, c.height / NAME.h, 0, 0); x.fill(new Path2D(NAME.d));
     gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
@@ -117,15 +117,14 @@ export function makeDrop(stage, canvas, name, role, picture, { reduced, isDark, 
   }
   function size() {
     W = stage.clientWidth; H = stage.clientHeight;
-    unit = large ? Math.min(1, Math.max(0.34, H / W)) : Math.min(1, Math.max(0.3, H / W / 1.7));
+    unit = Math.min(1, Math.max(0.3, H / W / 1.7));
     box = [name.offsetLeft / W, name.offsetTop / W, name.offsetWidth / W, name.offsetHeight / W];
     // (the picture lies in its frame as phone.css has it: filling it, at 50% 30%)
     const w = picture.offsetWidth, h = picture.offsetHeight, fill = Math.max(w / (img.naturalWidth || 1), h / (img.naturalHeight || 1)), iw = (img.naturalWidth || 1) * fill, ih = (img.naturalHeight || 1) * fill;
     frameBox = [(picture.offsetParent.offsetLeft + picture.offsetLeft) / W, (picture.offsetParent.offsetTop + picture.offsetTop) / W, w / W, h / W];
     shotBox = [(w - iw) * 0.5 / W, (h - ih) * 0.3 / W, iw / W, ih / W];
     round = parseFloat(getComputedStyle(picture).borderTopLeftRadius) / W || 0;
-    // (a very large screen gets no more points than can be drawn sixty times a second)
-    const k = Math.min(2, devicePixelRatio || 1, large ? Math.sqrt(5e6 / (W * H)) : 9), is = [W, H, k].join();
+    const k = Math.min(2, devicePixelRatio || 1), is = [W, H, k].join();
     if (is === sized) return;
     sized = is; canvas.width = Math.round(W * k); canvas.height = Math.round(H * k);
   }
@@ -153,7 +152,7 @@ export function makeDrop(stage, canvas, name, role, picture, { reduced, isDark, 
     const f = finger, a = b.from + time * b.fast, far = b.far * unit * (f ? 0.45 : 1);
     // (put down by a finger: there it stays, only breathing a little)
     const h = f || (home && { x: home.x + 0.018 * Math.sin(time * 0.5), y: Math.min(home.y, H / W - 0.1) + 0.014 * Math.sin(time * 0.63) });
-    const x = h ? h.x : 0.5 + 0.3 * Math.sin(time * 0.31 + 1.1) + tilt.x, y = h ? h.y : box[1] + box[3] * (0.5 + (large ? 0.4 : 1.05) * Math.sin(time * 0.37 + 0.75)) + tilt.y;
+    const x = h ? h.x : 0.5 + 0.3 * Math.sin(time * 0.31 + 1.1) + tilt.x, y = h ? h.y : box[1] + box[3] * (0.5 + 1.05 * Math.sin(time * 0.37 + 0.75)) + tilt.y;
     return [x + Math.cos(a) * far, y + Math.sin(a) * far * 0.8];
   }
   function draw() {
@@ -220,17 +219,14 @@ export function makeDrop(stage, canvas, name, role, picture, { reduced, isDark, 
     const near = (t) => turn < 0.05 && all.some((b) => Math.hypot(b.x * W - t.clientX, b.y * W - t.clientY) < Math.max(46, b.r * unit * W + 32));
     stage.addEventListener('touchstart', (e) => { if (e.touches.length === 1 && e.cancelable && seen() && near(e.touches[0])) e.preventDefault(); }, { passive: false });
     stage.addEventListener('touchmove', (e) => { if (down && e.touches.length === 1 && e.cancelable) e.preventDefault(); }, { passive: false });
-    // (a mouse is shown that it can be taken)
-    if (large) stage.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse') stage.style.cursor = down ? 'grabbing' : near(e) ? 'grab' : ''; }, { passive: true });
     // (held where it was touched: it does not jump under the finger)
     const place = (e) => ({ x: e.clientX / W + down.x, y: e.clientY / W + down.y });
-    stage.addEventListener('pointerdown', (e) => { if (!e.isPrimary || !seen() || e.button || !near(e)) return; if (large && e.pointerType === 'mouse') { e.preventDefault(); stage.style.cursor = 'grabbing'; } down = { id: e.pointerId, x: all[0].x - e.clientX / W, y: all[0].y - e.clientY / W }; finger = place(e); wake(); });
+    stage.addEventListener('pointerdown', (e) => { if (!e.isPrimary || !seen() || e.button || !near(e)) return; down = { id: e.pointerId, x: all[0].x - e.clientX / W, y: all[0].y - e.clientY / W }; finger = place(e); wake(); });
     addEventListener('pointermove', (e) => { if (down && e.pointerId === down.id) finger = place(e); }, { passive: true });
     const letGo = (e) => {
       if (!down || e.pointerId !== down.id) return;
       home = { x: Math.max(0.08, Math.min(0.92, finger.x)), y: Math.max(0.08, finger.y) };
       down = finger = null;
-      if (large) stage.style.cursor = '';
     };
     addEventListener('pointerup', letGo); addEventListener('pointercancel', letGo);
     // (only where the phone tells it without being asked: it runs to the lower side)

@@ -4,18 +4,18 @@
 
 The portfolio of Jacob Weissenbäck, UI/UX designer from Salzburg. Black and white, one typeface, colour only in the pictures of the projects, and water as the thread through all of it:
 
-- **Hero:** the name across the screen, and liquid glass that bends its letters and can be pulled about.
-- **About me:** scrolled on, the glass turns into the portrait, and the text comes line by line.
-- **Selected Work:** a row of projects that the page pushes sideways. Under the mouse a picture ripples like water.
-- **What I do and love:** names round a drum that the page turns, each with its picture.
+- **Hero:** the name lies in still water that fills the screen. The mouse draws a wake, a click lets a drop fall.
+- **About me:** scrolled on, the two lines of the name part, and the portrait opens between them. The text comes line by line; some of its words show a picture under the mouse.
+- **Selected Work:** one picture over the whole screen. The next project falls into it like a drop, by scrolling, by the list of names or by the arrow keys.
+- **What I do and love:** a wall of words, lit one after the other, each with its picture.
 - **Contact:** one word, one button, the profiles, and a calm sea.
-- **All projects:** a page of its own (`/#projects`), filtered by discipline. A project opens out of its picture.
+- **All projects:** a plane larger than the screen (`/#projects`), pulled about in every direction and filtered by discipline. It pours out of the button that opened it.
 - **Light and dark:** as the device is set, until chosen in the dock; the change eats its way across the page like fire through paper.
 
 ## Built with
 
 - Plain HTML, CSS and JavaScript (ES modules). There is no framework and no build step.
-- Two small WebGL 2 shaders: the glass (`js/drop.js`) and the ripples (`js/ripple.js`).
+- WebGL 2, written by hand: the water of the first screen, a simulated surface (`js/surface.js`), the pictures that spread like drops (`js/pool.js`), the ripples (`js/ripple.js`), and the glass on a phone (`js/drop.js`). Without WebGL the page works the same, with plain pictures.
 - [Lenis](https://lenis.darkroom.engineering/) for smooth scrolling on large screens; the View Transitions API for the change of theme.
 - `prefers-reduced-motion`, keyboard navigation and touch input are supported throughout.
 
@@ -25,7 +25,7 @@ Until December 2026 the large version was a journey down a concrete tower, in th
 
 ## On a phone
 
-A phone gets a version of its own, made from the same words and projects in `index.html`, in the same language as the large one:
+A phone gets a version of its own, made from the same words and projects in `index.html`, with the same feeling as the large one but built for the hand:
 
 - **Hero:** the name, and liquid glass that bends its letters (`js/drop.js`, one WebGL 2 shader). It is pulled about by the finger and stays where it is put; scrolled on, it turns into the portrait.
 - **About me:** the portrait, and a few sentences that come in line by line (`me.text` in `js/i18n.js`; `{kind|words}` marks the words that count).
@@ -46,8 +46,10 @@ legal.html        imprint and privacy notice
 404.html          shown by GitHub Pages for any address that does not exist
 style.css         what both versions share, the imprint, and the version before
 js/desk.js        the version for large screens, with desk.css
-js/ripple.js      the pictures as water, under the mouse
-js/drop.js        the liquid glass
+js/surface.js     the water the name lies in
+js/pool.js        the picture of a project over the whole screen
+js/ripple.js      the pictures of all projects as water, under the mouse
+js/drop.js        the liquid glass on a phone, and the outline of the name
 js/water.js       the sea at the end
 js/burn.js        the change between light and dark
 js/phone.js       the version for phones, with phone.css
@@ -93,11 +95,12 @@ A search and replace of the old version does it.
 
 Each project is one entry in the `.work-list` in `index.html`:
 
-- `data-selected` puts the project on the tower.
-- The `img` is its cover. It is the picture in the window and the first painting in its room.
-- The twelve projects on the tower are templates for now ("Project 01" to "Project 12"). Their pictures in `img/examples` are only examples. Delete that folder once every project has its own pictures.
-- More pictures for the room go into `data-pictures`, separated by spaces, up to six. They are also shown under the text when the project is opened from "All projects".
-- The text shown when the project is opened from "All projects" goes into `data-text`, with the German version in `data-text-de`. Separate paragraphs with an empty line. Without a text, a short "will follow soon" line is shown.
+- `data-selected` puts the project into "Selected Work".
+- The `img` is its cover, upright (4:5).
+- The first picture in `data-pictures` fills the whole screen in the large version, so it should be a landscape one, at least 1600 px wide.
+- The twelve selected projects are templates for now ("Project 01" to "Project 12"). Their pictures in `img/examples` are only examples. Delete that folder once every project has its own pictures.
+- More pictures go into `data-pictures`, separated by spaces, up to six. They are shown under the text when the project is opened.
+- The text shown when the project is opened goes into `data-text`, with the German version in `data-text-de`. Separate paragraphs with an empty line. Without a text, a short "will follow soon" line is shown.
 - The `href` becomes a "View project" link under the text. With `href="#"` there is no link.
 
 ```html
@@ -115,12 +118,12 @@ The second paragraph …" data-text-de="Lumina ist …">
 |---|---|---|
 | Textures and 3D models (concrete, stone, rock, wood, boulders) | [Poly Haven](https://polyhaven.com/) | CC0 |
 | Example pictures of the template projects (`img/examples`): views cut from the panoramas Lilienstein, Venice Sunset, Spiaggia di Mondello, Kiara 1 Dawn, Shanghai Bund, Rooftop Night, Wide Street 01, Hansaplatz; the app mockups drawn for this site from them | [Poly Haven](https://polyhaven.com/hdris) | CC0 |
-| Chess in the phone version (`img/loves/chess.webp`), in greys | [The People's Internet, Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Gold-Silver_Chess_Set.jpg) | CC0 |
-| Dumbbells in the phone version (`img/loves/gym.webp`), in greys | [Singlespeedfahrer, Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Kurzhanteln_2_x_15_kg_1v2.jpg) | CC0 |
+| Chess (`img/loves/chess.webp`), in greys | [The People's Internet, Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Gold-Silver_Chess_Set.jpg) | CC0 |
+| Dumbbells (`img/loves/gym.webp`), in greys | [Singlespeedfahrer, Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Kurzhanteln_2_x_15_kg_1v2.jpg) | CC0 |
 | The other pictures in `img/loves`: drawn for this site, or made from `img/examples` | | |
 | Portrait (`img/jacob.webp`) | Jacob Weissenbäck | All rights reserved |
 | IBM Plex Mono | IBM | SIL Open Font License 1.1 (`fonts/OFL.txt`) |
-| Archivo (phone version) | The Archivo Project Authors | SIL Open Font License 1.1 (`fonts/OFL-Archivo.txt`) |
+| Archivo | The Archivo Project Authors | SIL Open Font License 1.1 (`fonts/OFL-Archivo.txt`) |
 | three.js, Lenis | | MIT |
 | GSAP, ScrollTrigger | GreenSock / Webflow | [Standard "No Charge" license](https://gsap.com/standard-license) |
 

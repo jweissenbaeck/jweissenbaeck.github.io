@@ -1,18 +1,23 @@
-// The page on a large screen. It speaks the language of the one for phones (js/phone.js):
-// black and white, one typeface, colour only in the pictures of the projects, and water.
-//   hero      the name across the screen, and liquid glass that bends its letters and can
-//             be pulled about (drop.js). Scrolled on, the glass turns into my picture,
-//             and beside it the text about me comes line by line
-//   work      the selected projects, a row that the page pushes sideways as it is
-//             scrolled; under the mouse a picture is water (ripple.js)
-//   about     what I do and what I love: the names stand round a drum, the page turns it
+// The page on a large screen. It shares its feeling with the one for phones (js/phone.js):
+// black and white, one typeface, colour only in pictures, calm water. What happens is its
+// own, and made for a wide window and a mouse:
+//   hero      the name lies in still water, the whole screen of it (surface.js). The mouse
+//             draws a wake, a click lets a drop fall. Scrolled on, its two lines part to
+//             the left and to the right, and between them my picture opens; the text beside
+//             it comes line by line, and some of its words show a picture under the mouse
+//   work      one picture that grows until it fills the screen. The next project falls into
+//             it like a drop (pool.js): by scrolling, by the list of names, by the arrows
+//   about     what I do and love as a wall of words, one of them lit, its picture behind it
 //   contact   the word, one button, three links, and the calm sea (water.js)
-//   projects  a page of its own (#projects): every project, in columns
-// Each part lies as a sheet over the one before, which gives way a little. Everything that
-// moves hangs on the way scrolled, by one function a frame (onFrame); Lenis only makes the
-// steps of a mouse wheel smooth. The words, the projects and the links are those of
-// index.html.
-import { makeDrop, NAME } from './drop.js';
+//   projects  (#projects) all of them on a plane larger than the screen, pulled about with
+//             the mouse in every direction. It pours out of the button that opened it
+//   project   its picture over the whole screen, words, pictures, and the next one below
+// Everything that moves with the page hangs on the way scrolled, by one function a frame
+// (onFrame); Lenis only makes the steps of a mouse wheel smooth. The words, the projects
+// and the links are those of index.html.
+import { NAME } from './drop.js';
+import { makeSurface, CUT } from './surface.js';
+import { makePool } from './pool.js';
 import { makeWater } from './water.js';
 import { makeRipple } from './ripple.js';
 import { burn } from './burn.js';
@@ -22,6 +27,7 @@ const root = document.documentElement;
 const $ = (s, c = document) => c.querySelector(s);
 const $$ = (s, c = document) => [...c.querySelectorAll(s)];
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const mouse = matchMedia('(hover: hover) and (pointer: fine)').matches;
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const mixed = (a, b, k) => a + (b - a) * k;
 const smooth = (a, b, v) => { const k = clamp((v - a) / (b - a)); return k * k * (3 - 2 * k); };
@@ -41,12 +47,15 @@ const projects = $$('.work-list .win').map((a) => {
     pictures: (a.dataset.pictures || '').split(/\s+/).filter(Boolean),
   };
 });
-const selected = projects.filter((p) => p.selected);
+// (the picture that fills a screen: the first of its own, else the cover)
+const wide = (p) => p.pictures[0] || p.cover;
+const selected = projects.filter((p) => p.selected && wide(p));
 const mail = $('.foot-mail').href;
 const outside = $$('.foot-links a').map((a) => `<a href="${a.href}" target="_blank" rel="noopener">${a.textContent.trim()}<i class="ar ar-up" aria-hidden="true"></i></a>`).join('');
 const kinds = $$('.archive-filter button').map((b) => b.cloneNode(true));
 const rights = $('.foot-meta p').textContent;
-const picture = (p, lazy = true) => (p.cover ? `<img src="${p.cover}" alt=""${lazy ? ' loading="lazy"' : ''} decoding="async">` : `<b class="letter" aria-hidden="true">${p.title[0]}</b>`);
+const letter = (p) => `<b class="letter" aria-hidden="true">${p.title[0]}</b>`;
+const shown = (p) => (wide(p) ? `<img src="${wide(p)}" alt="" decoding="async">` : letter(p));
 
 // what I do and what I love: each with its picture (img/loves) --------------
 const loves = [
@@ -54,26 +63,33 @@ const loves = [
   ['skill.4', 'video'], ['skill.5', 'cut'], ['skill.6', 'photo'], ['skill.7', 'motion'],
   ['love.ads', 'advertising'], ['love.chess', 'chess'], ['love.gym', 'gym'],
 ];
+// (and the words in the text about me that have one)
+const SHOWS = { ui: 'interface', product: 'product', cut: 'cut', photo: 'photo', ads: 'advertising' };
 
 // the page --------------------------------------------------------------------
+const cutAt = (NAME.h * CUT).toFixed(1);
 const main = make(`<main>
 <section class="h" id="top" aria-label="Introduction"><div class="h-stage">
-  <div class="h-role"><p data-i18n="hero.what"></p><p data-i18n="hero.where"></p></div>
-  <h1 class="h-name" aria-label="Jacob Weissenbäck"><svg viewBox="0 0 ${NAME.w} ${NAME.h}" aria-hidden="true"><path d="${NAME.d}"/></svg></h1>
-  <canvas class="h-drop" aria-hidden="true"></canvas>
-  <div class="h-me"><div class="h-jack"><img src="img/jacob.webp" alt="Jacob Weissenbäck"></div><div class="h-words"><h2 data-i18n="nav.me"></h2><p class="h-say"></p></div></div>
+  <canvas class="h-water" aria-hidden="true"></canvas>
+  <h1 class="h-name" aria-label="Jacob Weissenbäck"><svg viewBox="0 0 ${NAME.w} ${cutAt}" aria-hidden="true"><path d="${NAME.d}"/></svg><svg viewBox="0 ${cutAt} ${NAME.w} ${(NAME.h * (1 - CUT)).toFixed(1)}" aria-hidden="true"><path d="${NAME.d}"/></svg></h1>
+  <p class="h-role h-what" data-i18n="hero.what"></p><p class="h-role h-where" data-i18n="hero.where"></p>
+  <div class="h-me"><h2 data-i18n="nav.me"></h2><p class="h-say"></p></div>
+  <div class="h-jack"><img src="img/jacob.webp" alt="Jacob Weissenbäck"></div>
 </div></section>
 <section class="w" id="work" aria-labelledby="work-title"><div class="w-way"><div class="w-stage">
-  <div class="w-head"><h2 class="big rise" id="work-title" data-rise="work.title"></h2>
-    <div class="w-steer"><p class="w-count" aria-hidden="true"><b>1</b>/${selected.length}</p><button class="w-prev" type="button"><i class="ar ar-back" aria-hidden="true"></i></button><a class="w-all" href="#projects">${said('projects.all')}<b>${projects.length}</b></a><button class="w-next" type="button"><i class="ar" aria-hidden="true"></i></button></div></div>
-  <ol class="w-strip">${selected.map((p) => `<li><button type="button" data-project="${projects.indexOf(p)}"><span class="w-pic">${picture(p, false)}</span><span class="w-cap glass"><span><b>${p.title}</b><small></small></span><i class="ar" aria-hidden="true"></i></span></button></li>`).join('')}</ol>
+  <div class="w-frame"><canvas class="w-pool" aria-hidden="true"></canvas><button class="w-open" type="button"></button></div>
+  <div class="w-over">
+    <div class="w-head"><h2 id="work-title" data-i18n="work.title"></h2><p class="w-count" aria-hidden="true"><b>1</b>/${selected.length}</p><a class="w-all glass" href="#projects">${said('projects.all')}<b>${projects.length}</b></a></div>
+    <div class="w-title" aria-hidden="true"></div>
+    <p class="w-kind" aria-hidden="true"></p>
+    <ol class="w-list">${selected.map((p, i) => `<li><button type="button" data-pick="${i}">${p.title}</button></li>`).join('')}</ol>
+  </div>
 </div></div></section>
 <section class="a" id="about" aria-labelledby="about-title">
   <h2 class="sr" id="about-title" data-i18n="whatido"></h2>
   <div class="a-way"><div class="a-stage">
     <div class="a-band" aria-hidden="true"><div class="a-track">${`<p>${[6, 7, 8].map((k) => `<span data-i18n="band.${k}"></span><i></i>`).join('')}</p>`.repeat(6)}</div></div>
-    <div class="a-drum"><ol>${loves.map(([key], i) => `<li><button type="button" data-love="${i}" data-i18n="${key}"></button></li>`).join('')}</ol></div>
-    <div class="a-pic" aria-hidden="true">${loves.map(() => '<img alt="" decoding="async">').join('')}</div>
+    <ul class="a-wall">${loves.map(([key], i) => `<li><button type="button" data-love="${i}" data-i18n="${key}"></button></li>`).join(' ')}</ul>
   </div></div>
 </section>
 </main>`);
@@ -83,41 +99,44 @@ const foot = make(`<footer class="c" id="contact">
   <div class="c-water"><svg><path class="w-row"/><path class="w-row"/><path class="w-row"/><path id="c-arc" fill="none"/><text text-anchor="middle"><textPath href="#c-arc" startOffset="50%">${rights}<tspan dx="1.6em"><a href="legal.html#imprint" data-i18n="imprint"></a></tspan><tspan dx="1.6em"><a href="legal.html#privacy" data-i18n="privacy"></a></tspan></textPath></text></svg></div>
 </footer>`);
 const all = make(`<div class="g" role="dialog" aria-modal="true" aria-labelledby="all-title" data-lenis-prevent hidden>
-  <div class="g-top"><button class="g-back glass" type="button"><i class="ar ar-back" aria-hidden="true"></i>${said('room.back')}</button></div>
-  <div class="g-head"><h1 class="big" id="all-title" data-i18n="projects.all"></h1><p class="w-count"><b></b></p></div>
-  <div class="g-kinds" role="group"></div>
-  <div class="g-cols"></div>
+  <div class="g-top"><button class="g-back glass" type="button"><i class="ar ar-back" aria-hidden="true"></i>${said('room.back')}</button><div class="g-kinds glass" role="group"></div></div>
+  <div class="g-plane"><h1 class="g-title" id="all-title"><span data-i18n="projects.all"></span><sup></sup></h1><ol></ol></div>
 </div>`);
 const sheet = make(`<div class="s" role="dialog" aria-modal="true" aria-labelledby="s-title" data-lenis-prevent hidden>
-  <div class="s-body">
-    <div class="s-text"><h2 id="s-title"></h2><p class="s-meta"><span></span><span></span></p><div class="s-words"></div>
-      <a class="c-write s-link" target="_blank" rel="noopener" hidden>${said('room.view')}<i class="ar ar-up" aria-hidden="true"></i></a></div>
-    <div class="s-pics"></div>
-  </div>
-  <button class="s-next" type="button"><span class="s-to">${said('project.next')}<b></b></span><span class="s-peek" aria-hidden="true"></span></button>
+  <div class="s-head"><div class="s-face"></div><h2 id="s-title"></h2><p class="s-meta"><span></span><span></span></p></div>
+  <div class="s-body"><div class="s-words"></div><a class="c-write s-link" target="_blank" rel="noopener" hidden>${said('room.view')}<i class="ar ar-up" aria-hidden="true"></i></a></div>
+  <div class="s-pics"></div>
+  <button class="s-next" type="button"><span class="s-face" aria-hidden="true"></span><span class="s-to">${said('project.next')}</span><b></b></button>
 </div>`);
 const dock = make(`<div class="d glass is-away">
-  <div class="d-row d-main"><nav aria-label="Menu"><i class="d-pill" aria-hidden="true"></i><a href="#me" data-i18n="nav.me"></a><a href="#contact" data-i18n="nav.contact"></a><a href="#projects" data-i18n="nav.projects"></a></nav>
-    <span class="d-lang" role="group" aria-label="Language / Sprache"><button type="button" data-lang="en" lang="en" aria-label="English">EN</button><button type="button" data-lang="de" lang="de" aria-label="Deutsch">DE</button></span>
-    <button class="d-theme" type="button" role="switch" data-i18n-aria="dark"><svg class="t-light" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 17.5c0-2.2-3-3.6-3-7.5a6 6 0 0 1 12 0c0 3.900-3 5.300-3 7.500ZM9.500 21h5"/></svg><i aria-hidden="true"></i><svg class="t-dark" viewBox="0 0 24 24" aria-hidden="true"><path d="M19.500 14.500A8 8 0 0 1 9.500 4.500a8 8 0 1 0 10 10Z"/></svg></button></div>
+  <div class="d-more" id="more" hidden>
+    <div class="d-set"><span class="d-lang" role="group" aria-label="Language / Sprache"><button type="button" data-lang="en" lang="en" aria-label="English">EN</button><button type="button" data-lang="de" lang="de" aria-label="Deutsch">DE</button></span>
+      <button class="d-theme" type="button" role="switch" data-i18n-aria="dark"><svg class="t-light" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 17.5c0-2.2-3-3.6-3-7.5a6 6 0 0 1 12 0c0 3.900-3 5.300-3 7.500ZM9.500 21h5"/></svg><i aria-hidden="true"></i><svg class="t-dark" viewBox="0 0 24 24" aria-hidden="true"><path d="M19.500 14.500A8 8 0 0 1 9.500 4.500a8 8 0 1 0 10 10Z"/></svg></button></div>
+    <div class="d-out">${outside}</div>
+  </div>
+  <nav class="d-row d-main" aria-label="Menu"><i class="d-pill" aria-hidden="true"></i>
+    <a href="#me" data-i18n="nav.me"></a><a href="#contact" data-i18n="nav.contact"></a><a href="#projects" data-i18n="nav.projects"></a>
+    <button class="d-btn" type="button" aria-expanded="false" aria-controls="more"><i aria-hidden="true"></i></button></nav>
   <div class="d-row d-sheet" inert><button class="d-close" type="button"><i aria-hidden="true"></i>${said('close')}</button><button class="d-next" type="button">${said('project.next')}<i class="ar" aria-hidden="true"></i></button></div>
 </div>`);
+const bubble = make('<div class="k" aria-hidden="true"><span></span></div>');
 for (const el of [...document.body.children]) if (!el.matches('.skip, .loader, script')) el.remove();
-document.body.append(main, foot, all, sheet, dock);
+document.body.append(main, foot, all, sheet, dock, bubble);
 $('.skip').href = '#work';
 
-// titles whose letters rise one by one, and the text about me, word by word ----
+// the title at the end, whose letters rise one by one, and the text about me -----
 const riseEls = $$('.rise'), say = $('.h-say');
+const letters = (s) => s.split(' ').map((w) => `<span aria-hidden="true">${[...w].map((c) => `<i>${c}</i>`).join('')}</span>`).join(' ');
 function writeWords() {
   riseEls.forEach((el) => {
     const s = t(el.dataset.rise);
     el.setAttribute('aria-label', s);
-    el.innerHTML = s.split(' ').map((w) => `<span aria-hidden="true">${[...w].map((c) => `<i>${c}</i>`).join('')}</span>`).join(' ');
+    el.innerHTML = letters(s);
     el._letters = $$('i', el);
   });
   // ({kind|words}: the words that count, only darker and heavier)
   const text = t('me.text');
-  const parts = text.match(/\{[^}]+\}\S*|\S+/g).flatMap((w) => { const m = w.match(/^\{\w+\|([^}]+)\}(.*)$/); return m ? m[1].split(' ').map((v, i, a) => `<i class="is-marked" aria-hidden="true">${i === a.length - 1 ? v + m[2] : v}</i>`) : [`<i aria-hidden="true">${w}</i>`]; });
+  const parts = text.match(/\{[^}]+\}\S*|\S+/g).flatMap((w) => { const m = w.match(/^\{(\w+)\|([^}]+)\}(.*)$/); return m ? m[2].split(' ').map((v, i, a) => `<i class="is-marked"${SHOWS[m[1]] ? ` data-shows="${SHOWS[m[1]]}"` : ''} aria-hidden="true">${i === a.length - 1 ? v + m[3] : v}</i>`) : [`<i aria-hidden="true">${w}</i>`]; });
   say.innerHTML = `<span class="sr">${text.replace(/\{\w+\|([^}]+)\}/g, '$1')}</span>${parts.join(' ')}`;
 }
 applyLang();
@@ -132,11 +151,11 @@ const put = (el, transform, opacity = 1) => {
 const down = (y) => (Math.abs(y) < 0.05 ? 'none' : `translate3d(0,${y.toFixed(1)}px,0)`);
 const topOf = (el) => { let y = 0; for (let e = el; e; e = e.offsetParent) y += e.offsetTop; return y; };
 
-const hero = $('.h'), stage = $('.h-stage'), role = $('.h-role'), name = $('.h-name'), who = $('.h-me'), jack = $('.h-jack'), face = $('img', jack), me = $('.h-me h2');
-const work = $('.w'), workStage = $('.w-stage'), strip = $('.w-strip'), cards = $$('.w-strip li'), cardPics = cards.map((li) => $('.w-pic', li).firstElementChild);
-const about = $('.a'), aboutStage = $('.a-stage'), track = $('.a-track'), drumBox = $('.a-drum'), names = $$('.a-drum li'), print = $('.a-pic'), prints = $$('.a-pic img');
-let vh = 0, vw = 0, lines = [];
+const hero = $('.h'), stage = $('.h-stage'), nameLines = $$('.h-name svg'), what = $('.h-what'), whereIs = $('.h-where'), who = $('.h-me'), jack = $('.h-jack'), face = $('img', jack);
+const work = $('.w'), workStage = $('.w-stage'), frame = $('.w-frame'), over = $('.w-over'), about = $('.a'), aboutStage = $('.a-stage'), track = $('.a-track'), wall = $('.a-wall'), names = $$('.a-wall li');
+let vh = 0, vw = 0, lines = [], page = 0;
 const at = {};
+const WAY = 1.65, SLOT = 0.42, WORD = 0.2;   // in screens: the hero, a project, a word of the wall
 
 // a line set exactly as wide as its place
 function fit(el, width, most = Infinity) {
@@ -144,57 +163,94 @@ function fit(el, width, most = Infinity) {
   const w = el.getBoundingClientRect().width;
   el.style.fontSize = `${Math.min(most, 100 * width / w).toFixed(2)}px`;
 }
+// running text as large as its box lets it be
+function fill(el, height, most) {
+  let a = 14, b = most;
+  for (let i = 0; i < 9; i++) { const m = (a + b) / 2; el.style.fontSize = `${m}px`; if (el.offsetHeight <= height && el.scrollWidth <= el.clientWidth + 1) a = m; else b = m; }
+  el.style.fontSize = `${a.toFixed(1)}px`;
+}
+const one = {}, two = {}, pic = {};
 function measure() {
   vh = stage.clientHeight; vw = stage.clientWidth;
-  const upright = vh > vw;
-  fit(me, me.parentElement.clientWidth, vh * (upright ? 0.12 : 0.2));
-  const word = $('.c-title > span'), pad = parseFloat(getComputedStyle(foot).paddingLeft);
-  fit(word, (foot.clientWidth - 2 * pad) * 1.015, vh * 0.5);
-  // (the title of the projects stays on one line beside its buttons)
-  const title = $('.w-head h2'), head = title.parentElement, narrow = getComputedStyle(head).flexDirection === 'column';
-  fit(title, head.clientWidth - 2 * pad - (narrow ? 0 : $('.w-steer').offsetWidth + 40), Math.min(vw * 0.074, vh * 0.13));
-  // the row of projects: how far it goes, and how much of the page that takes
-  const gap = cards[1].offsetLeft - cards[0].offsetLeft;
-  at.step = gap;
-  at.push = cards[cards.length - 1].offsetLeft + cards[0].offsetWidth + cards[0].offsetLeft - vw;
-  $('.w-way').style.height = `${Math.round(at.push / FAST + 2 * vh)}px`;
-  Object.assign(at, { way: hero.offsetHeight - 2 * vh, work: topOf(work), about: topOf(about), end: topOf(foot), page: root.scrollHeight });
+  const upright = vh > vw, gut = parseFloat(getComputedStyle(foot).paddingLeft);
+  $('.h').style.height = `${Math.round((WAY + 2) * vh)}px`;
+  $('.w-way').style.height = `${Math.round((selected.length * SLOT + 2) * vh)}px`;
+  $('.a-way').style.height = `${Math.round((loves.length * WORD + 2) * vh)}px`;
+  // the name: one line at the top on the left, the other further down on the right
+  one.w = Math.min(vw * (upright ? 0.8 : 0.66), vh * 1.2); one.h = one.w * NAME.h / NAME.w * CUT; one.x = gut; one.y = Math.max(28, vh * 0.055);
+  two.w = Math.min(vw * (upright ? 1 : 0.84) - (upright ? 2 * gut : gut), vh * 1.52); two.h = two.w * NAME.h / NAME.w * (1 - CUT); two.x = vw - gut - two.w; two.y = Math.max(one.y + one.h + 12, vh - Math.max(118, vh * 0.15) - two.h);
+  [one, two].forEach((l, i) => { nameLines[i].style.cssText = `left:${l.x}px;top:${l.y}px;width:${l.w}px`; });
+  what.style.cssText = `right:${gut}px;top:${upright ? Math.max(16, one.y - 38) : one.y}px`;
+  // (beside the second line if there is room for it, else over it)
+  const beside = two.x - gut > 190;
+  whereIs.style.cssText = beside ? `left:${gut}px;top:${two.y + two.h * 0.12}px` : `left:${two.x}px;top:${two.y - 34}px`;
+  what._o = whereIs._o = undefined;
+  // my picture on the right, and as much room for the text as is left
+  if (upright) { pic.h = vh * 0.42; pic.w = Math.min(vw - 2 * gut, pic.h * 5 / 6); pic.x = vw - gut - pic.w; pic.y = 28; } else { pic.h = Math.min(vh - 56 - 76, vw * 0.5); pic.w = pic.h * 5 / 6; pic.x = vw - gut - pic.w; pic.y = (vh - 76 - pic.h) / 2; }
+  jack.style.cssText = `left:${pic.x}px;top:${pic.y}px;width:${pic.w}px;height:${pic.h}px`; jack._o = jack._t = jack._r = undefined;
+  const top = upright ? pic.y + pic.h + 28 : pic.y, room = (upright ? vh - top - 112 : pic.h) - 58;
+  who.style.cssText = `left:${gut}px;top:${top}px;width:${upright ? vw - 2 * gut : pic.x - gut - vw * 0.045}px;height:${room + 58}px`; who._o = who._t = undefined;
+  fill(say, room, Math.min(vw * (upright ? 0.07 : 0.047), 96));
+  lines = [];
+  let last = -99;
+  $$('i', say).forEach((w) => { if (w.offsetTop > last + 4) { last = w.offsetTop; lines.push([]); } lines[lines.length - 1].push(w); });
+  // the wall of words, and the last word
+  fill(wall, vh * 0.72, vw * 0.13);
+  wall.style.top = `${(vh * 0.13 + (vh * 0.87 - 96 - wall.offsetHeight) / 2).toFixed(1)}px`;
+  const word = $('.c-title > span');
+  fit(word, (foot.clientWidth - 2 * gut) * 1.015, vh * 0.5);
+  Object.assign(at, { way: hero.offsetHeight - 2 * vh, work: topOf(work), about: topOf(about), end: topOf(foot) });
+  page = root.scrollHeight;
+  at.rise = [at.end];
   // (always the same speed, whatever the length of the words)
   track.style.animationDuration = `${($('p', track).offsetWidth / 74).toFixed(2)}s`;
-  measureDrum();
   water.resize();
-  drop.resize();
-  at.rise = [at.work, at.end];
-  lines = [];
-  let top = -99;
-  $$('i', say).forEach((w) => { if (w.offsetTop > top + 4) { top = w.offsetTop; lines.push([]); } lines[lines.length - 1].push(w); });
+  surface?.resize();
+  pool?.resize();
+  fitTitle();
 }
 
-// hero: one movement, all of it by the finger and nothing by the clock. The name goes up as
-// fast as the page and fades; the glass flows to the place of my picture and becomes it;
-// what is said beside it comes line by line, and after the last one the work comes over it
-const drop = makeDrop(stage, $('.h-drop'), name, role, jack, { reduced, large: true, before: () => drawHero(Math.max(0, scrollY)), isDark, seen: () => scrollY < at.way + vh * 0.5 && !layers.length });
+// hero: the water, the name parting, my picture between its lines, the text ---------
+let began = 0;
+// (where the two lines lie now: they come in from the sides, and part as one scrolls)
+function nameAt() {
+  const s = Math.max(0, scrollY) / Math.max(1, vh), go_ = clamp(s / 1.05), part_ = reduced ? 0 : go_ * go_ * (2.2 - 1.2 * go_);
+  const k = began ? clamp((performance.now() - began) / 1900) : 0, come = reduced ? 0 : (1 - k) ** 4;
+  return {
+    first: [one.x - (part_ * 1.25 + come * 1.15) * (one.x + one.w), one.y, one.w, one.h],
+    second: [two.x + (part_ * 1.25 + come * 1.15) * (vw - two.x), two.y, two.w, two.h],
+  };
+}
+const surface = makeSurface($('.h-water'), { reduced, isDark, seen: () => scrollY < at.way + vh * 0.96 && !settled, where: nameAt });
+if (surface) stage.classList.add('has-water');
 const water = makeWater($('.c-water'), { reduced, high: 2.2, level: 60, seen: () => scrollY > at.end - vh && !layers.length });
-const FROM = 0.33, COME = 0.44, TEXT = [0.48, 1.2], SEEN = 0.44, FAST = 1.35;
-let wasY = Math.max(0, scrollY);
+let settled = false;   // (true: a page lies over this one and covers it)
+const PIC = [0.1, 0.92], TEXT = [0.66, 1.42], SEEN = 0.8;
+let wasS = 0;
 function drawHero(y) {
-  if (y > at.way + 1.6 * vh) return;
-  const s = y / vh, ink = 1 - smooth(0.16, 0.4, s), up = -Math.min(y, vh), f = clamp((s - 0.04) / 0.16);
-  put(name, down(up), ink);
-  put(role, down(-40 * f), 1 - f);
-  const left = 1 - clamp((s - FROM) / COME), far = left * left * COME / 2 * vh, near = 1 + left * left * 0.14, to = smooth(0.05, 0.62, s);
-  put(who, reduced ? 'none' : down(far), smooth(FROM, FROM + 0.2, s));
-  put(face, reduced ? 'none' : `scale(${near.toFixed(4)})`);
-  put(jack, 'none', drop.turns() && to < 1 ? 0 : 1);
-  // (the letters leave the glass before my face is in it)
-  const show = smooth(0.13, 0.3, s);
-  drop.scroll(up, y - wasY, -40 * f, 1 - f, ink * (1 - smooth(0.1, 0.2, s)), [to, show], [far, near]);
-  wasY = y;
+  if (y > at.way + 1.1 * vh) return;
+  const s = y / vh, k = smooth(PIC[0], PIC[1], s), gone = smooth(at.way + vh * 0.35, at.way + vh * 0.95, y);
+  if (!surface) { const n = nameAt(); nameLines.forEach((l, i) => put(l, `translate3d(${((i ? n.second[0] - two.x : n.first[0] - one.x)).toFixed(1)}px,0,0)`, reduced ? 1 - smooth(0.1, 0.5, s) : 1)); }
+  const f = 1 - smooth(0.02, 0.24, s);
+  put(what, down(reduced ? 0 : (1 - f) * -24), f); put(whereIs, down(reduced ? 0 : (1 - f) * -24), f);
+  // my picture: first a small uneven drop in the middle, then the round frame at its place
+  const lift = reduced ? 0 : -Math.max(0, y - at.way) * 0.22;
+  if (reduced) { put(jack, 'none', k * (1 - gone)); jack.style.borderRadius = '36px'; } else {
+    const size = mixed(0.03, 1, k), x = (vw / 2 - pic.x - pic.w / 2) * (1 - smooth(0.42, PIC[1], s)), dy = (vh * 0.52 - pic.y - pic.h / 2) * (1 - smooth(0.2, 0.8, s));
+    put(jack, `translate3d(${x.toFixed(1)}px,${(dy + lift).toFixed(1)}px,0) scale(${size.toFixed(4)})`, s <= PIC[0] ? 0 : 1 - gone);
+    const e = smooth(0.35, 0.95, k), c = (share, whole) => `${mixed(share * whole, 36 / size, e).toFixed(1)}px`;
+    const r = `${c(0.56, pic.w)} ${c(0.44, pic.w)} ${c(0.52, pic.w)} ${c(0.48, pic.w)} / ${c(0.46, pic.h)} ${c(0.55, pic.h)} ${c(0.45, pic.h)} ${c(0.54, pic.h)}`;
+    if (jack._r !== r) { jack._r = r; jack.style.borderRadius = r; }
+    put(face, `scale(${mixed(1.35, 1, k).toFixed(4)})`);
+    // (where it comes up, the water feels it)
+    if (surface && wasS <= PIC[0] && s > PIC[0]) surface.drop(vw / 2, vh * 0.52, 1.1);
+  }
+  wasS = s;
+  put(who, down(lift), smooth(TEXT[0] - 0.12, TEXT[0] + 0.12, s) * (1 - gone));
   const each = (TEXT[1] - TEXT[0]) / (lines.length + 2);
-  lines.forEach((line, i) => { const k = smooth(0, 3, (s - TEXT[0]) / each - i); line.forEach((w) => put(w, reduced ? 'none' : down((1 - k) * 26), k)); });
-  // (covered by the next sheet, it gives way)
-  if (!reduced) put(who.parentElement, down(-Math.max(0, y - at.way) * 0.16));
-  who.classList.toggle('is-here', s > SEEN);
+  lines.forEach((line, i) => { const q = smooth(0, 3, (s - TEXT[0]) / each - i); line.forEach((w) => put(w, reduced ? 'none' : down((1 - q) * 34), q)); });
+  who.classList.toggle('is-here', s > SEEN && gone < 0.5);
+  if (s < SEEN || gone > 0.3) peek.hide();
 }
 
 // titles: the letters come up out of their line
@@ -209,161 +265,287 @@ function drawRise(y) {
 }
 
 // a sheet has round shoulders while it comes, and none once it is there
-const sheets = [[work, workStage], [about, aboutStage], [foot]];
+const sheets = [[about, aboutStage], [foot]];
 function drawSheets(y) {
-  [at.work, at.about, at.end].forEach((top, k) => {
+  [at.about, at.end].forEach((top, k) => {
     const r = `${(clamp((top - y) / (vh * 0.3)) * 48).toFixed(1)}px`;
     for (const el of sheets[k]) if (el._r !== r) { el._r = r; el.style.setProperty('--r', r); }
   });
 }
 
-// the selected projects: the page pushes the row sideways -----------------------
-let card = -1, drawnAt = -1, returning = false;
-const workNow = $('.w-count b', work), prev = $('.w-prev'), nextCard = $('.w-next');
-function drawCards(y) {
-  if (y < at.work - vh * 1.1 || y > at.about + vh * 0.1) return;
-  if (!reduced) put(workStage, down(-Math.max(0, y - (at.about - vh)) * 0.16));
-  const p = clamp((y - at.work) * FAST / at.push), x = p * at.push;
-  // (on the way in the row comes a little from the side)
-  const lead = reduced ? 0 : smooth(0, 1, (at.work - y) / vh) * vw * 0.16;
-  if (x - lead === drawnAt) return;
-  drawnAt = x - lead;
-  put(strip, `translate3d(${(lead - x).toFixed(1)}px,0,0)`);
-  if (!reduced) cards.forEach((li, i) => {
-    const d = (li.offsetLeft + at.step / 2 + lead - x) / vw - 0.5;
-    if (Math.abs(d) < 0.8) put(cardPics[i], `translate3d(${(-d * at.step * 0.16).toFixed(1)}px,0,0)`);
-  });
-  const now = Math.round(p * (cards.length - 1));
-  if (now === card) return;
-  card = now;
-  workNow.textContent = now + 1;
-  prev.disabled = now === 0;
-  nextCard.disabled = now === cards.length - 1;
+// a picture that hangs on the mouse, or on a word: it follows softly and leans into its way
+function makePrint(parent) {
+  const el = make('<div class="p" aria-hidden="true"></div>'), kept = {};
+  parent.append(el);
+  let x = 0, y = 0, tx = 0, ty = 0, vx = 0, on = false, running = false, file = '', depth = 1, last = 0;
+  function step(now) {
+    const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    const k = 1 - Math.exp(-dt * 8), was = x;
+    x += (tx - x) * k; y += (ty - y) * k; vx += ((x - was) / Math.max(dt, 0.001) - vx) * 0.2;
+    el.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0) translate(-50%,-50%) rotate(${clamp(vx * 0.006, -9, 9).toFixed(2)}deg)`;
+    if (!on || (Math.abs(tx - x) + Math.abs(ty - y) < 0.2 && Math.abs(vx) < 2)) { running = false; return; }
+    requestAnimationFrame(step);
+  }
+  return {
+    load(f) { if (!kept[f]) { const img = kept[f] = new Image(); img.alt = ''; img.decoding = 'async'; img.src = `img/loves/${f}.webp`; el.append(img); } return kept[f]; },
+    show(f, nx, ny) {
+      tx = nx; ty = ny;
+      if (!on || reduced) { x = tx; y = ty; vx = 0; }
+      if (f !== file || !on) {
+        const img = this.load(f), first = !on;
+        file = f; img.style.zIndex = ++depth;
+        // (only the one that is shown is there, and the one before it while it is covered)
+        const alone = () => { if (file === f) for (const o of Object.values(kept)) if (o !== img) o.style.visibility = 'hidden'; };
+        img.style.visibility = 'visible';
+        if (first || reduced) alone(); else img.animate([{ clipPath: 'circle(0% at 50% 100%)', transform: 'scale(1.2)' }, { clipPath: 'circle(142% at 50% 100%)', transform: 'none' }], { duration: 620, easing: SETTLE }).finished.then(alone, () => {});
+      }
+      on = true; el.classList.add('is-on');
+      if (!running) { running = true; last = performance.now(); requestAnimationFrame(step); }
+    },
+    hide() { if (on) { on = false; el.classList.remove('is-on'); } },
+    get size() { return [el.offsetWidth, el.offsetHeight]; },
+  };
 }
-const toCard = (i) => go(at.work + at.push / FAST * clamp(i, 0, cards.length - 1) / (cards.length - 1), 0.9);
-prev.addEventListener('click', () => toCard(card - 1));
-nextCard.addEventListener('click', () => toCard(card + 1));
-// (reached with the keyboard, a card is brought into sight by the page, not by the browser)
-strip.addEventListener('focusin', (e) => {
-  if (returning || !e.target.matches(':focus-visible')) return;
-  const li = e.target.closest('li');
-  workStage.scrollLeft = 0; strip.scrollLeft = 0;
-  toCard(cards.indexOf(li));
-});
-workStage.addEventListener('scroll', () => { workStage.scrollLeft = 0; });
+const peek = makePrint(stage), print = makePrint(aboutStage);
+print.size;
 
-// what I do and love: the names round a drum, turned by the page ------------------
-const STEP = 20 * Math.PI / 180, drum = { R: 300, len: 1, pos: -1, on: -1 };
-function measureDrum() {
-  const list = $('ol', drumBox), room = print.offsetLeft - drumBox.offsetLeft - vw * 0.03;
-  drum.R = drumBox.clientHeight * 0.5;
-  const lh = drum.R * Math.sin(STEP);
-  list.style.fontSize = '100px';
-  const longest = Math.max(...names.map((li) => li.offsetWidth));
-  list.style.fontSize = `${Math.min(lh * 0.92, 100 * room / longest).toFixed(1)}px`;
-  list.style.setProperty('--lh', `${lh.toFixed(1)}px`);
-  drum.len = $('.a-way').offsetHeight - 2.12 * vh;
-  drum.pos = -1;
+// selected work: one picture over the whole screen ----------------------------------
+const poolCanvas = $('.w-pool'), pool = makePool(poolCanvas, { reduced, seen: () => scrollY > at.work - vh && scrollY < at.about && !settled });
+const plain = pool ? null : make('<img class="w-plain" alt="">');
+if (plain) poolCanvas.replaceWith(plain);
+const title = $('.w-title'), kindEl = $('.w-kind'), workNow = $('.w-count b', work), openBtn = $('.w-open'), picks = $$('.w-list button');
+let now = -1, held = -1, heldAt = 0, spot = null;
+function fitTitle() {
+  const el = title.lastElementChild;
+  if (!el) return;
+  const most = Math.min(vw * 0.125, vh * 0.23), list = $('.w-list');
+  fit(el, vw - title.offsetLeft - 44 - (list.offsetWidth ? list.offsetWidth + 40 : 0), most);
 }
-function drawDrum(y) {
-  if (drum.pos >= 0 && (y + vh < at.about || y > at.end)) return;
+function show(i) {
+  if (i === now) return;
+  const p = selected[i], first = now < 0, up = i > now;
+  now = i;
+  workNow.textContent = i + 1;
+  picks.forEach((b, k) => { if (k === i) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); });
+  openBtn.setAttribute('aria-label', `${p.title}, ${t('view.project')}`);
+  writeKind();
+  // it falls where the mouse is, else somewhere on the right
+  const from = spot && spot[0] > 0 ? spot : [vw * mixed(0.45, 0.8, Math.random()), vh * mixed(0.3, 0.7, Math.random())];
+  if (pool) pool.show(wide(p), from[0], from[1]); else plain.src = wide(p);
+  // its name: the old letters leave upwards, the new ones come after them
+  const old = $$(':scope > p:not(.is-gone)', title), el = make(`<p>${letters(p.title)}</p>`);
+  title.append(el);
+  fitTitle();
+  old.forEach((o) => { if (first || reduced) { o.remove(); return; } o.classList.add('is-gone'); const all_ = $$('i', o); all_.forEach((l, k) => l.animate([{ transform: 'none' }, { transform: `translate3d(0,${up ? -112 : 112}%,0)` }], { duration: 420, delay: k * 12, easing: 'cubic-bezier(.6,0,.8,.3)', fill: 'both' })); setTimeout(() => o.remove(), 440 + all_.length * 12); });
+  if (!first && !reduced) $$('i', el).forEach((l, k) => l.animate([{ transform: `translate3d(0,${up ? 112 : -112}%,0)` }, { transform: 'none' }], { duration: 900, delay: 220 + k * 22, easing: SETTLE, fill: 'backwards' }));
+}
+function writeKind() { if (now >= 0) kindEl.textContent = `${cat(selected[now].discipline)}, ${selected[now].year}`; }
+let frameIs = '';
+function drawWork(y) {
+  if (y < at.way - vh * 0.1 || y > at.about + vh * 0.05) return;
+  // the frame comes up small and grows until it is the screen
+  const e = reduced ? 1 : smooth(0, 1, (y - at.way) / vh), side = mixed(vw * 0.33, 14, e), top = mixed(vh * 0.12, 14, e), low = mixed(vh * 0.3, 14, e);
+  const clip = `inset(${top.toFixed(1)}px ${side.toFixed(1)}px ${low.toFixed(1)}px round ${mixed(44, 28, e).toFixed(1)}px)`;
+  if (clip !== frameIs) { frameIs = clip; frame.style.clipPath = clip; }
+  const seen = smooth(0.8, 0.99, (y - at.way) / vh);
+  put(over, down((1 - seen) * 30), seen);
+  if (!reduced) put(workStage, down(-Math.max(0, y - (at.about - vh)) * 0.16));
+  // (picked in the list, a project stays until the page is scrolled on)
+  if (held >= 0 && Math.abs(y - heldAt) > vh * 0.12) held = -1;
+  show(held >= 0 ? held : clamp(Math.floor((y - at.work) / (SLOT * vh) + 0.02), 0, selected.length - 1));
+}
+const toProject = (i) => go(at.work + (clamp(i, 0, selected.length - 1) + 0.4) * SLOT * vh, 0.8);
+function hold(i, e) { held = i; heldAt = scrollY; if (e) spot = [e.clientX, e.clientY]; show(i); }
+// (the mouse has to rest on a name for a moment: passing over the list turns nothing)
+let resting = 0;
+picks.forEach((b, i) => {
+  b.addEventListener('pointerenter', (e) => { if (e.pointerType !== 'mouse') return; clearTimeout(resting); resting = setTimeout(() => hold(i, { clientX: e.clientX - 60, clientY: e.clientY }), 70); });
+  b.addEventListener('pointerleave', () => clearTimeout(resting));
+  b.addEventListener('focus', () => { if (returning || !b.matches(':focus-visible')) return; workStage.scrollTop = 0; toProject(i); });
+  b.addEventListener('click', () => { clearTimeout(resting); hold(i); openProject(projects.indexOf(selected[i]), b, true); });
+});
+openBtn.addEventListener('click', () => openProject(projects.indexOf(selected[now]), openBtn, true));
+frame.addEventListener('pointermove', (e) => { if (e.pointerType !== 'mouse') return; spot = [e.clientX, e.clientY]; pool?.touch(e.clientX, e.clientY); }, { passive: true });
+frame.addEventListener('pointerleave', () => { spot = null; });
+// (fetched one after the other as soon as the first screen stands, each in a quiet moment)
+const quiet = () => new Promise((r) => { if (window.requestIdleCallback) requestIdleCallback(r, { timeout: 900 }); else setTimeout(r, 200); });
+async function fetchWork() {
+  show(Math.max(0, now));
+  for (const p of selected) { await quiet(); if (pool) await pool.get(wide(p)); else new Image().src = wide(p); }
+}
+
+// what I do and love: a wall of words, lit one after the other --------------------
+let lit = -1, pointed = false;
+function light(i, x, y) {
+  if (lit !== i) { names[lit]?.classList.remove('is-on'); names[i]?.classList.add('is-on'); lit = i; }
+  if (i < 0) { print.hide(); return; }
+  const li = names[i], [w, h] = print.size;
+  // (the picture lies beside its word, never over it: on the right if there is room, else on
+  // the left, else under or over it; the mouse pulls it along a little)
+  const l = li.offsetLeft + wall.offsetLeft, r = l + li.firstElementChild.offsetWidth, mid = li.offsetTop + wall.offsetTop + li.offsetHeight / 2, air = vw * 0.022, pulls = x !== undefined;
+  const dx = pulls ? (x - (l + r) / 2) * 0.1 : 0, dy = pulls ? (y - mid) * 0.5 : 0, side = r + air + w + 20 < vw ? 1 : l - air - w > 20 ? -1 : 0;
+  const px = side ? (side > 0 ? r + air + w / 2 : l - air - w / 2) + dx : (l + r) / 2 + dx, py = side ? mid + dy : mid + (mid > vh / 2 ? -1 : 1) * (h / 2 + li.offsetHeight * 0.52);
+  print.show(loves[i][1], clamp(px, w / 2 + 14, vw - w / 2 - 14), clamp(py, h / 2 + 20, vh - h / 2 - 20));
+}
+let wallAt = -1;
+function drawWall(y) {
+  if (y + vh < at.about || y > at.end) { if (lit >= 0) { light(-1); wallAt = -1; } return; }
   if (!reduced) put(aboutStage, down(-Math.max(0, y - (at.end - vh)) * 0.16));
-  const pos = clamp((y - at.about) / drum.len) * (names.length - 1);
-  if (pos === drum.pos) return;
-  const back = pos < drum.pos;
-  drum.pos = pos;
-  names.forEach((li, i) => {
-    const d = i - pos, a = d * STEP, near = Math.max(0, 1 - Math.abs(d));
-    put(li, `translate3d(0,${(Math.sin(a) * drum.R).toFixed(1)}px,${((Math.cos(a) - 1) * drum.R).toFixed(1)}px) rotateX(${(-a).toFixed(4)}rad)`, Math.max(near, 0.32 * clamp((5 - Math.abs(d)) / 2.4)));
-  });
-  const on = Math.round(pos);
-  if (on === drum.on) return;
-  names[drum.on]?.classList.remove('is-on'); names[on].classList.add('is-on');
-  showPrint(on, back);
-  drum.on = on;
+  if (y < at.about - vh * 0.45) { if (lit >= 0) light(-1); wallAt = -1; return; }
+  const i = clamp(Math.floor((y - at.about + vh * 0.12) / (WORD * vh)), 0, names.length - 1);
+  if (i === wallAt) return;
+  wallAt = i; pointed = false;
+  light(i);
 }
-// (the new picture is pushed over the old one, from the side the drum turns to)
-let depth = 1;
-function showPrint(i, back) {
-  const img = prints[i];
-  img.style.zIndex = ++depth;
-  img.classList.add('is-on');
-  if (reduced || drum.on < 0) return;
-  img.animate([{ clipPath: back ? 'inset(0 0 100% 0)' : 'inset(100% 0 0 0)', transform: `scale(1.18) translateY(${back ? -8 : 8}%)` }, { clipPath: 'inset(0)', transform: 'none' }], { duration: 760, easing: SETTLE });
+if (mouse) {
+  wall.addEventListener('pointermove', (e) => {
+    const b = e.target.closest('[data-love]');
+    if (!b && !pointed) return;
+    pointed = true;
+    light(b ? +b.dataset.love : lit, e.clientX, e.clientY);
+  }, { passive: true });
 }
-// (all of them fetched before the drum is reached)
-new IntersectionObserver(([e], seen) => {
-  if (!e.isIntersecting) return;
-  seen.disconnect();
-  loves.forEach(([, file], i) => { prints[i].src = `img/loves/${file}.webp`; });
-}, { rootMargin: '150% 0px' }).observe(about);
-drumBox.addEventListener('click', (e) => { const b = e.target.closest('[data-love]'); if (b) go(at.about + drum.len * b.dataset.love / (names.length - 1), 0.9); });
+wall.addEventListener('focusin', (e) => { const b = e.target.closest('[data-love]'); if (b?.matches(':focus-visible')) { aboutStage.scrollTop = 0; go(at.about + (+b.dataset.love + 0.3) * WORD * vh, 0.7); } });
+wall.addEventListener('click', (e) => { const b = e.target.closest('[data-love]'); if (b && !mouse) go(at.about + (+b.dataset.love + 0.3) * WORD * vh, 0.7); });
+new IntersectionObserver(([e], seen) => { if (!e.isIntersecting) return; seen.disconnect(); loves.forEach(([, f]) => print.load(f)); }, { rootMargin: '150% 0px' }).observe(about);
 
 // scrolling: at most one look a frame -----------------------------------------
 const lenis = !reduced && window.Lenis ? new window.Lenis({ lerp: 0.11, wheelMultiplier: 1 }) : null;
-if (lenis) { const beat = (now) => { lenis.raf(now); requestAnimationFrame(beat); }; requestAnimationFrame(beat); }
+if (lenis) { const beat = (time) => { lenis.raf(time); requestAnimationFrame(beat); }; requestAnimationFrame(beat); }
 function go(y, duration = 1.5) {
   if (lenis) lenis.scrollTo(y, { duration, easing: (k) => 1 - (1 - k) ** 4, force: true });
   else scrollTo({ top: y, behavior: 'instant' });
 }
 let asked = false, part = '';
-const ways = $$('.d-main nav a', dock), pill = $('.d-pill', dock);
+const ways = $$('.d-main a', dock), pill = $('.d-pill', dock);
 function onFrame() {
   asked = false;
   const y = Math.max(0, scrollY);
   drawHero(y);
+  drawWork(y);
   drawSheets(y);
   drawRise(y);
-  drawCards(y);
-  drawDrum(y);
+  drawWall(y);
+  surface?.wake();
   water.wake();
   const mid = y + vh * 0.5, is = mid > at.end ? 'contact' : mid > at.about ? 'about' : mid > at.work ? 'work' : y > vh * SEEN ? 'me' : 'top';
   if (is !== part) { part = is; mark(); shadeBar(); }
+  if (!layers.length) under();
 }
 const ask = () => { if (!asked) { asked = true; requestAnimationFrame(onFrame); } };
 addEventListener('scroll', ask, { passive: true });
-function layout() { measure(); drawnAt = -1; placeDock(); mark(); if (!all.hidden) drawAll(); ask(); }
+function layout() { measure(); frameIs = ''; wallAt = -1; placeDock(); mark(); ask(); }
 let size = '';
 addEventListener('resize', () => {
   const is = `${innerWidth} ${innerHeight}`;
   if (is === size) return;
   size = is;
   // (the same place of the page as before, whatever its new length)
-  const p = scrollY / Math.max(1, at.page - vh), first = part === 'top';
+  const p = scrollY / Math.max(1, page - vh), first = part === 'top';
   layout();
-  fillAll();
-  if (!first && !layers.length) scrollTo({ top: p * (at.page - vh), behavior: 'instant' });
+  if (!all.hidden) spread();
+  if (!first && !layers.length) scrollTo({ top: p * (page - vh), behavior: 'instant' });
 });
 const themeEl = $('meta[name="theme-color"]');
 function shadeBar() {
-  const c = !layers.length && (part === 'top' || part === 'me') ? (isDark() ? '#141414' : '#f2f2f2') : !layers.length && part === 'about' ? (isDark() ? '#0a0a0a' : '#151515') : isDark() ? '#1e1e1e' : '#ffffff';
+  const c = !layers.length && ['top', 'me', 'work'].includes(part) ? (isDark() ? '#141414' : '#f2f2f2') : !layers.length && part === 'about' ? (isDark() ? '#0a0a0a' : '#151515') : isDark() ? '#1e1e1e' : '#ffffff';
   if (themeEl.content !== c) themeEl.content = c;
 }
 
 // under the mouse ---------------------------------------------------------------
-if (!reduced && matchMedia('(hover: hover) and (pointer: fine)').matches) {
-  // pictures are water
+stage.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse') surface?.move(e.clientX, e.clientY - stage.getBoundingClientRect().top); }, { passive: true });
+stage.addEventListener('pointerleave', () => { surface?.leave(); peek.hide(); });
+stage.addEventListener('click', (e) => surface?.drop(e.clientX, e.clientY - stage.getBoundingClientRect().top, 1.2));
+say.addEventListener('pointermove', (e) => {
+  const w = e.target.closest('[data-shows]');
+  if (!w || e.pointerType !== 'mouse') { peek.hide(); return; }
+  const [pw, ph] = peek.size, above = e.clientY - ph / 2 - 46;
+  peek.show(w.dataset.shows, clamp(e.clientX, pw / 2 + 16, vw - pw / 2 - 16), above > ph / 2 + 12 ? above : e.clientY + ph / 2 + 56);
+}, { passive: true });
+say.addEventListener('pointerleave', () => peek.hide());
+
+// a drop of glass beside the pointer says what a click does here
+const bub = { x: 0, y: 0, tx: 0, ty: 0, key: '', running: false, last: 0, had: false };
+function flow(time) {
+  const dt = Math.min(0.05, (time - bub.last) / 1000), k = 1 - Math.exp(-dt * 13); bub.last = time;
+  bub.x += (bub.tx - bub.x) * k; bub.y += (bub.ty - bub.y) * k;
+  const dx = bub.tx - bub.x, dy = bub.ty - bub.y, far = Math.hypot(dx, dy), long = Math.min(0.34, far / 420), a = Math.atan2(dy, dx);
+  bubble.style.transform = `translate3d(${bub.x.toFixed(1)}px,${bub.y.toFixed(1)}px,0) rotate(${a.toFixed(3)}rad) scale(${(1 + long).toFixed(3)},${(1 - long * 0.6).toFixed(3)}) rotate(${(-a).toFixed(3)}rad)`;
+  if (far < 0.2) { bub.running = false; return; }
+  requestAnimationFrame(flow);
+}
+function under(el) {
+  if (!mouse || reduced || !bub.had) return;
+  const hit = el || document.elementFromPoint(bub.tx, bub.ty);
+  const key = !hit?.closest || hit.closest('.d, .g-top, .w-over a, .w-over button') ? '' : hit.closest('.w-open, .g-tile, .s-next') ? 'cursor.view' : hit.closest('.g') && plane.room ? 'cursor.drag' : '';
+  if (key === bub.key) return;
+  bub.key = key;
+  if (key) { bubble.firstElementChild.textContent = t(key); if (!bubble.classList.contains('is-on')) { bub.x = bub.tx; bub.y = bub.ty; } }
+  bubble.classList.toggle('is-on', !!key);
+}
+if (mouse && !reduced) {
+  document.addEventListener('pointermove', (e) => {
+    if (e.pointerType !== 'mouse') return;
+    bub.had = true; bub.tx = e.clientX; bub.ty = e.clientY;
+    under(e.target);
+    if (!bub.running) { bub.running = true; bub.last = performance.now(); requestAnimationFrame(flow); }
+  }, { passive: true });
+  root.addEventListener('pointerleave', () => { bub.key = ''; bubble.classList.remove('is-on'); });
+  // the pictures on the plane are water
   const touch = makeRipple();
-  if (touch) document.addEventListener('pointermove', (e) => { const pic = e.target.closest?.('.w-strip button, .g-cols button'); if (pic) touch($('.w-pic, .g-pic', pic), e); }, { passive: true });
+  if (touch) all.addEventListener('pointermove', (e) => { const tile = !plane.held && e.target.closest?.('.g-tile'); if (tile) touch($('.g-pic', tile), e); }, { passive: true });
   // and the letters of the last word lie on it: one that is passed goes down and comes up
   const word = $('.c-title');
-  let over = -1;
+  let overIt = -1;
   word.addEventListener('pointermove', (e) => {
     const k = word._letters.reduce((best, el, i) => { const r = el.getBoundingClientRect(), d = Math.abs(r.left + r.width / 2 - e.clientX); return d < best[1] ? [i, d] : best; }, [0, Infinity])[0];
-    if (k === over) return;
-    over = k;
+    if (k === overIt) return;
+    overIt = k;
     word.firstElementChild.style.overflow = 'visible';
     word._letters.forEach((el, i) => { const d = Math.abs(i - k), h = 0.085 * Math.exp(-d * 0.9); if (h > 0.008) el.animate([{ translate: '0 0' }, { translate: `0 ${h}em`, offset: 0.28 }, { translate: `0 ${-h * 0.45}em`, offset: 0.6 }, { translate: '0 0' }], { duration: 1100, delay: d * 60, easing: 'ease-in-out', composite: 'add' }); });
   });
-  word.addEventListener('pointerleave', () => { over = -1; });
+  word.addEventListener('pointerleave', () => { overIt = -1; });
 }
+
+// a page pours out of a point, and runs back into it: an outline that is nowhere quite
+// round, and a thin film of water that goes ahead of it ----------------------------
+function pour(el, [x, y], opening, done) {
+  el._pour?.();
+  if (reduced) { done?.(); return; }
+  const W = innerWidth, H = innerHeight, far = Math.hypot(Math.max(x, W - x), Math.max(y, H - y)) * 1.34, seed = Math.random() * 6, long = opening ? 1150 : 850, N = 44;
+  const film = make('<div class="film" aria-hidden="true"></div>');
+  el.before(film);
+  film.style.zIndex = getComputedStyle(el).zIndex;
+  const path = (r, k) => {
+    const at_ = (i) => { const a = i / N * Math.PI * 2, q = r * (1 + 0.1 * Math.sin(a * 3 + seed + k) + 0.06 * Math.sin(a * 5 - seed * 2 + k * 3) + 0.03 * Math.sin(a * 9 + seed * 3 - k * 2)); return [x + Math.cos(a) * q, y + Math.sin(a) * q]; };
+    let d = '';
+    for (let i = 0; i < N; i++) { const p = at_(i), n = at_(i + 1), mx = (p[0] + n[0]) / 2, my = (p[1] + n[1]) / 2; if (!i) { const b = at_(N - 1); d = `M${((b[0] + p[0]) / 2).toFixed(1)} ${((b[1] + p[1]) / 2).toFixed(1)}`; } d += `Q${p[0].toFixed(1)} ${p[1].toFixed(1)} ${mx.toFixed(1)} ${my.toFixed(1)}`; }
+    return `path("${d}Z")`;
+  };
+  const curve = (k) => (k < 0.5 ? 4 * k * k * k : 1 - (-2 * k + 2) ** 3 / 2);
+  let going = true, start = 0;
+  const end = () => { going = false; el._pour = null; film.remove(); el.style.clipPath = ''; };
+  el._pour = end;
+  const set = (k) => { const c = opening ? curve(k) : 1 - curve(k); el.style.clipPath = path(far * c, k); film.style.clipPath = path(far * Math.min(1.05, c * 1.12 + 0.03 * Math.sin(Math.min(1, c * 1.4) * Math.PI)), k + 0.25); };
+  set(0);
+  requestAnimationFrame(function step(time) {
+    if (!going) return;
+    start ||= time;
+    const k = clamp((time - start) / long);
+    if (k === 1) { end(); done?.(); return; }
+    set(k);
+    requestAnimationFrame(step);
+  });
+}
+const middle = (el) => { const r = el?.getBoundingClientRect?.(); return r?.width ? [clamp(r.left + r.width / 2, 0, innerWidth), clamp(r.top + r.height / 2, 0, innerHeight)] : [innerWidth / 2, innerHeight / 2]; };
 
 // layers over the page: all projects, one project. Each is a step of the
 // browser's history, so the way back closes it ----------------------------------
 const layers = [], pageTitle = document.title;
-const allLayer = { el: all, page: 'projects', opened() { fillAll(); $('.g-back').focus({ preventScroll: true }); } };
+let returning = false;
+const allLayer = { el: all, page: 'projects', opened() { spread(true, this.point); $('.g-back').focus({ preventScroll: true }); } };
 const sheetLayer = { el: sheet, opened() { $('.d-close').focus({ preventScroll: true }); } };
-function cover() {
+function covers() {
   const n = layers.length, project = layers.includes(sheetLayer);
   root.classList.toggle('is-covered', n > 0);
   if (n) lenis?.stop(); else lenis?.start();
@@ -377,23 +559,26 @@ function cover() {
   placeDock();
   shadeBar();
 }
-function openLayer(l, from, step = true) {
+function openLayer(l, from, step = true, quiet = false) {
   if (layers.includes(l)) return;
+  more(false);
   l.from = from || document.activeElement;
+  l.point = from ? middle(from) : [innerWidth / 2, innerHeight * 0.9];
   layers.push(l);
   l.el.hidden = false;
-  void l.el.offsetWidth;   // (its place off the screen, before it comes in)
-  l.el.classList.add('is-open');
-  cover();
+  covers();
   l.opened?.();
+  under();
+  const there = () => { if (layers.length) settled = true; };
+  if (quiet || !from) there(); else pour(l.el, l.point, true, there);
   if (step) history.pushState({ jw: layers.length, page: l.page }, '', l.page ? `#${l.page}` : undefined);
 }
 function hide(l) {
-  l.el.classList.remove('is-open');
-  setTimeout(() => { if (!layers.includes(l)) l.el.hidden = true; }, reduced ? 0 : 720);
-  cover();
-  drop.wake();
-  water.wake();
+  settled = false;
+  l.el.inert = true;
+  pour(l.el, l.point, false, () => { if (!layers.includes(l)) l.el.hidden = true; under(); });
+  covers();
+  ask();
   returning = true;   // (to where one was, and the page stays as it is)
   l.from?.focus?.({ preventScroll: true });
   returning = false;
@@ -407,6 +592,7 @@ function closeLayer(then, everything = false) {
 addEventListener('popstate', (e) => {
   const deep = e.state?.jw || 0;
   while (layers.length > deep) hide(layers.pop());
+  if (layers.length) settled = true;
   // (forward again to the page of all projects)
   if (e.state?.page === 'projects' && !layers.length) openLayer(allLayer, null, false);
   const f = after;
@@ -418,16 +604,20 @@ addEventListener('popstate', (e) => {
 // leads to this one)
 const straight = location.hash === '#projects';
 if (history.state?.jw || straight) history.replaceState(null, '', location.pathname + location.search);
+const ARROWS = { ArrowRight: [1, 0], ArrowLeft: [-1, 0], ArrowDown: [0, 1], ArrowUp: [0, -1] };
 addEventListener('keydown', (e) => {
-  if (e.key === 'Escape') closeLayer();
-  if (layers.at(-1) === sheetLayer && e.key === 'ArrowRight') nextProject();
-  if (!layers.length && part === 'work' && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) { e.preventDefault(); toCard(card + (e.key === 'ArrowRight' ? 1 : -1)); }
+  if (e.key === 'Escape') { if (moreOpen) { more(false); moreBtn.focus(); } else closeLayer(); return; }
+  const way = ARROWS[e.key], top = layers.at(-1);
+  if (!way || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (top === allLayer) { e.preventDefault(); pan(way[0] * innerWidth * 0.3, way[1] * innerHeight * 0.35); return; }
+  if (top === sheetLayer && e.key === 'ArrowRight') nextProject();
+  if (!top && way[0] && part === 'work') { e.preventDefault(); toProject(now + way[0]); }
 });
 $('.g-back').addEventListener('click', () => closeLayer());
 $('.d-close').addEventListener('click', () => closeLayer());
 
 function goTo(id) {
-  const y = { top: 0, me: at.way, work: at.work, contact: at.page - vh }[id];
+  const y = { top: 0, me: at.way, work: at.work, contact: page - vh }[id];
   if (y === undefined) return;
   // (a long way is not scrolled through, it is gone at once)
   if (Math.abs(y - scrollY) > vh * 2.6) { if (lenis) lenis.scrollTo(y, { immediate: true, force: true }); else scrollTo({ top: y, behavior: 'instant' }); veil(); } else go(y);
@@ -438,24 +628,29 @@ function veil() {
   [main, foot].forEach((el) => el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 620, easing: 'ease-out' }));
 }
 document.addEventListener('click', (e) => {
+  if (moreOpen && !e.target.closest('.d')) more(false);
   const b = e.target.closest('[data-project]');
   if (b) { openProject(+b.dataset.project, b); return; }
   const a = e.target.closest('a[href^="#"]');
   if (!a) return;
   e.preventDefault();
   const id = a.getAttribute('href').slice(1);
-  if (id === 'projects') { if (layers.length) all.scrollTo({ top: 0, behavior: 'smooth' }); else openLayer(allLayer, a); return; }
+  more(false);
+  if (id === 'projects') { if (layers.length) plane.tx = plane.ty = 0, roll(); else openLayer(allLayer, a); return; }
   if (layers.length) closeLayer(() => goTo(id), true); else goTo(id);
 });
 
 // the dock --------------------------------------------------------------------
+let moreOpen = false;
+const moreEl = $('.d-more', dock), moreBtn = $('.d-btn', dock), rowMain = $('.d-main', dock), rowSheet = $('.d-sheet', dock);
 // (the wheel over it turns what lies under it)
-dock.addEventListener('wheel', (e) => { const l = layers.at(-1); if (l) l.el.scrollBy({ top: e.deltaY * (e.deltaMode ? 32 : 1) }); }, { passive: true });
-const rowMain = $('.d-main', dock), rowSheet = $('.d-sheet', dock);
+dock.addEventListener('wheel', (e) => { const l = layers.at(-1), k = e.deltaMode ? 32 : 1; if (l === sheetLayer) sheet.scrollBy({ top: e.deltaY * k }); else if (l) pan(e.deltaX * k, e.deltaY * k); }, { passive: true });
 // (its size goes over from one of its forms to the other)
 function placeDock() {
   const row = layers.includes(sheetLayer) ? rowSheet : rowMain;
+  root.style.setProperty('--dock', `${rowMain.offsetWidth}px`);
   dock.style.width = `${row.offsetWidth}px`;
+  dock.style.height = `${row.offsetHeight + (moreOpen ? moreEl.offsetHeight : 0)}px`;
 }
 function mark() {
   const id = layers.includes(allLayer) ? 'projects' : part, on = ways.find((a) => a.getAttribute('href') === `#${id}`);
@@ -463,102 +658,196 @@ function mark() {
   pill.style.opacity = on ? 1 : 0;
   if (on) { pill.style.transform = `translate3d(${on.offsetLeft}px,0,0)`; pill.style.width = `${on.offsetWidth}px`; }
 }
+function more(to) {
+  if (to === moreOpen) return;
+  moreOpen = to;
+  if (to) { moreEl.hidden = false; void moreEl.offsetWidth; } else setTimeout(() => { if (!moreOpen) moreEl.hidden = true; }, reduced ? 0 : 500);
+  dock.classList.toggle('is-more', to);
+  moreBtn.setAttribute('aria-expanded', to);
+  moreBtn.setAttribute('aria-label', t(to ? 'close' : 'menu'));
+  placeDock();
+}
+moreBtn.addEventListener('click', () => more(!moreOpen));
 
-// all projects: columns that start at different heights and end together ----------
-const kindsBox = $('.g-kinds'), colsBox = $('.g-cols'), allCount = $('.w-count b', all);
+// all projects: a plane larger than the screen --------------------------------------
+const kindsBox = $('.g-kinds'), planeEl = $('.g-plane'), heading = $('.g-title'), allCount = $('sup', heading);
 kindsBox.append(...kinds);
 applyLang(kindsBox);
-const tiles = projects.map((p, i) => make(`<li><button type="button" data-project="${i}"><span class="g-pic">${picture(p)}</span><b>${p.title}</b><span class="g-kind"></span></button></li>`));
-let chosen = '', cols = [];
-function drawAll() {
-  const p = clamp(all.scrollTop / Math.max(1, all.scrollHeight - all.clientHeight));
-  cols.forEach((c, k) => { if (k && !reduced) put(c.el, down(mixed(c.from, c.to, p))); });
-}
-// (as many columns as there is room for)
-function fillAll(anew) {
-  if (all.hidden) return;
-  const n = innerWidth < 900 ? 2 : innerWidth < 1240 ? 3 : 4, list = tiles.filter((_, i) => !chosen || projects[i].discipline === chosen);
-  if (cols.length !== n) { colsBox.replaceChildren(...Array.from({ length: n }, () => document.createElement('ol'))); cols = [...colsBox.children].map((el) => ({ el })); }
-  cols.forEach((c, k) => c.el.replaceChildren(...list.filter((_, i) => i % n === k)));
-  const h = cols.map((c) => c.el.offsetHeight), most = Math.max(...h);
-  cols.forEach((c, k) => { c.from = k % 2 ? 72 : 0; c.to = list.length > n ? most - h[k] : c.from; });
+const tiles = projects.map((p, i) => ({ p, el: make(`<li class="g-tile"><button type="button" data-project="${i}"><span class="g-pic">${p.cover ? `<img src="${p.cover}" alt="" loading="lazy" decoding="async" draggable="false">` : letter(p)}</span><b>${p.title}</b><span class="g-kind"></span></button></li>`), x: 0, y: 0, o: 0, X: 0, Y: 0, O: 1, deep: 0 }));
+$('ol', planeEl).append(...tiles.map((q) => q.el));
+const plane = { x: 0, y: 0, tx: 0, ty: 0, w: 0, h: 0, held: null, grip: 0, running: false, last: 0, room: false };
+let chosen = '';
+// every tile gets its place: columns that start at different heights
+function spread(anew = false, from = null) {
+  const W = innerWidth, H = innerHeight, gut = parseFloat(getComputedStyle(foot).paddingLeft), list = tiles.filter((q) => !chosen || q.p.discipline === chosen);
+  const tw = W < 900 ? W * 0.4 : clamp(W * 0.21, 230, 460), gap = tw * 0.17, most = W < 900 ? 4 : 6, n = Math.min(most, Math.max(2, Math.ceil(Math.sqrt(list.length * 1.7))));
+  planeEl.style.setProperty('--tw', `${tw}px`);
+  const head = heading.offsetTop + heading.offsetHeight + tw * 0.12, wideness = n * (tw + gap) - gap, left = gut, low = Array.from({ length: n }, (_, k) => head + [0, 0.42, 0.16, 0.56, 0.08, 0.34][k % 6] * tw);
+  list.forEach((q, i) => { const k = i % n; q.X = left + k * (tw + gap); q.Y = low[k]; q.O = 1; q.deep = k % 2 ? 0.07 : 0; low[k] += q.el.offsetHeight + gap; });
+  tiles.forEach((q) => { const is = list.includes(q); if (!is) q.O = 0; q.el.inert = !is; });
+  plane.w = Math.max(0, left + wideness + gut - W); plane.h = Math.max(0, Math.max(...low) - gap + 120 - H);
+  plane.room = plane.w > 0 || plane.h > 0;
   allCount.textContent = list.length;
   kinds.forEach((b) => b.setAttribute('aria-pressed', b.dataset.cat === chosen));
-  drawAll();
-  if (anew && !reduced) list.slice(0, 12).forEach((li, i) => li.animate([{ opacity: 0, transform: 'translate3d(0,40px,0)' }, { opacity: 1, transform: 'none' }], { duration: 620, delay: i * 32, easing: SETTLE, fill: 'backwards' }));
+  if (from) { plane.x = plane.y = plane.tx = plane.ty = 0; }
+  // (while the page pours in, they drift to their places from further out)
+  if (from) tiles.forEach((q) => { q.x = from[0] + (q.X - from[0]) * 1.4; q.y = from[1] + (q.Y - from[1]) * 1.4; q.o = q.O; });
+  if (reduced || !anew) tiles.forEach((q) => { q.x = q.X; q.y = q.Y; q.o = q.O; });
+  plane.tx = clamp(plane.tx, 0, plane.w); plane.ty = clamp(plane.ty, 0, plane.h);
+  roll();
 }
-let allAsked = false;
-all.addEventListener('scroll', () => { if (!allAsked) { allAsked = true; requestAnimationFrame(() => { allAsked = false; drawAll(); }); } }, { passive: true });
-kinds.forEach((b) => b.addEventListener('click', () => { chosen = b.dataset.cat; all.scrollTop = 0; fillAll(true); }));
+function rollStep(time) {
+  const c = plane, dt = Math.min(0.05, (time - c.last) / 1000), k = reduced ? 1 : 1 - Math.exp(-dt * 9), slow = reduced ? 1 : 1 - Math.exp(-dt * 5.5); c.last = time;
+  // (pulled over its edge, it comes back)
+  if (!c.held) { c.tx += (clamp(c.tx, 0, c.w) - c.tx) * k; c.ty += (clamp(c.ty, 0, c.h) - c.ty) * k; }
+  c.x += (c.tx - c.x) * k; c.y += (c.ty - c.y) * k; c.grip += ((c.held?.moved ? 1 : 0) - c.grip) * k;
+  let rest = Math.abs(c.tx - c.x) + Math.abs(c.ty - c.y) + c.grip + Math.abs(clamp(c.tx, 0, c.w) - c.tx) + Math.abs(clamp(c.ty, 0, c.h) - c.ty);
+  tiles.forEach((q) => {
+    q.x += (q.X - q.x) * slow; q.y += (q.Y - q.y) * slow; q.o += (q.O - q.o) * k;
+    rest += Math.abs(q.X - q.x) + Math.abs(q.Y - q.y) + Math.abs(q.O - q.o);
+    if (Math.abs(q.O - q.o) < 0.004) q.o = q.O;
+    put(q.el, `translate3d(${(q.x - c.x).toFixed(1)}px,${(q.y - c.y * (1 + q.deep)).toFixed(1)}px,0) scale(${((0.7 + 0.3 * q.o) * (1 - 0.035 * c.grip)).toFixed(4)})`, q.o);
+  });
+  put(heading, `translate3d(${(-c.x).toFixed(1)}px,${(-c.y).toFixed(1)}px,0)`);
+  if (rest < 0.3 && !c.held) { c.running = false; return; }
+  requestAnimationFrame(rollStep);
+}
+function roll() { if (all.hidden || plane.running) return; plane.running = true; plane.last = performance.now(); requestAnimationFrame(rollStep); }
+function pan(dx, dy) { plane.tx = clamp(plane.tx + dx, 0, plane.w); plane.ty = clamp(plane.ty + dy, 0, plane.h); roll(); }
+all.addEventListener('wheel', (e) => { if (e.ctrlKey) return; e.preventDefault(); const k = e.deltaMode ? 32 : 1; pan((e.shiftKey && !e.deltaX ? e.deltaY : e.deltaX) * k, (e.shiftKey && !e.deltaX ? 0 : e.deltaY) * k); }, { passive: false });
+let pulled = false;
+all.addEventListener('pointerdown', (e) => {
+  pulled = false;
+  if (e.button || plane.held || e.target.closest('.g-top')) return;
+  plane.held = { id: e.pointerId, x: e.clientX, y: e.clientY, tx: plane.tx, ty: plane.ty, moved: false, vx: 0, vy: 0, last: performance.now() };
+});
+addEventListener('pointermove', (e) => {
+  const h = plane.held;
+  if (!h || e.pointerId !== h.id) return;
+  const dx = e.clientX - h.x, dy = e.clientY - h.y, time = performance.now();
+  if (!h.moved && Math.hypot(dx, dy) < 6) return;
+  if (!h.moved) { h.moved = pulled = true; all.classList.add('is-held'); }
+  const soft = (v, most) => (v < 0 ? v * 0.3 : v > most ? most + (v - most) * 0.3 : v), nx = soft(h.tx - dx, plane.w), ny = soft(h.ty - dy, plane.h), dt = Math.max(1, time - h.last);
+  h.vx = mixed(h.vx, (nx - plane.tx) / dt, 0.4); h.vy = mixed(h.vy, (ny - plane.ty) / dt, 0.4); h.last = time;
+  plane.tx = nx; plane.ty = ny;
+  roll();
+}, { passive: true });
+function letGo(e) {
+  const h = plane.held;
+  if (!h || e.pointerId !== h.id) return;
+  plane.held = null;
+  all.classList.remove('is-held');
+  // (it glides on a little)
+  if (h.moved && performance.now() - h.last < 80) pan(h.vx * 260, h.vy * 260); else roll();
+}
+addEventListener('pointerup', letGo);
+addEventListener('pointercancel', letGo);
+all.addEventListener('click', (e) => { if (pulled) { e.preventDefault(); e.stopPropagation(); pulled = false; } }, true);
+all.addEventListener('dragstart', (e) => e.preventDefault());
+// (reached with the keyboard, a tile is brought into sight)
+all.addEventListener('scroll', () => { all.scrollTop = all.scrollLeft = 0; });
+planeEl.addEventListener('focusin', (e) => {
+  const q = tiles.find((v) => v.el.contains(e.target));
+  if (!q || returning || !e.target.matches(':focus-visible')) return;
+  plane.tx = clamp(q.X - (innerWidth - q.el.offsetWidth) / 2, 0, plane.w); plane.ty = clamp((q.Y - (innerHeight - q.el.offsetHeight) / 2) / (1 + q.deep), 0, plane.h);
+  roll();
+});
+kinds.forEach((b) => b.addEventListener('click', () => { chosen = b.dataset.cat; plane.tx = plane.ty = 0; spread(true); }));
 function writeLists() {
-  tiles.forEach((li, i) => { $('.g-kind', li).textContent = `${cat(projects[i].discipline)}, ${projects[i].year}`; });
-  cards.forEach((li, i) => { $('small', li).textContent = `${cat(selected[i].discipline)}, ${selected[i].year}`; });
+  tiles.forEach((q) => { $('.g-kind', q.el).textContent = `${cat(q.p.discipline)}, ${q.p.year}`; });
+  writeKind();
 }
 writeLists();
 
-// one project: its words stay on the left, its pictures go by on the right ---------
-const pics = $('.s-pics'), next = $('.s-next');
+// one project: its picture, its words, its pictures, and the next one ---------------
+const head = $('.s-head'), pics = $('.s-pics'), next = $('.s-next');
 let open = -1;
+const after_ = (i) => { const from = projects[i].cover ? projects.filter((p) => p.cover) : projects, k = from.indexOf(projects[i]); return k < from.length - 1 ? projects.indexOf(from[k + 1]) : (projects.indexOf(from[k]) + 1) % projects.length; };
 function writeSheet() {
-  const p = projects[open], d = p.a.dataset, [kind, year] = $$('.s-meta span'), to = projects[(open + 1) % projects.length];
+  const p = projects[open], d = p.a.dataset, [kind, year] = $$('.s-meta span');
   kind.textContent = cat(p.discipline);
   year.textContent = p.year;
-  $('#s-title').textContent = p.title;
+  const h = $('#s-title');
+  h.innerHTML = '<span></span>'; h.firstElementChild.textContent = p.title;
   const text = (getLang() === 'de' && d.textDe) || d.text || t('project.soon');
   $('.s-words').replaceChildren(...text.split(/\n\s*\n/).map((s) => { const el = document.createElement('p'); el.textContent = s.trim(); return el; }));
   const a = $('.s-link'), href = p.a.getAttribute('href');
   a.hidden = !href || href === '#';
   if (a.hidden) a.removeAttribute('href'); else a.href = href;
-  $('b', next).textContent = to.title;
+  $('b', next).textContent = projects[after_(open)].title;
+}
+function fitSheet() {
+  const most = Math.min(vw * 0.125, vh * 0.23);
+  fit($('#s-title span'), head.clientWidth - 60 - ($('.s-meta').offsetWidth + 40), most);
 }
 function fillSheet(i) {
   open = i;
-  const p = projects[i], to = projects[(i + 1) % projects.length];
+  const p = projects[i];
   writeSheet();
-  pics.replaceChildren(...[p.cover, ...p.pictures].map((src, k) => {
-    if (!src) return make(`<div class="s-one"><span class="s-tile">${picture(p)}</span></div>`);
-    const box = make(`<div class="${k ? '' : 's-one'}"></div>`), el = new Image();
-    if (k > 1) el.loading = 'lazy';
-    el.decoding = k ? 'async' : 'sync';
-    el.alt = k ? '' : `${p.title}, ${t('cover')}`;
+  $('.s-face', head).innerHTML = shown(p);
+  $('.s-face', next).innerHTML = shown(projects[after_(i)]);
+  const rest = wide(p) === p.cover ? p.pictures : [p.cover, ...p.pictures.slice(1)];
+  pics.replaceChildren(...rest.filter(Boolean).map((src) => {
+    const box = make('<div></div>'), el = new Image();
+    el.decoding = 'async'; el.alt = '';
+    // (two beside one another are equally high, whatever their shapes)
+    const shape = () => { const k = el.naturalWidth / el.naturalHeight; if (k) { box.style.flexGrow = k.toFixed(3); box.style.aspectRatio = k.toFixed(3); } };
+    el.addEventListener('load', shape, { once: true });
     el.src = src;
     box.append(el);
-    // (every further picture comes up as it is reached)
-    if (k && !reduced) { box.classList.add('is-waiting'); comes.observe(box); }
+    if (!reduced) { box.classList.add('is-waiting'); comes.observe(box); }
     return box;
   }));
-  $('.s-peek').innerHTML = picture(to);
   sheet.scrollTop = 0;
+  fitSheet();
+  drawSheet();
 }
 const comes = new IntersectionObserver((list) => list.forEach((e) => { if (e.isIntersecting) { e.target.classList.remove('is-waiting'); comes.unobserve(e.target); } }), { root: sheet, rootMargin: '0px 0px -8% 0px' });
-// the picture touched is the one that opens: it goes from where it stands to its place
-function fly(was) {
+// (its picture stays behind a little as it is scrolled away)
+function drawSheet() { const f = $('.s-face', head), y = sheet.scrollTop; if (y < head.offsetHeight + 40) put(f, reduced ? 'none' : down(y * 0.28)); }
+let sheetAsked = false;
+sheet.addEventListener('scroll', () => { if (!sheetAsked) { sheetAsked = true; requestAnimationFrame(() => { sheetAsked = false; drawSheet(); }); } }, { passive: true });
+// the picture on the screen is the one that opens: it only makes room for the words
+function settle(was) {
   if (reduced) return;
-  const pic = pics.firstElementChild.firstElementChild, to = pic.getBoundingClientRect();
-  if (to.width) pic.animate([{ transform: `translate3d(${was.left + was.width / 2 - to.left - to.width / 2}px,${was.top + was.height / 2 - to.top - to.height / 2}px,0) scale(${was.width / to.width})` }, { transform: 'none' }], { duration: 900, easing: SETTLE });
-  [...$('.s-text').children].forEach((c, k) => c.animate([{ opacity: 0, transform: 'translate3d(0,56px,0)' }, { opacity: 1, transform: 'none' }], { duration: 900, delay: 160 + k * 70, easing: SETTLE, fill: 'backwards' }));
+  const to = head.getBoundingClientRect(), how = { duration: 1100, easing: SETTLE, fill: 'backwards' };
+  head.animate([{ transform: `translate3d(0,${was.top - to.top}px,0)`, height: `${was.height}px` }, { transform: 'none', height: `${to.height}px` }], how);
+  $('#s-title').animate([{ transform: 'translate3d(0,-68px,0)' }, { transform: 'none' }], how);
+  $('.s-meta').animate([{ opacity: 0 }, { opacity: 1 }], { ...how, delay: 250 });
+  [$('.s-body'), pics].forEach((c, k) => c.animate([{ opacity: 0, transform: 'translate3d(0,90px,0)' }, { opacity: 1, transform: 'none' }], { ...how, delay: 120 + k * 90 }));
 }
-function openProject(i, from) {
-  const was = ($('.g-pic, .w-pic', from) || from).getBoundingClientRect();
+// (from the picture that fills the screen, from: a tile it pours out of)
+function openProject(i, from, filled = false) {
   sheet.hidden = false;
   fillSheet(i);
-  sheet.classList.add('is-lifted');
-  openLayer(sheetLayer, from);
+  openLayer(sheetLayer, from, true, filled);
   sheet.scrollTop = 0;
-  fly(was);
-  setTimeout(() => sheet.classList.remove('is-lifted'), 920);
+  if (!filled) return;
+  sheetLayer.point = [innerWidth / 2, innerHeight / 2];
+  settle({ top: 14, height: innerHeight - 28 });
+  if (!reduced) sheet.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, easing: 'ease-out' });
 }
-function nextProject() {
-  const peek = $('.s-peek').getBoundingClientRect(), seen = peek.top < innerHeight && peek.bottom > 0;
-  fillSheet((open + 1) % projects.length);
-  fly(seen ? peek : { left: innerWidth, top: innerHeight * 0.2, width: innerWidth * 0.3, height: innerHeight * 0.6 });
+function nextProject(e) {
+  const r = next.getBoundingClientRect(), to = after_(open);
+  if (r.top < innerHeight * 0.85 && r.top > -r.height) { fillSheet(to); settle(r); } else {
+    // (the one that was here stays under it until it has poured over all of it)
+    const under_ = sheet.cloneNode(true), y = sheet.scrollTop;
+    under_.inert = true; under_.classList.add('is-under');
+    $$('[id]', under_).forEach((el) => el.removeAttribute('id')); under_.removeAttribute('role');
+    if (!reduced) { sheet.before(under_); under_.scrollTop = y; }
+    fillSheet(to);
+    pour(sheet, middle(e?.currentTarget || $('.d-next')), true, () => under_.remove());
+  }
+  // (and the page below goes along)
+  const k = selected.indexOf(projects[to]);
+  if (k >= 0 && layers.length === 1) hold(k);
 }
 next.addEventListener('click', nextProject);
 $('.d-next').addEventListener('click', nextProject);
 
 // light or dark ---------------------------------------------------------------
 const themeBtn = $('.d-theme');
-const showTheme = () => { themeBtn.setAttribute('aria-checked', isDark()); shadeBar(); drop.paint(); };
+const showTheme = () => { themeBtn.setAttribute('aria-checked', isDark()); shadeBar(); if (scrollY < at.way + vh) surface?.paint(); };
 // the other one eats its way out from the middle, as fire does through paper (burn.js)
 const FRAMES = 84;
 async function impulse(turn, to) {
@@ -586,8 +875,8 @@ async function impulse(turn, to) {
 let turning = false;
 // (the bulb is light, the moon is dark; anywhere else, it goes over to the other)
 themeBtn.addEventListener('click', async (e) => {
-  const now = isDark() ? 'dark' : 'light', to = e.target.closest('.t-light') ? 'light' : e.target.closest('.t-dark') ? 'dark' : isDark() ? 'light' : 'dark';
-  if (turning || to === now) return;
+  const is = isDark() ? 'dark' : 'light', to = e.target.closest('.t-light') ? 'light' : e.target.closest('.t-dark') ? 'dark' : isDark() ? 'light' : 'dark';
+  if (turning || to === is) return;
   turning = true;
   try { localStorage.setItem('jw-theme', to); } catch (err) { /* private mode */ }
   const turn = () => { root.dataset.theme = to; showTheme(); };
@@ -599,15 +888,17 @@ themeBtn.addEventListener('click', async (e) => {
 $$('.d-lang button').forEach((b) => b.addEventListener('click', () => setLang(b.dataset.lang)));
 function words() {
   $$('.d-lang button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.lang === getLang()));
-  prev.setAttribute('aria-label', t('card.prev')); nextCard.setAttribute('aria-label', t('project.next'));
+  moreBtn.setAttribute('aria-label', t(moreOpen ? 'close' : 'menu'));
+  if (now >= 0) openBtn.setAttribute('aria-label', `${selected[now].title}, ${t('view.project')}`);
+  if (bub.key) bubble.firstElementChild.textContent = t(bub.key);
 }
 onLang(() => {
   words();
   writeWords();
   writeLists();
-  if (open >= 0) writeSheet();
-  if (layers.includes(allLayer)) document.title = `${t('projects.all')}, Jacob Weissenbäck`;
   layout();
+  if (open >= 0) { writeSheet(); if (!sheet.hidden) fitSheet(); }
+  if (layers.includes(allLayer)) { document.title = `${t('projects.all')}, Jacob Weissenbäck`; spread(true); }
 });
 words();
 showTheme();
@@ -615,22 +906,30 @@ showTheme();
 // in: as soon as the first screen is there ------------------------------------
 layout();
 onFrame();
-new ResizeObserver(() => { const h = root.scrollHeight; if (h !== at.page) layout(); }).observe(main);
+new ResizeObserver(() => { if (root.scrollHeight !== page) layout(); }).observe(main);
 if (straight) openLayer(allLayer);
-Promise.race([Promise.allSettled([document.fonts.load('700 40px Archivo'), document.fonts.ready, face.decode(), ...cardPics.slice(0, 4).map((img) => img.decode?.())]), new Promise((r) => setTimeout(r, 4000))]).then(() => {
+Promise.race([Promise.allSettled([document.fonts.load('700 40px Archivo'), document.fonts.ready, face.decode()]), new Promise((r) => setTimeout(r, 4000))]).then(() => {
   layout();
-  // (what has to be prepared before it can be drawn for the first time, pictures, glass,
-  // the drum, is drawn once behind the loader, not during the first scroll)
+  if (straight) spread();
+  // (what has to be prepared before it can be drawn for the first time is drawn once behind
+  // the loader, not during the first scroll)
   const once = make('<div class="once" aria-hidden="true" inert></div>');
-  once.append(...[workStage, aboutStage, jack].map((el) => { const c = el.cloneNode(true); c.style.cssText = ''; return c; }));
+  once.append(...[jack, workStage, aboutStage, dock].map((el) => { const c = el.cloneNode(true); c.style.cssText = ''; return c; }));
+  $$('.p', once).forEach((el) => { el.classList.add('is-on'); el.style.transform = 'translate3d(300px,200px,0) rotate(3deg)'; });
+  $('.w-frame', once).style.clipPath = 'inset(60px 300px 200px round 40px)';
+  $('.w-over', once).style.opacity = 0.5;
+  $('.d', once).classList.remove('is-away');
   $$('[id]', once).forEach((el) => el.removeAttribute('id'));
   document.body.append(once);
-  return new Promise((r) => setTimeout(r, 240)).then(() => once.remove());
+  return new Promise((r) => setTimeout(r, 200)).then(() => once.remove());
 }).then(() => {
   root.classList.remove('is-loading');
   root.classList.add('is-in');
   dock.classList.remove('is-away');
-  drop.start();
+  began = performance.now();
+  surface?.start();
+  if (surface && !reduced && scrollY < vh) setTimeout(() => surface.drop(vw * 0.6, vh * 0.46, 1.3), 1300);
   onFrame();
   setTimeout(() => $('.loader')?.remove(), 1000);
+  setTimeout(fetchWork, scrollY > vh ? 0 : 2200);
 });
