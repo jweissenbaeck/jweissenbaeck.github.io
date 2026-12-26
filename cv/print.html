@@ -21,7 +21,7 @@ a { color: inherit; text-decoration: none; }
 section { display: grid; grid-template-columns: 196px 1fr; padding: 4.5mm 0 6.5mm; border-top: .25mm solid #151515; break-inside: avoid; } section:last-child { padding-bottom: 0; } .reach + section { padding-top: 0; border-top: 0; }
 h2 { font-size: 14pt; font-weight: 660; line-height: 1.15; letter-spacing: -.035em; max-width: 44mm; text-wrap: balance; } h2 + p { margin-top: 1.2mm; }
 article { position: relative; padding: 0 0 5.2mm 8mm; } article:last-child { padding-bottom: 0; }
-article::before { content: ''; position: absolute; left: 0; top: 2px; box-sizing: border-box; width: 14px; height: 14px; border: 2px solid; border-radius: 50%; } article:first-child.now::before { background: #151515; }
+article::before { content: ''; position: absolute; left: 0; top: 2px; box-sizing: border-box; width: 14px; height: 14px; border: 2px solid; border-radius: 50%; background: #151515; } article:first-child.now::before { background: none; }
 section:not(.apart) article:not(:last-child)::after { content: ''; position: absolute; left: 6px; top: 20px; bottom: 2px; width: 2px; background: #151515; }
 .study { border-top: 0; } .study article::before { top: 5px; } .study h3 { margin-top: 0; } .sub { margin-top: .4mm; }
 .when { display: flex; justify-content: space-between; }

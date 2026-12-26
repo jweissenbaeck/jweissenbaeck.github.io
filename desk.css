@@ -252,13 +252,13 @@
 .v-list header { display: flex; align-items: baseline; justify-content: space-between; gap: 24px; padding: 18px 0 14px; border-top: 1px solid; }
 .v-list h2 { font-size: clamp(19px, 1.45vw, 31px); font-weight: 660; letter-spacing: -.03em; line-height: 1.2; }
 .v-list header p { white-space: nowrap; }
-/* (one line joins the steps at one place, from the lowest up to the newest, whose dot is full) */
+/* (one line joins the steps at one place, from the lowest up to the newest, whose dot is open: it goes on) */
 .v-list { --h3: calc(clamp(22px, 1.9vw, 42px) * 1.1); position: relative; }
 .v-mark { position: absolute; z-index: 0; left: -18px; right: -18px; top: 0; border-radius: 22px; background: var(--wash); transition: transform .6s var(--settle), height .6s var(--settle); }
 .v-list section { position: relative; z-index: 1; }
 .v-list article { position: relative; padding: 15px 60px 16px 40px; }
-.v-list article::before { content: ''; position: absolute; left: 0; top: calc(15px + var(--h3) / 2 - var(--dot) / 2); width: var(--dot); height: var(--dot); box-sizing: border-box; border: 2px solid; border-radius: 50%; }
-.v-list section:first-of-type article:first-of-type::before { background: currentColor; }
+.v-list article::before { content: ''; position: absolute; left: 0; top: calc(15px + var(--h3) / 2 - var(--dot) / 2); width: var(--dot); height: var(--dot); box-sizing: border-box; border: 2px solid; border-radius: 50%; background: currentColor; }
+.v-list section:first-of-type article:first-of-type::before { background: none; }
 .v-list section:not(.is-apart) article:not(:last-child)::after { content: ''; position: absolute; left: calc(var(--dot) / 2 - 1px); top: calc(15px + var(--h3) / 2 + var(--dot) / 2 + 6px); bottom: calc(var(--dot) / 2 + 6px - 15px - var(--h3) / 2); width: 2px; background: currentColor; }
 .v-list .is-study header { border-top: 0; padding-top: 0; }
 .j-sub { margin-top: 8px; font-size: 21px; font-weight: 620; letter-spacing: -.03em; }
