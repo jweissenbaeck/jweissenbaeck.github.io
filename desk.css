@@ -224,6 +224,8 @@
 .g-kinds button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
 .g-plane, .g-plane ol { position: absolute; left: 0; top: 0; margin: 0; }
 .g-title { position: absolute; left: calc(var(--gut) - .04em); top: 124px; width: max-content; font-size: min(11vw, 21vh); font-weight: 700; font-stretch: 108%; line-height: .94; letter-spacing: -.055em; white-space: nowrap; will-change: transform; }
+.g-name { position: relative; display: inline-block; overflow: hidden; margin: -.1em -.08em -.24em; padding: .1em .08em .24em; vertical-align: top; }
+.g-name > span { display: inline-block; } .g-name > .is-old { position: absolute; left: .08em; top: .1em; }
 .g-title sup { margin-left: .3em; font-size: .24em; font-weight: 640; letter-spacing: -.02em; vertical-align: top; position: relative; top: .3em; }
 .g-tile { position: absolute; left: 0; top: 0; width: var(--tw); will-change: transform; }
 .g-tile button { display: block; width: 100%; text-align: left; }

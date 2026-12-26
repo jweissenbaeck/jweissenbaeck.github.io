@@ -96,7 +96,7 @@ const foot = make(`<footer class="c" id="contact">
 </footer>`);
 const all = make(`<div class="g" role="dialog" aria-modal="true" aria-labelledby="all-title" data-lenis-prevent hidden>
   <div class="g-top"><button class="g-back glass live" type="button"><i class="ar ar-back" aria-hidden="true"></i>${said('room.back')}</button><div class="g-kinds glass" role="group"></div></div>
-  <div class="g-plane"><h1 class="g-title" id="all-title"><span data-i18n="projects.all"></span><sup></sup></h1><ol></ol></div>
+  <div class="g-plane"><h1 class="g-title" id="all-title"><span class="g-name"><span data-i18n="projects.all"></span></span><sup></sup></h1><ol></ol></div>
 </div>`);
 const vita = make(`<div class="v" role="dialog" aria-modal="true" aria-labelledby="v-title" data-lenis-prevent hidden>
   <button class="g-back glass live" type="button"><i class="ar ar-back" aria-hidden="true"></i>${said('room.back')}</button>
@@ -523,7 +523,7 @@ const middle = (el) => { const r = el?.getBoundingClientRect?.(); return r?.widt
 // browser's history, so the way back closes it ----------------------------------
 const layers = [], pageTitle = document.title;
 let returning = false;
-const allLayer = { el: all, page: 'projects', opened() { spread(true, this.point); $('.g-back').focus({ preventScroll: true }); } };
+const allLayer = { el: all, page: 'projects', opened() { chosen = ''; nameAll(); spread(true, this.point); $('.g-back').focus({ preventScroll: true }); } };
 const vitaLayer = { el: vita, page: 'cv', opened() { vita.scrollTop = 0; pointed = 0; drawVita(); $('.g-back', vita).focus({ preventScroll: true }); } };
 const pages = { projects: allLayer, cv: vitaLayer }, nameOf = { projects: 'projects.all', cv: 'cv.title' };
 const pageOn = () => layers.find((l) => l.page);
@@ -700,6 +700,22 @@ $('ol', planeEl).append(...tiles.map((q) => q.el));
 const tilePics = tiles.map((q) => $('.g-pic', q.el));
 const plane = { x: 0, y: 0, tx: 0, ty: 0, w: 0, h: 0, held: null, grip: 0, running: false, last: 0 };
 let chosen = '';
+// the title says what is shown: all projects, or the kind that is chosen. The new words push
+// the old ones up out of their line, and the number goes along
+function nameAll(moves) {
+  const now = $('.g-name > span:last-child', heading), key = kinds.find((b) => chosen && b.dataset.cat === chosen)?.dataset.i18n || 'projects.all';
+  if (now.dataset.i18n === key) return;
+  const x = allCount.offsetLeft, old = now.cloneNode(true);
+  $$('.is-old', heading).forEach((el) => el.remove());
+  now.dataset.i18n = key; now.textContent = t(key);
+  if (!moves || reduced) return;
+  old.className = 'is-old'; old.setAttribute('aria-hidden', 'true'); old.removeAttribute('data-i18n');
+  now.before(old);
+  const how = { duration: 800, easing: 'cubic-bezier(.66,0,.12,1)' };
+  old.animate([{ transform: 'none' }, { transform: 'translate3d(0,-115%,0)' }], { ...how, fill: 'forwards' }).onfinish = () => old.remove();
+  now.animate([{ transform: 'translate3d(0,115%,0)' }, { transform: 'none' }], how);
+  allCount.animate([{ transform: `translate3d(${x - allCount.offsetLeft}px,0,0)` }, { transform: 'none' }], how);
+}
 // every tile gets its place: columns that start at different heights
 function spread(anew = false, from = null) {
   const W = all.clientWidth, H = innerHeight, gut = parseFloat(getComputedStyle(foot).paddingLeft), list = tiles.filter((q) => !chosen || q.p.discipline === chosen);
@@ -774,7 +790,7 @@ planeEl.addEventListener('focusin', (e) => {
   plane.tx = clamp(q.X - (innerWidth - q.el.offsetWidth) / 2, 0, plane.w); plane.ty = clamp((q.Y - (innerHeight - q.el.offsetHeight) / 2) / (1 + q.deep), 0, plane.h);
   roll();
 });
-kinds.forEach((b) => b.addEventListener('click', () => { chosen = b.dataset.cat; plane.tx = plane.ty = 0; spread(true); }));
+kinds.forEach((b) => b.addEventListener('click', () => { chosen = b.dataset.cat; nameAll(true); plane.tx = plane.ty = 0; spread(true); }));
 function writeLists() {
   tiles.forEach((q) => { $('.g-kind', q.el).textContent = `${cat(q.p.discipline)}, ${q.p.year}`; });
   cards.forEach((li, i) => { $('small', li).textContent = `${cat(selected[i].discipline)}, ${selected[i].year}`; });

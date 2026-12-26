@@ -19,10 +19,10 @@ export const CV = [
     { from: '2022-10', to: '2025-09', role: 'BSc', sub: { en: 'Digitalisation – Innovation – Society', de: 'Digitalisierung – Innovation – Gesellschaft' },
       text: { en: ['Grade 1.4 with distinction', 'Scholarship awarded'], de: ['Note 1,4 mit Auszeichnung', 'Stipendium erhalten'] } },
   ] },
-  { at: cross, apart: true, steps: [
-    { from: '2023-08', to: '2023-08', role: intern,
+  { at: { en: 'Internships', de: 'Praktika' }, apart: true, steps: [
+    { from: '2023-08', to: '2023-08', role: intern, sub: cross,
       text: { en: ['Digital design', 'Maintaining the database of vehicles and equipment'], de: ['Digital Design', 'Pflege der Fahrzeug- und Geräte-Datenbank'] } },
-    { from: '2019-08', to: '2019-08', role: intern,
+    { from: '2019-08', to: '2019-08', role: intern, sub: cross,
       text: { en: ['Digital design', 'Data synchronisation and data entry in the staff database'], de: ['Digital Design', 'Datensynchronisation und Datenerfassung in der Mitarbeiterdatenbank'] } },
   ] },
 ];
