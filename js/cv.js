@@ -3,9 +3,8 @@
 // one text for both. The newest comes first.
 //   from, to   'year-month'; without "to" it goes on until today
 //   apart      true: its steps have nothing to do with each other, no line joins them
-//   study      true: a degree; its short name is set larger
+//   study      true: a degree; its short name is set larger, its dates stand beside the place
 //   sub        a line under the role (may be left out)
-//   note       a few words more beside the dates (may be left out)
 //   text       what I did there, a list for each language (may be left out)
 const cross = { en: 'Austrian Red Cross', de: 'Österreichisches Rotes Kreuz' }, intern = { en: 'IT Internship', de: 'IT-Praktikum' };
 export const CV = [
@@ -17,8 +16,8 @@ export const CV = [
     { from: '2025-09', to: '2026-02', role: 'UI / UX Design Trainee' },
   ] },
   { at: { en: 'University of Salzburg', de: 'Universität Salzburg' }, study: true, steps: [
-    { from: '2022-10', to: '2025-09', role: 'BSc', sub: { en: 'Digitalisation – Innovation – Society', de: 'Digitalisierung – Innovation – Gesellschaft' }, note: { en: 'grade 1.4 with distinction', de: 'Note 1,4 mit Auszeichnung' },
-      text: { en: ['Graduated with distinction, grade 1.4 (1 is the best)', 'Awarded a scholarship'], de: ['Mit Auszeichnung abgeschlossen, Note 1,4', 'Stipendium erhalten'] } },
+    { from: '2022-10', to: '2025-09', role: 'BSc', sub: { en: 'Digitalisation – Innovation – Society', de: 'Digitalisierung – Innovation – Gesellschaft' },
+      text: { en: ['Grade 1.4 with distinction', 'Scholarship awarded'], de: ['Note 1,4 mit Auszeichnung', 'Stipendium erhalten'] } },
   ] },
   { at: cross, apart: true, steps: [
     { from: '2023-08', to: '2023-08', role: intern,
@@ -42,5 +41,5 @@ export function lasted({ from, to }, t) {
   const say = (k, v) => (v ? `${v} ${t(k).split('|')[+(v > 1)]}` : '');
   return n < 1 ? '' : [say('cv.year', Math.floor(n / 12)), say('cv.month', n % 12)].filter(Boolean).join(' ');
 }
-// "Salzburg, since Sep 2025"
-export const since = ({ where, steps }, lang, t) => [said(where, lang), steps[0].to ? '' : `${t('cv.since')} ${day(steps.at(-1).from, lang)}`].filter(Boolean).join(', ');
+// "Salzburg, since Sep 2025"; for a degree its dates
+export const since = ({ where, steps, study }, lang, t) => (study ? span(steps[0], lang, t) : [said(where, lang), steps[0].to ? '' : `${t('cv.since')} ${day(steps.at(-1).from, lang)}`].filter(Boolean).join(', '));

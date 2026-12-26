@@ -74,10 +74,12 @@
 .h-role { left: var(--gut); right: var(--gut); top: 28px; display: flex; justify-content: space-between; font-size: clamp(17px, 1.32vw, 28px); font-weight: 560; line-height: 1.2; }
 .h-jack { position: absolute; overflow: hidden; border-radius: 28px; will-change: transform; opacity: 0; }
 .h-jack img { display: block; width: 100%; height: 100%; max-width: none; object-fit: cover; object-position: 50% 30%; transform-origin: 50% 35%; }
-/* (a calm sea at its foot, like the one at the end of the page) */
-.h-sea { position: absolute; left: 0; right: 0; bottom: 0; height: max(124px, 17%); opacity: 0; }
-.h-sea svg { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; overflow: visible; }
-.h-sea text { fill: var(--day); font-size: clamp(19px, 1.5vw, 32px); font-weight: 620; letter-spacing: -.025em; }
+/* (what I do, going by between the wall and my head) */
+.h-jack .h-front { position: absolute; }
+.h-behind { position: absolute; left: 0; width: max-content; color: #fff; font-weight: 700; font-stretch: 100%; line-height: 1; letter-spacing: -.05em; white-space: nowrap; opacity: 0; }
+.h-behind p { display: flex; will-change: transform; margin-top: -.5em; animation: behind 46s linear infinite paused; } .is-here ~ .h-place .h-behind p { animation-play-state: running; } .is-covered .h-behind p { animation-play-state: paused !important; }
+.h-behind b { margin-right: .42em; font-weight: inherit; }
+@keyframes behind { to { transform: translate3d(-50%, 0, 0); } }
 .h-me { --come: 0; pointer-events: none; opacity: 0; }
 .h-me.is-here { pointer-events: auto; }
 .h-me h2 { margin-bottom: 40px; font-size: clamp(17px, 1.32vw, 28px); font-weight: 560; line-height: 1.2; }
@@ -204,7 +206,7 @@
 .is-sheet .d-sheet { opacity: 1; transform: translate3d(-50%, 0, 0); }
 .is-sheet .d-main { opacity: 0; transform: translate3d(-50%, -60px, 0); }
 .d-row > .d-close { width: 48px; margin: 0 6px; padding: 0; justify-content: center; background: var(--wash); }
-.d-row > .d-next { gap: 14px; padding: 0 20px 0 22px; } .d-row > .d-prev { gap: 14px; padding: 0 22px 0 20px; }
+.d-row > .d-next { gap: 14px; padding: 0 23px 0 21px; } .d-row > .d-prev { gap: 14px; padding: 0 21px 0 23px; }
 .d-close i { position: relative; width: 14px; height: 14px; }
 .d-close i::before, .d-close i::after { content: ''; position: absolute; left: -2px; right: -2px; top: 6px; height: 2px; border-radius: 1px; background: currentColor; transform: rotate(45deg); }
 .d-close i::after { transform: rotate(-45deg); }
@@ -216,7 +218,7 @@
 .g[hidden] { display: none; }
 .g-top { position: absolute; left: var(--gut); right: var(--gut); top: 28px; z-index: 5; display: flex; justify-content: space-between; gap: 16px; pointer-events: none; }
 .g-top > * { pointer-events: auto; }
-.g-back { display: inline-flex; align-items: center; gap: 12px; min-height: 60px; padding: 0 26px 0 22px; border-radius: 30px; font-size: 17px; font-weight: 600; }
+.g-back { display: inline-flex; align-items: center; gap: 12px; min-height: 60px; padding: 0 24px 0 25px; border-radius: 30px; font-size: 17px; font-weight: 600; }
 .g-kinds { display: flex; padding: 6px; border-radius: 30px; }
 .g-kinds button { min-height: 48px; padding: 0 20px; border-radius: 24px; font-size: 17px; font-weight: 600; white-space: nowrap; }
 .g-kinds button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
@@ -259,6 +261,7 @@
 .v-list section:not(.is-apart) article:not(:last-child)::after { content: ''; position: absolute; left: calc(var(--dot) / 2 - 1px); top: calc(15px + var(--h3) / 2 + var(--dot) / 2 + 6px); bottom: calc(var(--dot) / 2 + 6px - 15px - var(--h3) / 2); width: 2px; background: currentColor; }
 /* (a degree: its short name larger, what it is in under it) */
 .v-list .is-study { --h3: calc(clamp(32px, 3vw, 66px) * 1.1); } .v-list .is-study h3 { font-size: clamp(32px, 3vw, 66px); font-weight: 700; }
+.v-list .is-study header { border-top: 0; padding-top: 0; } .is-study article p + p { margin-top: 2px; }
 .v-sub { margin-bottom: 3px; font-size: 1.2em; font-weight: 620; letter-spacing: -.025em; } .j-sub { margin-top: 8px; font-size: 21px; font-weight: 620; letter-spacing: -.03em; }
 .v-list h3 { margin: 0 0 4px -.03em; font-size: clamp(22px, 1.9vw, 42px); font-weight: 660; font-stretch: 104%; line-height: 1.1; letter-spacing: -.045em; }
 .v-list h3 button { text-align: left; } .v-list h3 button::after { content: ''; position: absolute; z-index: 1; inset: 0 -18px; border-radius: 22px; }
@@ -318,7 +321,10 @@
    as the button; the words and the arrow stay as they are and only change their colour */
 .live { position: relative; overflow: hidden; isolation: isolate; }
 /* (the letters of Archivo sit a little high in their line: level with the arrow) */
-.live span:not(.live-ink) { position: relative; top: .076em; }
+:is(.live, .w-all, .d-prev, .d-next) > span:not(.live-ink), .live-ink > span { position: relative; top: .076em; }
+.c-links .live span:not(.live-ink) { top: 0; } :is(.c-row, .s-body) .c-write span:not(.live-ink), .w-all > span { top: .03em !important; }
+:is(.d-row a, .d-lang button, .g-kinds button) { box-sizing: border-box; padding-top: 2px; }
+.d-out .ar { margin-top: -1px; }
 .live-ink { position: absolute; inset: 0; display: flex; align-items: center; justify-content: inherit; gap: inherit; padding: inherit; border-radius: inherit; background: var(--ink); color: var(--paper); pointer-events: none; clip-path: inset(50% 50% round 40px); transition: clip-path .6s cubic-bezier(.65, 0, .1, 1); }
 .is-live .live-ink { clip-path: inset(0 0 round 40px); }
 :is(.c-write, .v-save) { border: 2px solid var(--ink); box-sizing: border-box; }
@@ -344,7 +350,7 @@
   .s-body { grid-template-columns: 1fr; gap: 32px; } .s-link { justify-self: start; } .s-pics > div { flex-basis: 100%; }
   .g-top { flex-direction: column; align-items: flex-start; } .g-title { top: 176px; } .k { display: none; }
 }
-@media (max-width: 680px) { .w-head { flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: 16px; height: 170px; } .w-strip { --ch: min(100vh - 330px, 110vw); } .s-meta { display: none; } .d-row a, .d-row > :is(.d-prev, .d-next) { padding: 0 12px; font-size: 15px; } .d-out a { font-size: 14px; gap: 5px; } .d-lang button { padding: 0 12px; } .g-kinds button { padding: 0 12px; font-size: 15px; } .c-links a { font-size: 15px; gap: 5px; } .c-links .ar { display: none; } .c-water text { font-size: 13px; } }
+@media (max-width: 680px) { .w-head { flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: 16px; height: 170px; } .w-strip { --ch: min(100vh - 330px, 110vw); } .s-meta { display: none; } .d-row a, .d-row > :is(.d-prev, .d-next) { padding: 2px 12px 0; font-size: 15px; } .d-out a { font-size: 14px; gap: 5px; } .d-lang button { padding: 2px 12px 0; } .g-kinds button { padding: 2px 12px 0; font-size: 15px; } .c-links a { font-size: 15px; gap: 5px; } .c-links .ar { display: none; } .c-water text { font-size: 13px; } }
 @media (orientation: portrait) { .h-tools { font-size: clamp(12px, 1.68vw, 22px); } .w-strip { --ch: min(100vh - max(28px, 5.4vh) - 13svh - 3.4vh - 158px, 88vw); } .w-strip li { width: calc(var(--ch) * .8); } .a-pic { --pw: 34cqw; right: var(--gut); } .a-drum { left: var(--gut); } }
 @media (max-height: 620px) { .c { height: auto; min-height: 100vh; } .w-steer > * { height: 48px; } }
 

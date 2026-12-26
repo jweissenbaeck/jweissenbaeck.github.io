@@ -7,7 +7,7 @@ const OUT = 24, LEVEL = 30, UNDER = 33;
 const ROWS = [[1, 1, 0, 0], [1.25, -0.72, 6, 2.4], [1.45, 0.5, 13, 5.1]];
 
 export function makeWater(hill, { reduced, seen, high: tall = 1, level = LEVEL }) {
-  const svg = hill.querySelector('svg'), rows = [...svg.querySelectorAll('.w-row')].reverse(), line = svg.querySelector('#c-arc, #h-arc');
+  const svg = hill.querySelector('svg'), rows = [...svg.querySelectorAll('.w-row')].reverse(), line = svg.querySelector('#c-arc');
   let N = 40, W = 390, H = 160, gap = 9, time = 3, last = 0, running = false;
   const at = (i) => i * gap - OUT;
   const long = (x, t) => 2.7 * Math.sin(x * 0.0150 + t * 0.85) + 1.5 * Math.sin(x * 0.0263 - t * 0.62 + 1.3);

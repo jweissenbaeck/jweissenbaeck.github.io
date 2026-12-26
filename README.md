@@ -5,7 +5,7 @@
 The portfolio of Jacob Weissenbäck, UI/UX designer from Salzburg. Black and white, one typeface, colour only in the pictures of the projects, and water as the thread through all of it:
 
 - **Hero:** the name in two lines, and liquid glass that bends its letters and can be pulled about.
-- **About me:** scrolled on, the two lines of the name part, and the glass flows between them and turns into the portrait. Beside it one sentence comes up line by line, with my tools under it, in groups. A calm sea rises at the foot of the portrait.
+- **About me:** scrolled on, the two lines of the name part, and the glass flows between them and turns into the portrait. Beside it one sentence comes up line by line, with my tools under it, in groups. What I do goes by behind my head, in large white words.
 - **Selected Work:** a row of cards as on a phone, title and kind under each, pulled with the mouse or moved with two arrows, which bring the next project to the middle. The page scrolls past it.
 - **What I do and love:** names round a drum that the page turns, each with its picture.
 - **Contact:** one word, one button, the profiles, and a calm sea with the small print, the CV as a PDF among it.
@@ -127,7 +127,7 @@ The second paragraph …" data-text-de="Lumina ist …">
 | Chess (`img/loves/chess.webp`), in greys | [The People's Internet, Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Gold-Silver_Chess_Set.jpg) | CC0 |
 | Dumbbells (`img/loves/gym.webp`), in greys | [Singlespeedfahrer, Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Kurzhanteln_2_x_15_kg_1v2.jpg) | CC0 |
 | The other pictures in `img/loves`: drawn for this site, or made from `img/examples` | | |
-| Portrait (`img/jacob.webp`) | Jacob Weissenbäck | All rights reserved |
+| Portrait (`img/jacob.webp`, and the head without the wall, `img/jacob-front.webp`) | Jacob Weissenbäck | All rights reserved |
 | IBM Plex Mono | IBM | SIL Open Font License 1.1 (`fonts/OFL.txt`) |
 | Signs of the tools (`js/tools.js`) | [SVG Logos](https://github.com/gilbarbara/logos), [Simple Icons](https://simpleicons.org) (Creative Cloud, DaVinci Resolve; coloured by me) | CC0 1.0; the marks belong to their owners |
 | Archivo | The Archivo Project Authors | SIL Open Font License 1.1 (`fonts/OFL-Archivo.txt`) |
