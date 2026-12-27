@@ -13,7 +13,7 @@
 * { box-sizing: border-box; margin: 0; padding: 0; }
 body { width: 794px; font: 500 12.4px/1.42 'Archivo', sans-serif; letter-spacing: -.005em; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 a { color: inherit; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; white-space: nowrap; }
-.post { display: inline-flex; align-items: center; gap: 8px; } .post svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linejoin: round; stroke-linecap: round; } ul { list-style: none; }
+.post, .place { display: inline-flex; align-items: center; gap: 8px; } .post svg, .place svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linejoin: round; stroke-linecap: round; } ul { list-style: none; }
 .sheet { position: relative; width: 794px; height: 1122px; overflow: hidden; padding: 0 44px; background: #f2f2f2; color: #151515; }
 .sheet + .sheet { break-before: page; }
 .night { background: linear-gradient(#151515 1060px, #f2f2f2 1060px); color: #f2f2f2; }
@@ -24,11 +24,11 @@ h1, h2, h3, .lead, .skills { word-spacing: .07em; }
 .name { position: absolute; left: 44px; top: 64px; width: 706px; height: 293px; } .name svg { display: block; width: 100%; height: 100%; }
 h1 { position: absolute; left: 138px; top: 110px; font-size: 2px; color: #151515; white-space: nowrap; }
 .me { position: absolute; left: 44px; right: 44px; top: 386px; display: grid; grid-template-columns: 242px 1fr; column-gap: 28px; }
-.me img { width: 242px; height: 206px; object-fit: cover; object-position: 50% 30%; border-radius: 22px; }
-.lead { font-size: 28px; font-weight: 580; line-height: 1.16; letter-spacing: -.035em; text-wrap: balance; }
-.reach { position: absolute; left: 270px; right: 0; bottom: 0; display: flex; justify-content: space-between; font-size: 14.5px; font-weight: 600; }
+.me img { width: 242px; height: 214px; object-fit: cover; object-position: 50% 30%; border-radius: 22px; }
+.lead { font-size: 27px; font-weight: 580; line-height: 1.16; letter-spacing: -.035em; text-wrap: balance; }
+.reach { position: absolute; left: 270px; right: 0; bottom: 0; display: flex; justify-content: space-between; font-size: 14.5px; line-height: 24px; font-weight: 600; } .reach > span { display: grid; align-content: start; justify-items: start; }
 section { display: grid; grid-template-columns: 270px 1fr; }
-.first { margin-top: 18px; } .work { padding-top: 618px; }
+.first { margin-top: 18px; } .work { padding-top: 626px; }
 h2 { font-size: 18.5px; font-weight: 660; line-height: 1.15; letter-spacing: -.035em; } h2 + p { margin-top: 4px; }
 .line { border-top: 1px solid; margin-top: 20px; padding-top: 18px; }
 article { position: relative; padding: 0 0 17px 30px; } article:last-child { padding-bottom: 0; }
@@ -69,14 +69,15 @@ const page = await (await fetch('../index.html')).text(), site = new DOMParser()
 const mail = site.querySelector('.foot-mail').getAttribute('href'), linked = [...site.querySelectorAll('.foot-links a')].map((a) => a.getAttribute('href')).filter((u) => /linkedin|behance/.test(u));
 // (the address is written out, so that it is of use on paper too)
 const called = (u) => (u.startsWith('mailto:') ? u.slice(7) : /behance/.test(u) ? 'Behance' : /linkedin/.test(u) ? 'LinkedIn' : 'Portfolio');
-const ways = [mail, 'https://jweissenbaeck.github.io/', ...linked].map((u) => { const a = `<a href="${u}">${called(u)}</a>`; return u === mail ? `<span class="post"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="1.5" y="3.5" width="17" height="13" rx="2.5"/><path d="m2.3 5.2 7.7 6 7.7-6"/></svg>${a}</span>` : a; }).join(' ');
+const [post, ...links] = [mail, 'https://jweissenbaeck.github.io/', ...linked].map((u) => { const a = `<a href="${u}">${called(u)}</a>`; return u === mail ? `<span class="post"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="1.5" y="3.5" width="17" height="13" rx="2.5"/><path d="m2.3 5.2 7.7 6 7.7-6"/></svg>${a}</span>` : a; }), ways = [post, ...links].join(' ');
+const place = `<span class="place"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 18.3c4-4.3 6-7.4 6-10.2a6 6 0 0 0-12 0c0 2.8 2 5.9 6 10.200Z"/><circle cx="10" cy="8" r="2.1"/></svg>${t('hero.where')}</span>`;
 const list = (text, c = '') => `<ul class="${c}">${said(text, lang).map((s) => `<li>${s}</li>`).join('')}</ul>`, when = (e) => [span(e, lang, t), lasted(e, t)].filter(Boolean).join(', ');
 const [work, study, apart] = CV, uni = study.steps[0];
 const wave = (y, a, k, o) => { let d = `M0 150V${y}`; for (let x = 0; x <= 798; x += 6) d += `L${x} ${(y + a * Math.sin(x / 794 * k * 6.283 + o) + a * 0.5 * Math.sin(x / 794 * k * 10.1 + o * 2)).toFixed(1)}`; return `${d}V150Z`; };
 document.body.innerHTML = `<div class="sheet">
 <p class="role"><span>UI / UX Designer</span><span>${t('hero.where')}</span></p>
 <h1>Jacob Weissenbäck</h1><div class="name"><svg viewBox="0 0 ${NAME.w} ${NAME.h}" preserveAspectRatio="none" aria-hidden="true"><path fill="#151515" d="${NAME.d}"/></svg></div>
-<div class="me"><img src="../img/jacob.webp" alt=""><p class="lead">${t('me.lead')}</p><p class="reach">${ways}</p></div>
+<div class="me"><img src="../img/jacob.webp" alt=""><p class="lead">${t('me.lead')}</p><p class="reach"><span>${place} ${post}</span> <span>${links.join(' ')}</span></p></div>
 <h2 class="big work">${L.work}</h2><section class="first"><div><h2>${said(work.at, lang)}</h2><p>${since(work, lang, t)}</p>${list(DONE, 'done')}</div><div class="way">${work.steps.map((e, i) => `<article${i ? '' : ' class="now"'}><h3>${said(e.role, lang)}</h3><p class="sub">${when(e)}</p></article>`).join('')}</div></section>
 <section class="line"><div><h2>${said(apart.at, lang)}</h2></div><div>${apart.steps.map((e) => `<article><h3>${said(e.role, lang)}</h3><p class="sub">${said(e.sub, lang)}, ${when(e)}</p>${list(e.text)}</article>`).join('')}</div></section>
 </div>

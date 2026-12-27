@@ -132,7 +132,7 @@ The second paragraph …" data-text-de="Lumina ist …">
 | The other pictures in `img/loves`: drawn for this site, or made from `img/examples` | | |
 | Portrait (`img/jacob.webp`, and the head without the wall, `img/jacob-front.webp`) | Jacob Weissenbäck | All rights reserved |
 | IBM Plex Mono | IBM | SIL Open Font License 1.1 (`fonts/OFL.txt`) |
-| Signs of the tools (`js/tools.js`) | [SVG Logos](https://github.com/gilbarbara/logos), [Simple Icons](https://simpleicons.org) (Creative Cloud, DaVinci Resolve; coloured by me) | CC0 1.0; the marks belong to their owners |
+| Signs of the tools (`js/tools.js`) | [SVG Logos](https://github.com/gilbarbara/logos), [Simple Icons](https://simpleicons.org) (DaVinci Resolve; coloured by me) | CC0 1.0; the marks belong to their owners |
 | Archivo | The Archivo Project Authors | SIL Open Font License 1.1 (`fonts/OFL-Archivo.txt`) |
 | three.js, Lenis | | MIT |
 | GSAP, ScrollTrigger | GreenSock / Webflow | [Standard "No Charge" license](https://gsap.com/standard-license) |
