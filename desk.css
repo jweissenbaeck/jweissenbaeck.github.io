@@ -236,14 +236,16 @@
 .v-title { margin: calc(28px + 60px * var(--u) + 3vh) 0 0 -.04em; white-space: nowrap; }
 .v-body { display: grid; grid-template-columns: 5fr 7fr; gap: 0 4vw; margin-top: 5vh; }
 .v-side { position: sticky; top: calc(28px + 60px * var(--u) + max(5vh, 42px * var(--u))); align-self: start; margin-bottom: -150px; padding-top: 6px; }
-/* my life in years: ten lines, as high as the window has room for, with a little more room where years went by */
-.v-life { --row: clamp(19px, calc((100vh - 330px * var(--u)) / 13), 32px * var(--u)); position: relative; width: fit-content; margin: calc(30px * var(--u)) 0 0; padding: 0 0 0 calc(18px * var(--u)); list-style: none; font-size: max(12.5px, calc(var(--row) * .53)); font-weight: 560; line-height: var(--row); letter-spacing: -.02em; white-space: nowrap; color: var(--soft); }
-.v-life::before, .v-span { content: ''; position: absolute; left: 0; width: 2px; border-radius: 1px; }
-.v-life::before { top: 0; bottom: 0; background: var(--wash); }
-.v-span { background: var(--ink); opacity: 0; transition: top .45s var(--settle), height .45s var(--settle), opacity .25s ease; } .is-marked > .v-span { opacity: 1; }
-.v-life li { display: flex; margin-top: calc(var(--row) * .12 * var(--gap)); transition: color .25s ease; } .v-life li.is-on { color: var(--ink); }
-.v-life b { width: 3.5em; font-weight: inherit; font-variant-numeric: tabular-nums; }
-.v-life .is-apart span { margin-left: min(8em, 7.5vw); }
+/* my life in years: ten lines, all equally far apart, as high as the window has room for. What belongs
+   together is joined by a line, as on the right; what was done meanwhile branches off it */
+.v-life { --row: clamp(19px, calc((100vh - 330px * var(--u)) / 11), 34px * var(--u)); --dot: .62em; --lane: 4em; --way: 1.9em; width: fit-content; margin: calc(26px * var(--u)) 0 0; padding: 0; list-style: none; font-size: max(12.5px, calc(var(--row) * .5)); font-weight: 560; line-height: var(--row); letter-spacing: -.02em; white-space: nowrap; color: var(--soft); }
+.v-life li { position: relative; height: var(--row); padding-left: calc(var(--lane) + 1.5em); transition: color .25s ease; } .v-life li.is-on { color: var(--ink); }
+.v-life b { position: absolute; left: 0; font-weight: inherit; font-variant-numeric: tabular-nums; }
+.v-life i { position: absolute; z-index: 1; left: var(--lane); top: calc((var(--row) - var(--dot)) / 2); width: var(--dot); height: var(--dot); box-sizing: border-box; border: 2px solid; border-radius: 50%; background: var(--work); box-shadow: 0 0 0 calc(var(--row) * .1) var(--work); transition: background-color .25s ease; } .v-life .is-on i { background: currentColor; }
+.v-life li::before { content: ''; position: absolute; left: calc(var(--lane) + var(--dot) / 2 - 1px); top: 50%; bottom: 50%; width: 2px; background: var(--soft); transition: background-color .25s ease; }
+.v-life .goes-up::before { top: 0; } .v-life .goes-down::before { bottom: 0; } .v-life .is-within::before { background: var(--ink); }
+.v-life .is-apart { padding-left: calc(var(--lane) + var(--way) + 1.5em); } .v-life .is-apart i { left: calc(var(--lane) + var(--way)); }
+.v-life .is-apart::after { content: ''; position: absolute; left: calc(var(--lane) + var(--dot) / 2 + 1px); top: calc(50% - 1px); width: calc(var(--way) - var(--dot) / 2 - 1px); height: 2px; background: currentColor; }
 .v-save { display: inline-flex; align-items: center; gap: calc(14px * var(--u)); min-height: calc(60px * var(--u)); padding: 0 calc(24px * var(--u)) 0 calc(26px * var(--u)); border-radius: calc(30px * var(--u)); background: var(--ink); color: var(--paper); font-size: calc(17px * var(--u)); font-weight: 600; text-decoration: none; }
 .v-list { --dot: 14px; font-size: clamp(16px, 1.15vw, calc(24px * var(--u))); font-weight: 520; line-height: 1.35; }
 .v-list section + section { margin-top: 3.6vh; } .v-list section:first-of-type header { padding-top: 0; border-top: 0; }

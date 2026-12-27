@@ -896,26 +896,22 @@ const vitaBody = $('.v-body'), pdf = () => `/cv/CV-Jacob-Weissenbaeck-${getLang(
 let stations = [], years = [], pointed = -1, touched = -1;
 function writeVita() {
   const lang = getLang();
-  vitaBody.innerHTML = `<div class="v-side"><a class="v-save live" href="${pdf()}" download><span>${t('cv.save')}</span><i class="ar ar-down" aria-hidden="true"></i></a><ol class="v-life"><i class="v-span" aria-hidden="true"></i>${LIFE.map((e, i) => `<li${e.apart ? ' class="is-apart"' : ''} data-of="${e.job ?? ''}" style="--gap:${i ? Math.max(0, LIFE[i - 1].year - e.year - 1) : 0}"><b>${e.year}</b> <span>${word(e.text, lang)}</span></li>`).join('')}</ol></div>
+  vitaBody.innerHTML = `<div class="v-side"><a class="v-save live" href="${pdf()}" download><span>${t('cv.save')}</span><i class="ar ar-down" aria-hidden="true"></i></a><ol class="v-life">${LIFE.map((e, i) => { const joins = (o) => e.part && o?.part === e.part; return `<li class="${[e.apart && 'is-apart', joins(LIFE[i - 1]) && 'goes-up', joins(LIFE[i + 1]) && 'goes-down'].filter(Boolean).join(' ')}" data-of="${e.job ?? ''}"><b>${e.year}</b> <i aria-hidden="true"></i><span>${word(e.text, lang)}</span></li>`; }).join('')}</ol></div>
     <div class="v-list"><i class="v-mark" aria-hidden="true"></i>${CV.map((c, i) => `<section class="${c.apart ? 'is-apart' : c.study ? 'is-study' : ''}"><header><h2>${word(c.at, lang)}</h2><p>${since(c, lang, t)}</p></header>
       ${c.steps.map((e, k) => `<article${e === CV[0].steps[0] ? ' class="is-now"' : ''} data-of="${i} ${k}"><h3><button type="button" aria-haspopup="dialog" data-job="${i} ${k}">${word(e.role, lang)}</button></h3><p>${[word(e.sub, lang), ...(c.study ? [word(e.grade, lang)] : [span(e, lang, t), lasted(e, t)])].filter(Boolean).join(', ')}</p><i class="v-plus" aria-hidden="true"></i></article>`).join('')}</section>`).join('')}</div>`;
   stations = $$('article', vitaBody); years = $$('.v-life li', vitaBody); touched = -1;
 }
 // (the shade is only there while the mouse, or the keyboard, is on a station: it comes up in
-// its place, and glides only from one to the one beside it. The line beside the years covers
-// the time of that station; on none, all years are alike)
+// its place, and glides only from one to the one beside it. Its years are marked, and the line
+// between them if it has a beginning and an end; on none, all years are alike)
 let restTimer = 0;
 function drawVita() {
-  const on = stations[pointed], mine = on ? years.filter((li) => li.dataset.of === on.dataset.of) : [], line = $('.v-span', vitaBody), life = line.parentNode;
+  const on = stations[pointed], mine = years.map((li, i) => (on && li.dataset.of === on.dataset.of ? i : -1)).filter((i) => i >= 0);
   stations.forEach((e) => e.classList.toggle('is-on', e === on));
-  years.forEach((li) => li.classList.toggle('is-on', mine.includes(li)));
-  if (!mine.length) { life.classList.remove('is-marked'); return; }
-  const first = mine[0], last = mine[mine.length - 1], fresh = !life.classList.contains('is-marked');
-  // (out of nothing it comes up in its place; from one station to another it glides)
-  if (fresh) line.style.transition = 'none';
-  line.style.top = `${first.offsetTop}px`; line.style.height = `${last.offsetTop + last.offsetHeight - first.offsetTop}px`;
-  if (fresh) { void line.offsetWidth; line.style.transition = ''; }
-  life.classList.add('is-marked');
+  years.forEach((li, i) => {
+    li.classList.toggle('is-on', mine.includes(i));
+    li.classList.toggle('is-within', mine.length > 1 && i >= mine[0] && i <= mine[mine.length - 1]);
+  });
 }
 function point(i) {
   clearTimeout(restTimer);

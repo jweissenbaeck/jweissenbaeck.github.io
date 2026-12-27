@@ -31,17 +31,18 @@ export const CV = [
 ];
 // my life in years, beside the CV of the large version. Only years in which something happened.
 //   job        the station it belongs to: number of the place in CV, number of its step
-//   apart      true: beside the rest, not one after the other
+//   part       what belongs together: one line joins it, from its beginning to its end
+//   apart      true: done meanwhile; it branches off that line
 export const LIFE = [
-  { year: 2027, text: 'UI / UX Design Professional', job: '0 0' },
-  { year: 2026, text: 'Junior UI / UX Designer', job: '0 1' },
-  { year: 2025, text: { en: 'Joined Websline', de: 'Einstieg bei Websline' }, job: '0 2' },
-  { year: 2025, text: { en: 'Finished university', de: 'Studium abgeschlossen' }, job: '1 0' },
-  { year: 2023, text: { en: 'Second internship', de: 'Zweites Praktikum' }, job: '2 0', apart: true },
-  { year: 2022, text: { en: 'Started university', de: 'Studium begonnen' }, job: '1 0' },
-  { year: 2021, text: { en: 'Finished high school', de: 'Matura' } },
-  { year: 2019, text: { en: 'First internship', de: 'Erstes Praktikum' }, job: '2 1', apart: true },
-  { year: 2013, text: { en: 'Started high school', de: 'Gymnasium begonnen' } },
+  { year: 2027, part: 'work', text: 'UI / UX Design Professional', job: '0 0' },
+  { year: 2026, part: 'work', text: 'Junior UI / UX Designer', job: '0 1' },
+  { year: 2025, part: 'work', text: { en: 'Joined Websline', de: 'Einstieg bei Websline' }, job: '0 2' },
+  { year: 2025, part: 'study', text: { en: 'Finished university', de: 'Studium abgeschlossen' }, job: '1 0' },
+  { year: 2023, part: 'study', text: { en: 'Second internship', de: 'Zweites Praktikum' }, job: '2 0', apart: true },
+  { year: 2022, part: 'study', text: { en: 'Started university', de: 'Studium begonnen' }, job: '1 0' },
+  { year: 2021, part: 'school', text: { en: 'Finished high school', de: 'Matura' } },
+  { year: 2019, part: 'school', text: { en: 'First internship', de: 'Erstes Praktikum' }, job: '2 1', apart: true },
+  { year: 2013, part: 'school', text: { en: 'Started high school', de: 'Gymnasium begonnen' } },
   { year: 2003, text: { en: 'Born', de: 'Geboren' } },
 ];
 // what only the PDF has: what I did at Websline all in all, the degree in short, school,
