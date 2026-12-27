@@ -521,7 +521,7 @@ const middle = (el) => { const r = el?.getBoundingClientRect?.(); return r?.widt
 const layers = [], pageTitle = document.title;
 let returning = false;
 const allLayer = { el: all, page: 'projects', opened() { chosen = ''; nameAll(); spread(true, this.point); $('.g-back').focus({ preventScroll: true }); } };
-const vitaLayer = { el: vita, page: 'cv', opened() { vita.scrollTop = 0; pointed = 0; drawVita(); $('.g-back', vita).focus({ preventScroll: true }); } };
+const vitaLayer = { el: vita, page: 'cv', opened() { vita.scrollTop = 0; pointed = 0; shade(-1); drawVita(); $('.g-back', vita).focus({ preventScroll: true }); } };
 const pages = { projects: allLayer, cv: vitaLayer }, nameOf = { projects: 'projects.all', cv: 'cv.title' };
 const pageOn = () => layers.find((l) => l.page);
 const sheetLayer = { el: sheet, opened() { $('.d-close').focus({ preventScroll: true }); } };
@@ -891,24 +891,39 @@ turns.forEach(([b, by]) => b.addEventListener('click', () => turnTo(by)));
 // my curriculum vitae: on the left a year whose figures roll to the station the mouse is on,
 // on the right, and under it the way to the PDF; both stay where they are ------------------------
 const vitaBody = $('.v-body'), pdf = () => `cv/CV-Jacob-Weissenbaeck-${getLang()}.pdf`;
-let stations = [], figures = [], pointed = 0;
+let stations = [], figures = [], pointed = 0, touched = -1;
 function writeVita() {
   const lang = getLang();
   vitaBody.innerHTML = `<div class="v-side"><div class="v-year" aria-hidden="true">${'<span><i>0<br>1<br>2<br>3<br>4<br>5<br>6<br>7<br>8<br>9</i></span>'.repeat(4)}</div><a class="v-save live" href="${pdf()}" download><span>${t('cv.save')}</span><i class="ar ar-down" aria-hidden="true"></i></a></div>
     <div class="v-list"><i class="v-mark" aria-hidden="true"></i>${CV.map((c, i) => `<section class="${c.apart ? 'is-apart' : c.study ? 'is-study' : ''}"><header><h2>${word(c.at, lang)}</h2><p>${since(c, lang, t)}</p></header>
       ${c.steps.map((e, k) => `<article${e === CV[0].steps[0] ? ' class="is-now"' : ''} data-year="${e.from.slice(0, 4)}"><h3><button type="button" aria-haspopup="dialog" data-job="${i} ${k}">${word(e.role, lang)}</button></h3><p>${[word(e.sub, lang), ...(c.study ? [word(e.grade, lang)] : [span(e, lang, t), lasted(e, t)])].filter(Boolean).join(', ')}</p><i class="v-plus" aria-hidden="true"></i></article>`).join('')}</section>`).join('')}</div>`;
-  stations = $$('article', vitaBody); figures = $$('.v-year i', vitaBody);
+  stations = $$('article', vitaBody); figures = $$('.v-year i', vitaBody); touched = -1;
 }
-// (the shade lies behind the station the mouse was on last, at first behind the newest;
-// scrolling changes nothing)
+// (the shade is only there while the mouse, or the keyboard, is on a station: it comes up in
+// its place, and glides only from one to the one beside it. The year stays with the last one)
 function drawVita() {
   const on = stations[pointed];
-  const list = $('.v-list', vitaBody).getBoundingClientRect(), r = on.getBoundingClientRect(), mark_ = $('.v-mark', vitaBody);
-  mark_.style.transform = `translate3d(0,${(r.top - list.top).toFixed(1)}px,0)`; mark_.style.height = `${r.height.toFixed(1)}px`;
   stations.forEach((e) => e.classList.toggle('is-on', e === on));
   figures.forEach((f, i) => { f.style.transform = `translate3d(0,${-10 * +on.dataset.year[i]}%,0)`; });
 }
-for (const kind of ['pointerover', 'focusin']) vitaBody.addEventListener(kind, (e) => { const i = stations.indexOf(e.target.closest('article')); if (i < 0 || i === pointed) return; pointed = i; drawVita(); });
+function shade(i) {
+  const mark_ = $('.v-mark', vitaBody), beside_ = touched >= 0 && Math.abs(i - touched) === 1 && stations[i]?.parentNode === stations[touched].parentNode;
+  touched = i;
+  if (i >= 0) {
+    const list = $('.v-list', vitaBody).getBoundingClientRect(), r = stations[i].getBoundingClientRect();
+    mark_.classList.toggle('is-still', !beside_);
+    mark_.style.transform = `translate3d(0,${(r.top - list.top).toFixed(1)}px,0)`; mark_.style.height = `${r.height.toFixed(1)}px`;
+    if (!beside_) { mark_.style.transition = 'none'; mark_.classList.remove('is-seen'); void mark_.offsetWidth; mark_.style.transition = ''; }
+  }
+  mark_.classList.toggle('is-seen', i >= 0);
+}
+for (const kind of ['pointerover', 'focusin']) vitaBody.addEventListener(kind, (e) => {
+  const i = kind === 'focusin' && !e.target.matches(':focus-visible') ? -1 : stations.indexOf(e.target.closest('article'));
+  if (i !== touched && (i >= 0 || kind === 'pointerover')) shade(i);
+  if (i < 0 || i === pointed) return;
+  pointed = i; drawVita();
+});
+for (const kind of ['pointerleave', 'focusout']) vitaBody.addEventListener(kind, () => { if (touched >= 0) shade(-1); });
 // what I did at a station: a small sheet of glass over the page. A drop hangs on its corner,
 // and in it lies the cross that closes it
 let bead = null;

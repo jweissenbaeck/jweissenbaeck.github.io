@@ -249,7 +249,8 @@
 .v-list header p { white-space: nowrap; }
 /* (one line joins the steps at one place, from the lowest up to the newest; only the dot of where I am now is filled) */
 .v-list { --h3: calc(clamp(22px, 1.9vw, calc(42px * var(--u))) * 1.1); position: relative; }
-.v-mark { position: absolute; z-index: 0; left: -18px; right: -18px; top: 0; border-radius: 22px; background: var(--wash); transition: transform .6s var(--settle), height .6s var(--settle); }
+.v-mark { position: absolute; z-index: 0; left: -18px; right: -18px; top: 0; border-radius: 22px; background: var(--wash); opacity: 0; transition: transform .45s var(--settle), height .45s var(--settle), opacity .25s ease; }
+.v-mark.is-seen { opacity: 1; } .v-mark.is-still { transition: opacity .25s ease; }
 .v-list section { position: relative; z-index: 1; }
 .v-list article { position: relative; padding: 15px 60px 16px 40px; }
 .v-list article::before { content: ''; position: absolute; left: 0; top: calc(15px + var(--h3) / 2 - var(--dot) / 2); width: var(--dot); height: var(--dot); box-sizing: border-box; border: 2px solid; border-radius: 50%; }

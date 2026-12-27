@@ -28,6 +28,16 @@ export const CV = [
       text: { en: ['Digital design', 'Data synchronisation and data entry in the staff database'], de: ['Digitales Design', 'Datensynchronisation und Datenerfassung in der Mitarbeiterdatenbank'] } },
   ] },
 ];
+// what only the PDF has: school, what I can do, languages (the tools are those of js/tools.js)
+export const SCHOOL = { at: 'BG/BRG Seekirchen', from: '2013-09', to: '2021-07', role: 'Matura' };
+export const SKILLS = { en: ['UX Design', 'UI Design', 'Design Systems', 'Figma', 'Product Design', 'Web Design', 'Web Development', 'Video Editing', 'Videography', 'Photo Editing', 'Photography', 'Digital Transformation'],
+  de: ['UX Design', 'UI Design', 'Designsysteme', 'Figma', 'Produktdesign', 'Webdesign', 'Webentwicklung', 'Videoschnitt', 'Videografie', 'Fotobearbeitung', 'Fotografie', 'Digitale Transformation'] };
+export const LANGUAGES = [
+  [{ en: 'German', de: 'Deutsch' }, { en: 'Native', de: 'Muttersprache' }],
+  [{ en: 'English', de: 'Englisch' }, { en: 'Fluent', de: 'Fließend' }],
+  [{ en: 'French', de: 'Französisch' }, { en: 'Good', de: 'Gute Kenntnisse' }],
+  [{ en: 'Russian', de: 'Russisch' }, { en: 'Basic', de: 'Grundkenntnisse' }],
+];
 export const said = (v, lang) => (typeof v === 'string' ? v : v?.[lang] ?? v?.en ?? '');
 const count = (s) => { const [y, m] = s.split('-'); return y * 12 + +m - 1; };
 const day = (s, lang) => new Intl.DateTimeFormat(lang === 'de' ? 'de-AT' : 'en-GB', { month: 'short', year: 'numeric' }).format(new Date(+s.slice(0, 4), s.slice(5) - 1, 1));

@@ -2,51 +2,96 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>Jacob Weissenbäck, CV</title>
-<!-- The sheet the PDFs in this folder are printed from (A4, no margins, with backgrounds).
-     Its words are those of js/cv.js and js/i18n.js; ?de is the German one. -->
+<title>CV, Jacob Weissenbäck</title>
+<!-- The two sheets the PDFs in this folder are printed from (A4, no margins, with backgrounds):
+     a light one and a dark one, as the page itself goes from light to dark.
+     Their words are those of js/cv.js, js/tools.js and js/i18n.js; ?de is the German one.
+     The glass on the name (drop.webp) is that of js/drop.js, rendered once for exactly this place. -->
 <style>
 @font-face { font-family: 'Archivo'; src: url(../fonts/archivo.woff2) format('woff2'); font-weight: 100 900; font-stretch: 62% 125%; }
 @page { size: A4; margin: 0; }
 * { box-sizing: border-box; margin: 0; padding: 0; }
-body { width: 210mm; min-height: 296.8mm; padding: 12mm 53px 10mm; display: flex; flex-direction: column; background: #fff; color: #151515; font: 500 9.6pt/1.42 'Archivo', sans-serif; letter-spacing: -.005em; }
-h1 { font-size: 50pt; font-weight: 700; line-height: .9; letter-spacing: -.055em; margin-left: -.04em; white-space: nowrap; }
-.top { display: grid; grid-template-columns: 1fr 34mm; gap: 8mm; align-items: end; }
-.top img { width: 34mm; height: 41mm; object-fit: cover; object-position: 50% 30%; border-radius: 4mm; }
-.lead { margin-top: 5mm; max-width: 112mm; font-size: 12.5pt; font-weight: 560; line-height: 1.24; letter-spacing: -.025em; text-wrap: balance; }
-.reach { display: grid; grid-template-columns: 196px 1fr 1fr; gap: 1mm 0; margin: 5.5mm 0 6.5mm; }
-a { color: inherit; text-decoration: none; }
-section { display: grid; grid-template-columns: 196px 1fr; padding: 4mm 0 5mm; border-top: .25mm solid #151515; break-inside: avoid; } section:last-child { padding-bottom: 0; } .reach + section { padding-top: 0; border-top: 0; }
-h2 { font-size: 14pt; font-weight: 660; line-height: 1.15; letter-spacing: -.035em; max-width: 44mm; text-wrap: balance; } h2 + p { margin-top: 1.2mm; }
-article { position: relative; padding: 0 0 4.2mm 8mm; } article:last-child { padding-bottom: 0; }
-article::before { content: ''; position: absolute; left: 0; top: 2px; box-sizing: border-box; width: 14px; height: 14px; border: 2px solid; border-radius: 50%; } article.now::before { background: #151515; }
-section:not(.apart) article:not(:last-child)::after { content: ''; position: absolute; left: 6px; top: 20px; bottom: 2px; width: 2px; background: #151515; }
-.study { border-top: 0; } .study article::before { top: 5px; } .study h3 { margin-top: 0; } .sub { margin-top: .4mm; }
-.when { display: flex; justify-content: space-between; }
-h3 { margin-top: .8mm; font-size: 16pt; font-weight: 660; line-height: 1.15; letter-spacing: -.04em; }
-ul { margin-top: 1.4mm; list-style: none; color: #444; font-size: 9.9pt; line-height: 1.36; }
+body { width: 794px; font: 500 12.4px/1.42 'Archivo', sans-serif; letter-spacing: -.005em; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+a { color: inherit; text-decoration: none; } ul { list-style: none; }
+.sheet { position: relative; width: 794px; height: 1122px; overflow: hidden; padding: 0 44px; background: #f2f2f2; color: #151515; }
+.sheet + .sheet { break-before: page; }
+.night { background: linear-gradient(#151515 1060px, #f2f2f2 1060px); color: #f2f2f2; }
+/* (letters set closely: a little more between the words, or programs that read the sheet miss the spaces) */
+h1, h2, h3, .lead, .skills { word-spacing: .07em; }
+.role { position: absolute; left: 44px; right: 44px; top: 28px; display: flex; justify-content: space-between; font-size: 13.5px; font-weight: 560; }
+/* (the outline is a drawing; the name as text lies in the ink of its first letter) */
+.name { position: absolute; left: 44px; top: 64px; width: 706px; height: 293px; } .name svg { display: block; width: 100%; height: 100%; }
+h1 { position: absolute; left: 138px; top: 110px; font-size: 2px; color: #151515; white-space: nowrap; }
+.drop { position: absolute; }
+.me { position: absolute; left: 44px; right: 44px; top: 386px; display: grid; grid-template-columns: 152px 1fr; column-gap: 28px; }
+.me img { width: 152px; height: 168px; object-fit: cover; object-position: 50% 30%; border-radius: 22px; }
+.lead { max-width: 330px; font-size: 20px; font-weight: 580; line-height: 1.2; letter-spacing: -.035em; text-wrap: balance; }
+.reach { position: absolute; left: 180px; bottom: 0; display: grid; grid-template-columns: auto auto; gap: 3px 26px; font-weight: 560; }
+section { display: grid; grid-template-columns: 180px 1fr; }
+.first { margin-top: 18px; } .work { padding-top: 580px; }
+h2 { font-size: 18.5px; font-weight: 660; line-height: 1.15; letter-spacing: -.035em; } h2 + p { margin-top: 4px; }
+.line { border-top: 1px solid; margin-top: 20px; padding-top: 18px; }
+article { position: relative; padding: 0 0 17px 30px; } article:last-child { padding-bottom: 0; }
+article::before { content: ''; position: absolute; left: 0; top: 5px; box-sizing: border-box; width: 13px; height: 13px; border: 2px solid; border-radius: 50%; } article.now::before { background: currentColor; }
+.way article:not(:last-child)::after { content: ''; position: absolute; left: 5.5px; top: 23px; bottom: 0; width: 2px; background: currentColor; }
+h3 { font-size: 20px; font-weight: 660; line-height: 1.15; letter-spacing: -.04em; }
+.head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; } .head p { white-space: nowrap; }
+.sub { margin-top: 2px; font-weight: 600; }
+article ul { margin-top: 5px; line-height: 1.42; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+/* the dark sheet */
+.night { padding-top: 40px; }
+.big { font-size: 50px; font-weight: 680; font-stretch: 112%; line-height: .98; letter-spacing: -.05em; margin-left: -.05em; }
+.skills { margin-top: 14px; font-size: 29px; font-weight: 620; line-height: 1.16; letter-spacing: -.045em; }
+.skills span { white-space: nowrap; }
+.part { margin-top: 42px; }
+.cols { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0 20px; margin-top: 18px; }
+.cols h3 { font-size: 15px; letter-spacing: -.02em; margin-bottom: 9px; }
+.tool { display: flex; align-items: center; gap: 10px; height: 29px; font-size: 13.5px; font-weight: 560; } .tool svg { width: 19px; height: 19px; }
+.schools { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: 18px; } .schools ul { margin-top: 6px; } .schools h3 + p { margin-top: 3px; }
+.tongues { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; margin-top: 16px; }
+.sea { position: absolute; left: 0; bottom: 0; width: 794px; height: 150px; }
+.out { position: absolute; left: 44px; right: 44px; bottom: 30px; display: flex; justify-content: space-between; color: #151515; font-size: 13.5px; font-weight: 600; }
 </style>
 </head>
 <body>
 <script type="module">
-import { CV, said, span, lasted, since } from '../js/cv.js';
+import { CV, SCHOOL, SKILLS, LANGUAGES, said, span, lasted, since } from '../js/cv.js';
+import { TOOLS } from '../js/tools.js';
+import { NAME } from '../js/drop.js';
 import { t, setLang } from '../js/i18n.js';
 const lang = location.search === '?de' ? 'de' : 'en', keep = localStorage.getItem('jw-lang');
 setLang(lang);
 if (keep) localStorage.setItem('jw-lang', keep); else localStorage.removeItem('jw-lang');
 document.documentElement.lang = lang;
 document.title = `Jacob Weissenbäck, ${t('cv.title')}`;
+const DROP = { left: 527.5, top: 295, width: 266.5 };
+const L = lang === 'de' ? { work: 'Erfahrung', skills: 'Kenntnisse', tools: 'Tools', school: 'Ausbildung', tongues: 'Sprachen' } : { work: 'Experience', skills: 'Skills', tools: 'Tools', school: 'Education', tongues: 'Languages' };
 const page = await (await fetch('../index.html')).text(), site = new DOMParser().parseFromString(page, 'text/html');
 const mail = site.querySelector('.foot-mail').getAttribute('href'), linked = [...site.querySelectorAll('.foot-links a')].map((a) => a.getAttribute('href')).filter((u) => /linkedin|behance/.test(u));
-const bare = (u) => u.replace(/^mailto:|^https:\/\/(www\.)?|\/$/g, ''), link = (u) => `<a href="${u}">${bare(u)}</a>`;
-const job = (j) => `<section${j.apart ? ' class="apart"' : j.study ? ' class="study"' : ''}><div><h2>${said(j.at, lang)}</h2><p>${since(j, lang, t)}</p></div><div>${j.steps.map((e) => `<article${e.to ? '' : ' class="now"'}>${j.study ? '' : `<p class="when"><span>${span(e, lang, t)}</span><span>${lasted(e, t)}</span></p>`}<h3>${said(e.role, lang)}</h3>${e.sub ? `<p class="sub">${said(e.sub, lang)}</p>` : ''}${e.text ? `<ul>${said(e.text, lang).map((s) => `<li>${s}</li>`).join('')}</ul>` : ''}</article>`).join('')}</div></section>`;
-document.body.innerHTML = `<header class="top"><div><h1>Jacob<br>Weissenbäck</h1><p class="lead">${t('me.lead')}</p></div><img src="../img/jacob.webp" alt=""></header>
-<p class="reach"><span style="grid-row: span 2">${t('hero.where')}</span>${[mail, 'https://jweissenbaeck.github.io/', ...linked].map(link).join('')}</p>
-${CV.map(job).join('')}`;
+const bare = (u) => u.replace(/^mailto:|^https:\/\/(www\.)?|\/$/g, ''), link = (u) => `<a href="${u}">${bare(u)}</a>`, ways = [mail, 'https://jweissenbaeck.github.io/', ...linked].map(link).join('');
+const list = (e) => (e.text ? `<ul>${said(e.text, lang).map((s) => `<li>${s}</li>`).join('')}</ul>` : ''), when = (e) => [span(e, lang, t), lasted(e, t)].filter(Boolean).join(', ');
+const [work, study, apart] = CV, uni = study.steps[0];
+const wave = (y, a, k, o) => { let d = `M0 150V${y}`; for (let x = 0; x <= 798; x += 6) d += `L${x} ${(y + a * Math.sin(x / 794 * k * 6.283 + o) + a * 0.5 * Math.sin(x / 794 * k * 10.1 + o * 2)).toFixed(1)}`; return `${d}V150Z`; };
+document.body.innerHTML = `<div class="sheet">
+<p class="role"><span>UI / UX Designer</span><span>${t('hero.where')}</span></p>
+<h1>Jacob Weissenbäck</h1><div class="name"><svg viewBox="0 0 ${NAME.w} ${NAME.h}" preserveAspectRatio="none" aria-hidden="true"><path fill="#151515" d="${NAME.d}"/></svg></div>
+<div class="me"><img src="../img/jacob.webp" alt=""><p class="lead">${t('me.lead')}</p><p class="reach">${ways}</p></div>
+<img class="drop" src="drop.webp" alt="" style="left:${DROP.left}px;top:${DROP.top}px;width:${DROP.width}px">
+<h2 class="big work">${L.work}</h2><section class="first"><div><h2>${said(work.at, lang)}</h2><p>${since(work, lang, t)}</p></div><div class="way">${work.steps.map((e, i) => `<article${i ? '' : ' class="now"'}><div class="head"><h3>${said(e.role, lang)}</h3><p>${when(e)}</p></div>${list(e)}</article>`).join('')}</div></section>
+<section class="line"><div><h2>${said(apart.at, lang)}</h2></div><div class="two">${apart.steps.map((e) => `<article><h3>${said(e.role, lang)}</h3><p class="sub">${said(e.sub, lang)}</p><p>${when(e)}</p>${list(e)}</article>`).join('')}</div></section>
+</div>
+<div class="sheet night">
+<h2 class="big">${L.skills}</h2><p class="skills">${SKILLS[lang].map((s, i, a) => `<span>${s}${i < a.length - 1 ? ',' : ''}</span>`).join(' ')}</p>
+<h2 class="big part">${L.tools}</h2><div class="cols">${TOOLS.map(({ name, list: l }) => `<div><h3>${said(name, lang)}</h3>${l.map(([n, box, drawn]) => `<p class="tool"><svg viewBox="${box}" aria-hidden="true">${drawn}</svg>${n}</p>`).join('')}</div>`).join('')}</div>
+<h2 class="big part">${L.school}</h2><div class="schools"><div><h3>${said(study.at, lang)}</h3><p>${span(uni, lang, t)}</p><p class="sub">${said(uni.role, lang)}, ${said(uni.sub, lang)}</p>${list(uni)}</div><div><h3>${SCHOOL.at}</h3><p>${span(SCHOOL, lang, t)}</p><p class="sub">${SCHOOL.role}</p></div></div>
+<h2 class="big part">${L.tongues}</h2><div class="tongues">${LANGUAGES.map(([a, b]) => `<div><h3>${said(a, lang)}</h3><p>${said(b, lang)}</p></div>`).join('')}</div>
+<svg class="sea" viewBox="0 0 794 150" aria-hidden="true"><path fill="#f2f2f2" fill-opacity=".09" d="${wave(30, 9, 1.3, 0.4)}"/><path fill="#f2f2f2" fill-opacity=".16" d="${wave(50, 8, 1.1, 2.2)}"/><path fill="#f2f2f2" d="${wave(74, 7, 1.2, 4)}"/></svg>
+<p class="out">${ways}</p>
+</div>`;
 await document.fonts.ready;
-await document.querySelector('img').decode();
+await Promise.all([...document.querySelectorAll('img')].map((i) => i.decode()));
 document.documentElement.dataset.ready = '';
 </script>
 </body>
