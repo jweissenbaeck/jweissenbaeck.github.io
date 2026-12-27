@@ -80,7 +80,7 @@ document.body.innerHTML = `<div class="sheet">
 <h1>Jacob Weissenbäck</h1><div class="name"><svg viewBox="0 0 ${NAME.w} ${NAME.h}" preserveAspectRatio="none" aria-hidden="true"><path fill="#151515" d="${NAME.d}"/></svg></div>
 <div class="me"><img src="../img/jacob.webp" alt=""><p class="lead">${t('me.lead')}</p><p class="reach">${place} ${post}</p></div>
 <h2 class="big work">${L.work}</h2><section class="first"><div><h2>${said(work.at, lang)}</h2><p>${since(work, lang, t)}</p>${list(DONE, 'done')}</div><div class="way">${work.steps.map((e, i) => `<article${i ? '' : ' class="now"'}><h3>${said(e.role, lang)}</h3><p class="sub">${when(e)}</p></article>`).join('')}</div></section>
-<section class="line"><div><h2>${said(apart.at, lang)}</h2></div><div>${apart.steps.map((e) => `<article><h3>${said(e.role, lang)}</h3><p class="sub">${said(e.sub, lang)}, ${when(e)}</p>${list(e.text)}</article>`).join('')}</div></section>
+<section class="line"><div><h2>${said(apart.at, lang)}</h2><p>${since(apart, lang, t)}</p></div><div>${apart.steps.map((e) => `<article><h3>${said(e.role, lang)}</h3><p class="sub">${said(e.sub, lang)}, ${when(e)}</p>${list(e.text)}</article>`).join('')}</div></section>
 </div>
 <div class="sheet night">
 <h2 class="big">${L.skills}</h2><p class="skills">${SKILLS[lang].map((s, i, a) => `<span>${s}${i < a.length - 1 ? ' <i>·</i>' : ''}</span>`).join(' ')}</p>

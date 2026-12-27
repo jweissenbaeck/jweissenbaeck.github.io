@@ -241,6 +241,9 @@
 .v-year { display: flex; height: 9.4vw; margin-left: -.02em; font-size: 10vw; font-weight: 680; font-stretch: 92%; line-height: 9.4vw; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
 .v-year span { height: 9.4vw; overflow: hidden; }
 .v-year i { display: block; font-style: normal; text-align: center; transition: transform 1.1s var(--settle); }
+/* (the year it ended in, on the same line as the large one) */
+.v-until { align-self: flex-end; margin-left: 1.1vw; font-size: 2.5vw; font-weight: 620; font-stretch: 100%; line-height: 1; letter-spacing: -.035em; white-space: nowrap; padding-bottom: .86vw; opacity: 0; transition: opacity .2s ease; }
+.v-until.is-seen { opacity: 1; }
 .v-save { display: inline-flex; align-items: center; gap: calc(14px * var(--u)); min-height: calc(60px * var(--u)); margin-top: calc(24px * var(--u)); padding: 0 calc(24px * var(--u)) 0 calc(26px * var(--u)); border-radius: calc(30px * var(--u)); background: var(--ink); color: var(--paper); font-size: calc(17px * var(--u)); font-weight: 600; text-decoration: none; }
 .v-list { --dot: 14px; font-size: clamp(16px, 1.15vw, calc(24px * var(--u))); font-weight: 520; line-height: 1.35; }
 .v-list section + section { margin-top: 3.6vh; } .v-list section:first-of-type header { padding-top: 0; border-top: 0; }

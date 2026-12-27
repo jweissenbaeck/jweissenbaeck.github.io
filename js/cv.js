@@ -3,6 +3,7 @@
 // one text for both. The newest comes first.
 //   from, to   'year-month'; without "to" it goes on until today
 //   apart      true: its steps have nothing to do with each other, no line joins them
+//   note       what stands beside the place instead of dates (may be left out)
 //   study      true: a degree; its dates stand beside the place
 //   sub        what stands under the role, before the dates (may be left out)
 //   grade      of a degree
@@ -21,7 +22,7 @@ export const CV = [
     { from: '2022-10', to: '2025-09', role: 'BSc', sub: { en: 'Digitalisation – Innovation – Society', de: 'Digitalisierung – Innovation – Gesellschaft' }, grade: { en: 'Grade 1.4', de: 'Note 1,4' },
       text: { en: ['Grade 1.4 with distinction', 'Scholarship awarded', 'Focus on human-computer interaction and design', 'Focus on geoinformatics'], de: ['Note 1,4 mit Auszeichnung', 'Stipendium erhalten', 'Schwerpunkt Human-Computer Interaction und Design', 'Schwerpunkt Geoinformatik'] } },
   ] },
-  { at: { en: 'Internships', de: 'Praktika' }, apart: true, steps: [
+  { at: { en: 'Internships', de: 'Praktika' }, apart: true, note: { en: 'Alongside my education', de: 'Neben meiner Ausbildung' }, steps: [
     { from: '2023-08', to: '2023-08', role: intern, sub: cross,
       text: { en: ['Digital design', 'Maintaining the database of vehicles and equipment'], de: ['Digitales Design', 'Pflege der Fahrzeug- und Geräte-Datenbank'] } },
     { from: '2019-08', to: '2019-08', role: intern, sub: cross,
@@ -55,5 +56,5 @@ export function lasted({ from, to }, t) {
   const say = (k, v) => (v ? `${v} ${t(k).split('|')[+(v > 1)]}` : '');
   return n < 1 ? '' : [say('cv.year', Math.floor(n / 12)), say('cv.month', n % 12)].filter(Boolean).join(' ');
 }
-// what stands beside a place: from the first step there until now, or the dates of a degree
-export const since = ({ steps, study }, lang, t) => (study ? span(steps[0], lang, t) : steps[0].to ? '' : span({ from: steps.at(-1).from }, lang, t));
+// what stands beside a place: from the first step there until now, or the dates of a degree, or its note
+export const since = ({ steps, study, note }, lang, t) => (note ? said(note, lang) : study ? span(steps[0], lang, t) : steps[0].to ? '' : span({ from: steps.at(-1).from }, lang, t));
