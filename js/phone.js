@@ -308,6 +308,7 @@ let asked = false, part = '';
 const ways = $$('.d-main a', dock), pill = $('.d-pill', dock);
 function onFrame() {
   asked = false;
+  if (!at.rise) return;   // (reloaded further down: the browser scrolls before anything is measured)
   const y = Math.max(0, scrollY);
   drawHero(y);
   water.wake();

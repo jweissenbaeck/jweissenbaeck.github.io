@@ -20,7 +20,7 @@ import { makeDrop, NAME, CUT } from './drop.js';
 import { makeWater } from './water.js';
 import { makeLens } from './lens.js';
 import { burn } from './burn.js';
-import { CV, said as word, span, lasted, since } from './cv.js';
+import { CV, LIFE, said as word, span, lasted, since } from './cv.js';
 import { TOOLS } from './tools.js';
 import { t, cat, altOf, keepAddress, apply as applyLang, setLang, onLang, getLang } from './i18n.js';
 
@@ -404,6 +404,7 @@ let asked = false, part = '';
 const ways = $$('.d-main a', dock), pill = $('.d-pill', dock);
 function onFrame() {
   asked = false;
+  if (!at.rise) return;   // (reloaded further down: the browser scrolls before anything is measured)
   const y = Math.max(0, scrollY);
   drawHero(y);
   drawWork(y);
@@ -889,35 +890,32 @@ next.addEventListener('click', () => turnTo(1, true));
 const turns = [[$('.d-prev'), -1], [$('.d-next'), 1]];
 turns.forEach(([b, by]) => b.addEventListener('click', () => turnTo(by)));
 
-// my curriculum vitae: on the left a year whose figures roll to the station the mouse is on,
-// on the right, and under it the way to the PDF; both stay where they are ------------------------
+// my curriculum vitae: on the left the way to the PDF and my life in years, on the right the
+// stations. The years stay where they are, and those of the station the mouse is on are marked
 const vitaBody = $('.v-body'), pdf = () => `/cv/CV-Jacob-Weissenbaeck-${getLang()}.pdf`;
-let stations = [], figures = [], pointed = -1, touched = -1;
+let stations = [], years = [], pointed = -1, touched = -1;
 function writeVita() {
   const lang = getLang();
-  vitaBody.innerHTML = `<div class="v-side"><a class="v-save live" href="${pdf()}" download><span>${t('cv.save')}</span><i class="ar ar-down" aria-hidden="true"></i></a><div class="v-year" aria-hidden="true">${'<span><i>0<br>1<br>2<br>3<br>4<br>5<br>6<br>7<br>8<br>9</i></span>'.repeat(4)}<b class="v-until"></b></div></div>
+  vitaBody.innerHTML = `<div class="v-side"><a class="v-save live" href="${pdf()}" download><span>${t('cv.save')}</span><i class="ar ar-down" aria-hidden="true"></i></a><ol class="v-life"><i class="v-span" aria-hidden="true"></i>${LIFE.map((e, i) => `<li${e.apart ? ' class="is-apart"' : ''} data-of="${e.job ?? ''}" style="--gap:${i ? Math.max(0, LIFE[i - 1].year - e.year - 1) : 0}"><b>${e.year}</b> <span>${word(e.text, lang)}</span></li>`).join('')}</ol></div>
     <div class="v-list"><i class="v-mark" aria-hidden="true"></i>${CV.map((c, i) => `<section class="${c.apart ? 'is-apart' : c.study ? 'is-study' : ''}"><header><h2>${word(c.at, lang)}</h2><p>${since(c, lang, t)}</p></header>
-      ${c.steps.map((e, k) => `<article${e === CV[0].steps[0] ? ' class="is-now"' : ''} data-year="${e.from.slice(0, 4)}" data-until="${!e.to ? t('cv.today') : e.to.slice(0, 4) === e.from.slice(0, 4) ? '' : e.to.slice(0, 4)}"><h3><button type="button" aria-haspopup="dialog" data-job="${i} ${k}">${word(e.role, lang)}</button></h3><p>${[word(e.sub, lang), ...(c.study ? [word(e.grade, lang)] : [span(e, lang, t), lasted(e, t)])].filter(Boolean).join(', ')}</p><i class="v-plus" aria-hidden="true"></i></article>`).join('')}</section>`).join('')}</div>`;
-  stations = $$('article', vitaBody); figures = $$('.v-year i', vitaBody); touched = -1;
+      ${c.steps.map((e, k) => `<article${e === CV[0].steps[0] ? ' class="is-now"' : ''} data-of="${i} ${k}"><h3><button type="button" aria-haspopup="dialog" data-job="${i} ${k}">${word(e.role, lang)}</button></h3><p>${[word(e.sub, lang), ...(c.study ? [word(e.grade, lang)] : [span(e, lang, t), lasted(e, t)])].filter(Boolean).join(', ')}</p><i class="v-plus" aria-hidden="true"></i></article>`).join('')}</section>`).join('')}</div>`;
+  stations = $$('article', vitaBody); years = $$('.v-life li', vitaBody); touched = -1;
 }
 // (the shade is only there while the mouse, or the keyboard, is on a station: it comes up in
-// its place, and glides only from one to the one beside it. The year is that of the station under the mouse, with
-// the year it ended in small beside it; on none there is no year at all)
-let untilTimer = 0, restTimer = 0;
+// its place, and glides only from one to the one beside it. The line beside the years covers
+// the time of that station; on none, all years are alike)
+let restTimer = 0;
 function drawVita() {
-  const on = stations[pointed], year = $('.v-year', vitaBody), until = $('.v-until', vitaBody), fresh = !year.classList.contains('is-seen');
+  const on = stations[pointed], mine = on ? years.filter((li) => li.dataset.of === on.dataset.of) : [], line = $('.v-span', vitaBody), life = line.parentNode;
   stations.forEach((e) => e.classList.toggle('is-on', e === on));
-  clearTimeout(untilTimer);
-  year.classList.toggle('is-seen', !!on);
-  if (!on) return;
-  // (out of nothing it comes up as it is; from one year to another it rolls)
-  year.classList.toggle('is-still', fresh);
-  figures.forEach((f, i) => { f.style.transform = `translate3d(0,${-10 * +on.dataset.year[i]}%,0)`; });
-  const says = on.dataset.until && `– ${on.dataset.until}`, write = () => { until.textContent = says; until.classList.toggle('is-seen', !!says); };
-  if (fresh) { write(); void year.offsetWidth; year.classList.remove('is-still'); return; }
-  if (until.textContent === says) { until.classList.add('is-seen'); return; }
-  until.classList.remove('is-seen');
-  untilTimer = setTimeout(write, until.textContent ? 200 : 0);
+  years.forEach((li) => li.classList.toggle('is-on', mine.includes(li)));
+  if (!mine.length) { life.classList.remove('is-marked'); return; }
+  const first = mine[0], last = mine[mine.length - 1], fresh = !life.classList.contains('is-marked');
+  // (out of nothing it comes up in its place; from one station to another it glides)
+  if (fresh) line.style.transition = 'none';
+  line.style.top = `${first.offsetTop}px`; line.style.height = `${last.offsetTop + last.offsetHeight - first.offsetTop}px`;
+  if (fresh) { void line.offsetWidth; line.style.transition = ''; }
+  life.classList.add('is-marked');
 }
 function point(i) {
   clearTimeout(restTimer);
