@@ -29,14 +29,6 @@ export const CV = [
       text: { en: ['Digital design', 'Data synchronisation and data entry in the staff database'], de: ['Digitales Design', 'Datensynchronisation und Datenerfassung in der Mitarbeiterdatenbank'] } },
   ] },
 ];
-// my life in chapters, beside the CV of the large version: the year each began, and what
-// happened in it. "job" is the station it belongs to: number of the place in CV, number of its step
-export const LIFE = [
-  { year: 2025, text: 'Websline', job: '0 2', then: [{ year: 2026, text: 'Junior', job: '0 1' }, { year: 2027, text: 'Professional', job: '0 0' }] },
-  { year: 2022, text: { en: 'University', de: 'Universität' }, job: '1 0', then: [{ year: 2023, text: { en: 'Internship', de: 'Praktikum' }, job: '2 0' }, { year: 2025, text: { en: 'Degree', de: 'Abschluss' }, job: '1 0' }] },
-  { year: 2013, text: { en: 'High school', de: 'Gymnasium' }, then: [{ year: 2019, text: { en: 'Internship', de: 'Praktikum' }, job: '2 1' }, { year: 2021, text: 'Matura' }] },
-  { year: 2003, text: { en: 'Born', de: 'Geboren' } },
-];
 // what only the PDF has: what I did at Websline all in all, the degree in short, school,
 // what I can do, languages (the tools are those of js/tools.js)
 export const DONE = { en: ['High-fidelity prototyping', 'AI integration in workflows', 'Bridge between design and development', 'Independent design of B2B products', 'Web design'],

@@ -9,7 +9,7 @@
 <link rel="canonical" href="https://jweissenbaeck.github.io/legal.html">
 <link rel="icon" href="favicon.ico" sizes="48x48"><link rel="icon" href="img/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=2026122954">
+<link rel="stylesheet" href="style.css?v=2026122955">
 <script>
 // (in the colours of the page it belongs to: that for phones, or that for large screens;
 // light or dark)
@@ -18,7 +18,7 @@
   var theme; try { theme = localStorage.getItem('jw-theme'); } catch (e) {}
   document.documentElement.dataset.theme = theme = theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
   document.querySelector('meta[name="theme-color"]').content = theme === 'dark' ? '#1e1e1e' : '#ffffff';
-  document.write('<link rel="stylesheet" href="' + name + '.css?v=2026122954">');
+  document.write('<link rel="stylesheet" href="' + name + '.css?v=2026122955">');
 })(matchMedia('(max-width: 767.98px)').matches || (matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) <= 600) ? 'phone' : 'desk');
 </script>
 </head>
