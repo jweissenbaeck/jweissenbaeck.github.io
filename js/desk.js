@@ -194,7 +194,7 @@ function measure() {
   if (upright) Object.assign(pic, { x: 14, y: 14, w: vw - 28, h: vh * 0.46 }); else { pic.x = Math.round(vw * 0.6); pic.y = 14; pic.w = vw - pic.x - 14; pic.h = vh - 28; }
   jack.style.cssText = `left:${pic.x}px;top:${pic.y}px;width:${pic.w}px;height:${pic.h}px`; jack._o = jack._t = undefined;
   const top = upright ? pic.y + pic.h + 26 : 28, high = vh - top - low, facts = $('.h-tools');
-  who.style.cssText = `left:${gut}px;top:${top}px;width:${upright ? vw - 2 * gut : pic.x - gut - vw * 0.05}px;height:${high}px`; who._o = who._t = undefined;
+  who.style.cssText = `left:${gut}px;top:${top}px;width:${upright ? vw - 2 * gut : pic.x - gut - vw * 0.05}px;height:${high}px`; who._o = who._t = who._q = undefined;
   fill(say, high - facts.offsetHeight - (upright ? 104 : 96) * u * u, Math.min(vw * (upright ? 0.066 : 0.05), 104 * u));
   lines = [];
   let last = -99;
