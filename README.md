@@ -20,10 +20,6 @@ The portfolio of Jacob Weissenbäck, UI/UX designer from Salzburg. Black and whi
 - [Lenis](https://lenis.darkroom.engineering/) for smooth scrolling on large screens; the View Transitions API for the change of theme.
 - `prefers-reduced-motion`, keyboard navigation and touch input are supported throughout.
 
-## The version before
-
-Until December 2026 the large version was a journey down a concrete tower, in three.js. It is kept in full: `/?turm` shows it, and the git tag `desktop-turm` marks the last state in which it was the page itself. Nothing of it is loaded otherwise.
-
 ## On a phone
 
 Windows narrower than 768 px, and phones in either direction, get a version of their own, made from the same words and projects in `index.html`, with the same feeling as the large one but built for the hand:
@@ -43,32 +39,22 @@ The script in the head of `index.html` decides which version a visitor gets (a t
 ## Structure
 
 ```
-index.html        the page; the project list lives in .work-list
+index.html        what the page is made of; the project list lives in .work-list
 legal.html        imprint and privacy notice
 404.html          shown by GitHub Pages for any address that does not exist
-style.css         what both versions share, the imprint, and the version before
+style.css         what both versions share, and the imprint
 js/desk.js        the version for large screens, with desk.css
 js/lens.js        the drop at the pointer, which bends the pictures it lies on
 js/drop.js        the liquid glass, and the outline of the name
 js/water.js       the sea at the end
 js/cv.js          the curriculum vitae: companies and the steps there
 js/tools.js       the tools in "About me", with their signs
+favicon.ico, img/icon.svg, img/apple-touch-icon.png   the icon: JW in Archivo
 cv/               its PDFs, and the sheet they are printed from
 js/burn.js        the change between light and dark
 js/phone.js       the version for phones, with phone.css
 js/i18n.js        the words, in English and German
-
-js/main.js        the version before (?turm): scroll, loader, menu, project index, rooms
-js/paint.js       the paint thrown at the words in the footer
-js/kit.js         shared pieces: renderer, loaders, helpers, dust
-js/hero.js        the window at the top of the tower
-js/sky.js         clouds and the words in them
-js/works.js       the tower and its windows
-js/gallery.js     the stone room behind a window
-js/cave.js        the cave
-js/sound.js       the synthesised sound, room by room
-lib/              three.js, GSAP, Lenis (vendored)
-models/, tex/     3D models and PBR textures
+lib/              Lenis (vendored)
 ```
 
 ## Run locally
@@ -89,7 +75,7 @@ The CSS and the scripts in `js/` are loaded with a version, `?v=…`. Browsers k
 
 So with every change to `style.css`, `desk.css`, `phone.css` or `js/`, raise the version everywhere it appears:
 
-- `index.html`: the stylesheet link, the import map, and the files named in the script in the head (`main.js`, and `css()` and `js()` for the others)
+- `index.html`: the stylesheet link, the import map, and the files named in the script in the head (two places)
 - `legal.html` and `404.html`: the stylesheet link
 
 A search and replace of the old version does it.
@@ -104,7 +90,7 @@ Each project is one entry in the `.work-list` in `index.html`:
 
 - `data-selected` puts the project into "A closer look" on the first page. The list is in the order of time, the newest first.
 - `data-ongoing` is for a project that still goes on: "2025 – now" is shown instead of "2025". The year may also be left empty.
-- The `img` is its cover, upright (4:5).
+- The `img` is its cover, upright (4:5). Its `alt` says what it is and by whom, for search engines. When a project is opened, its pictures are described by title, kind and my name by themselves (`altOf` in `js/i18n.js`).
 - The first picture in `data-pictures` fills the whole screen in the large version, so it should be a landscape one, at least 1600 px wide.
 - The projects still have template pictures (`img/template`, plain grey) and lorem ipsum. Delete that folder once every project has its own pictures.
 - More pictures go into `data-pictures`, separated by spaces, up to six. They are shown under the text when the project is opened.
@@ -116,7 +102,7 @@ Each project is one entry in the `.work-list` in `index.html`:
   data-text="Lumina is …
 
 The second paragraph …" data-text-de="Lumina ist …">
-  <img src="img/lumina.jpg" alt="Lumina, project cover"><h3>Lumina</h3><p><span>UI / UX Design</span><span>2026</span></p>
+  <img src="img/lumina.jpg" alt="Lumina, UI / UX design by Jacob Weissenbäck"><h3>Lumina</h3><p><span>UI / UX Design</span><span>2026</span></p>
 </a></li>
 ```
 
@@ -124,17 +110,14 @@ The second paragraph …" data-text-de="Lumina ist …">
 
 | What | Source | License |
 |---|---|---|
-| Textures and 3D models (concrete, stone, rock, wood, boulders) | [Poly Haven](https://polyhaven.com/) | CC0 |
-| Example pictures of earlier templates (`img/examples`, not shown at the moment): views cut from the panoramas Lilienstein, Venice Sunset, Spiaggia di Mondello, Kiara 1 Dawn, Shanghai Bund, Rooftop Night, Wide Street 01, Hansaplatz; the app mockups drawn for this site from them | [Poly Haven](https://polyhaven.com/hdris) | CC0 |
 | Template pictures of the projects (`img/template`): drawn for this site | | |
 | Chess (`img/loves/chess.webp`), in greys | [The People's Internet, Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Gold-Silver_Chess_Set.jpg) | CC0 |
 | Dumbbells (`img/loves/gym.webp`), in greys | [Singlespeedfahrer, Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Kurzhanteln_2_x_15_kg_1v2.jpg) | CC0 |
-| The other pictures in `img/loves`: drawn for this site, or made from `img/examples` | | |
+| The other pictures in `img/loves`: drawn for this site, some from views of the panoramas Lilienstein, Venice Sunset, Spiaggia di Mondello, Kiara 1 Dawn, Shanghai Bund, Rooftop Night, Wide Street 01, Hansaplatz | [Poly Haven](https://polyhaven.com/hdris) | CC0 |
 | Portrait (`img/jacob.webp`, and the head without the wall, `img/jacob-front.webp`) | Jacob Weissenbäck | All rights reserved |
-| IBM Plex Mono | IBM | SIL Open Font License 1.1 (`fonts/OFL.txt`) |
+| IBM Plex Mono (only in `tools/`) | IBM | SIL Open Font License 1.1 (`fonts/OFL.txt`) |
 | Signs of the tools (`js/tools.js`) | [SVG Logos](https://github.com/gilbarbara/logos), [Simple Icons](https://simpleicons.org) (Creative Cloud, DaVinci Resolve; coloured by me) | CC0 1.0; the marks belong to their owners |
 | Archivo | The Archivo Project Authors | SIL Open Font License 1.1 (`fonts/OFL-Archivo.txt`) |
-| three.js, Lenis | | MIT |
-| GSAP, ScrollTrigger | GreenSock / Webflow | [Standard "No Charge" license](https://gsap.com/standard-license) |
+| Lenis | | MIT (`lib/LICENSES.txt`) |
 
 Design, code and content © Jacob Weissenbäck. All rights reserved.

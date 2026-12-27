@@ -25,18 +25,16 @@
   color-scheme: dark;
 }
 .phone body { background: var(--ink); color: var(--ink); font-family: 'Archivo', system-ui, sans-serif; font-size: 17px; line-height: 1.45; letter-spacing: -.01em; }
-.phone body::after { content: none; }
 .phone.is-covered { overflow: hidden; }
 .phone button, .phone a { touch-action: manipulation; }
 .phone ::selection { background: var(--ink); color: var(--paper); }
 .phone :focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
 .phone .loader { background: var(--paper); transition: opacity .6s ease; }
-.phone .loader-inner { display: none; }
 .phone.is-in .loader { opacity: 0; pointer-events: none; }
 .once { position: fixed; inset: 0; z-index: 69; overflow: hidden; contain: strict; }
 .once > * { position: absolute; left: 0; right: 0; top: 0; margin: 0; }
 .once > .a { top: 40%; }
-.phone .skip { background: var(--ink); color: var(--paper); text-transform: none; letter-spacing: 0; font-size: 15px; }
+.phone .skip { background: var(--ink); color: var(--paper); letter-spacing: 0; font-size: 15px; }
 
 /* shared: glass, titles, arrows ------------------------------------------------ */
 .glass {
@@ -315,7 +313,6 @@
 /* imprint, privacy and the lost page, in the same colours ---------------------------- */
 .phone .page { background: var(--work); color: var(--ink); }
 .phone .page :is(p, h1, h2, h3, span, a, button, footer) { color: inherit; text-transform: none; letter-spacing: -.01em; }
-.phone .page-kicker::before { content: none; }
 .phone .page h1.page-title { font-size: 44px; font-weight: 680; font-stretch: 112%; line-height: 1; letter-spacing: -.05em; }
 .phone .page h2 { font-size: 26px; font-weight: 680; letter-spacing: -.035em; }
 .phone .page :is(h2 span, .page-foot, .page-kicker, .page-back, .page-cta, .lang) { font-size: 15px; font-weight: 500; }
@@ -336,5 +333,5 @@
 .c-write:active .ar { translate: 8px 0; } .c-links a:active .ar { translate: 3px -3px; }
 
 @media (prefers-reduced-motion: reduce) {
-  .phone *, .phone *::before, .phone *::after { transition-duration: .01ms !important; transition-delay: 0s !important; animation: none !important; }
+  .phone *, .phone *::before, .phone *::after { transition: none !important; animation: none !important; }
 }

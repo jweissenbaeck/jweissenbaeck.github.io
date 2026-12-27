@@ -22,7 +22,7 @@ import { makeLens } from './lens.js';
 import { burn } from './burn.js';
 import { CV, said as word, span, lasted, since } from './cv.js';
 import { TOOLS } from './tools.js';
-import { t, cat, apply as applyLang, setLang, onLang, getLang } from './i18n.js';
+import { t, cat, altOf, apply as applyLang, setLang, onLang, getLang } from './i18n.js';
 
 const root = document.documentElement;
 const $ = (s, c = document) => c.querySelector(s);
@@ -56,10 +56,10 @@ const yearOf = (p) => (p.year && p.ongoing ? `${p.year}\u00a0–\u2060\u00a0${t(
 const picture = (p) => (p.cover ? `<img src="${p.cover}" alt="" loading="lazy" decoding="async" draggable="false">` : letter(p));
 const mail = $('.foot-mail').href;
 const outside = $$('.foot-links a').map((a) => `<a href="${a.href}" target="_blank" rel="noopener"><span>${a.textContent.trim()}</span><i class="ar ar-up" aria-hidden="true"></i></a>`).join('');
-const kinds = $$('.archive-filter button').map((b) => b.cloneNode(true));
-const rights = $('.foot-meta p').textContent;
+const kinds = $$('.work-kinds button').map((b) => b.cloneNode(true));
+const rights = $('.foot-rights').textContent;
 const letter = (p) => `<b class="letter" aria-hidden="true">${p.title[0]}</b>`;
-const shown = (p) => (wide(p) ? `<img src="${wide(p)}" alt="" decoding="async">` : letter(p));
+const shown = (p, alt = '') => (wide(p) ? `<img src="${wide(p)}" alt="${alt}" decoding="async">` : letter(p));
 
 // what I do and what I love: each with its picture (img/loves) --------------
 const loves = [
@@ -71,11 +71,11 @@ const loves = [
 const cutAt = (NAME.h * CUT).toFixed(1);
 const main = make(`<main>
 <section class="h" id="top" aria-label="Introduction"><div class="h-stage">
-  <h1 class="h-name" aria-label="Jacob Weissenbäck"><svg viewBox="0 0 ${NAME.w} ${cutAt}" aria-hidden="true"><path d="${NAME.d}"/></svg><svg viewBox="0 ${cutAt} ${NAME.w} ${(NAME.h * (1 - CUT)).toFixed(1)}" aria-hidden="true"><path d="${NAME.d}"/></svg></h1>
+  <h1 class="h-name"><span class="sr">Jacob Weissenbäck</span><svg viewBox="0 0 ${NAME.w} ${cutAt}" aria-hidden="true"><path d="${NAME.d}"/></svg><svg viewBox="0 ${cutAt} ${NAME.w} ${(NAME.h * (1 - CUT)).toFixed(1)}" aria-hidden="true"><path d="${NAME.d}"/></svg></h1>
   <div class="h-role"><p data-i18n="hero.what"></p><p data-i18n="hero.where"></p></div>
   <canvas class="h-drop" aria-hidden="true"></canvas>
   <div class="h-me"><h2 data-i18n="nav.me"></h2><p class="h-say"></p><dl class="h-tools"></dl></div>
-  <div class="h-place"><div class="h-jack"><img src="img/jacob.webp" alt="Jacob Weissenbäck"></div></div>
+  <div class="h-place"><div class="h-jack"><img src="img/jacob.webp" alt="" data-i18n-alt="me.alt"></div></div>
 </div></section>
 <section class="w" id="work" aria-labelledby="work-title"><div class="w-way"><div class="w-stage">
   <div class="w-head"><h2 class="big" id="work-title" data-i18n="work.title"></h2>
@@ -824,13 +824,13 @@ function fillSheet(i) {
   open = i;
   const p = projects[i];
   writeSheet();
-  $('.s-face', head).innerHTML = shown(p);
+  $('.s-face', head).innerHTML = shown(p, altOf(p));
   $('.s-face', next).innerHTML = shown(projects[after_(i)]);
   new Image().src = wide(projects[beside(i, -1)]) || 'data:,';
   const rest = wide(p) === p.cover ? p.pictures : [p.cover, ...p.pictures.slice(1)];
-  pics.replaceChildren(...rest.filter(Boolean).map((src) => {
+  pics.replaceChildren(...rest.filter(Boolean).map((src, k) => {
     const box = make('<div></div>'), el = new Image();
-    el.decoding = 'async'; el.alt = '';
+    el.decoding = 'async'; el.alt = altOf(p, k + 2);
     // (two beside one another are equally high, whatever their shapes)
     const shape = () => { const k = el.naturalWidth / el.naturalHeight; if (k) { box.style.flexGrow = k.toFixed(3); box.style.aspectRatio = k.toFixed(3); } };
     el.addEventListener('load', shape, { once: true });

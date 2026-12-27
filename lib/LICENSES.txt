@@ -1,17 +1,9 @@
 Third-party code in this folder
 ==============================
 
-three.js r170 (three.module.min.js, GLTFLoader.js, BufferGeometryUtils.js, RoomEnvironment.js)
-Copyright © 2010-2024 three.js authors
-MIT License
-
 Lenis 1.1.18 (lenis.min.js)
 Copyright (c) 2024 darkroom.engineering
 MIT License
-
-GSAP 3.13.0 and ScrollTrigger (gsap.min.js, ScrollTrigger.min.js)
-Copyright 2025, GreenSock. All rights reserved.
-Used under the GSAP Standard "No Charge" License: https://gsap.com/standard-license
 
 
 The MIT License

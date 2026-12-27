@@ -24,11 +24,9 @@
   color-scheme: dark; scrollbar-color: #6a6a6a transparent;
 }
 .desk body { background: var(--paper); color: var(--ink); font-family: 'Archivo', system-ui, sans-serif; font-size: 18px; line-height: 1.45; letter-spacing: -.01em; }
-.desk body::after { content: none; }
 .desk ::selection { background: var(--ink); color: var(--paper); }
 .desk :focus-visible { outline: 2px solid currentColor; outline-offset: 4px; }
 .desk .loader { background: var(--paper); transition: opacity .7s ease; }
-.desk .loader-inner { display: none; }
 .desk.is-in .loader { opacity: 0; pointer-events: none; }
 .once { position: fixed; inset: 0; z-index: 69; overflow: hidden; contain: strict; }
 .once > * { position: absolute; left: 0; top: 0; margin: 0; width: 100%; height: 100%; }
@@ -36,7 +34,7 @@
 .once > .h-jack { width: 36%; height: 76%; top: 20%; opacity: .9; border-radius: 56% 44% 48% 52% / 46% 55% 45% 54%; }
 .once > .w-stage { left: 10%; top: 30%; } .once > .a-stage { --r: 30px; }
 .once > .d { left: 50%; top: 80%; width: 400px; height: 60px; }
-.desk .skip { background: var(--ink); color: var(--paper); text-transform: none; letter-spacing: 0; font-size: 15px; }
+.desk .skip { background: var(--ink); color: var(--paper); letter-spacing: 0; font-size: 15px; }
 
 /* shared: glass, titles, arrows, letters ------------------------------------------------ */
 .glass {
@@ -360,7 +358,6 @@
 /* imprint, privacy and the lost page, in the same colours ---------------------------------- */
 .desk .page { background: var(--work); color: var(--ink); }
 .desk .page :is(p, h1, h2, h3, span, a, button, footer) { color: inherit; text-transform: none; letter-spacing: -.01em; }
-.desk .page-kicker::before { content: none; }
 .desk .page h1.page-title { font-size: min(9vw, 130px); font-weight: 680; font-stretch: 112%; line-height: .96; letter-spacing: -.05em; }
 .desk .page h2 { font-size: 34px; font-weight: 680; letter-spacing: -.035em; }
 .desk .page :is(h2 span, .page-foot, .page-kicker, .page-back, .page-cta, .lang) { font-size: 16px; font-weight: 500; }
@@ -368,5 +365,5 @@
 .desk .page-foot { border-color: var(--wash); }
 
 @media (prefers-reduced-motion: reduce) {
-  .desk *, .desk *::before, .desk *::after { transition-duration: .01ms !important; transition-delay: 0s !important; animation: none !important; }
+  .desk *, .desk *::before, .desk *::after { transition: none !important; animation: none !important; }
 }

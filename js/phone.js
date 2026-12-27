@@ -1,12 +1,12 @@
-// The page on a phone: a version of its own, light where the large one is dark.
-// It is black and white; the only colours are those of the projects' pictures.
+// The page on a phone: a version of its own, made for the hand; the one for large screens
+// is js/desk.js. It is black and white; the only colours are those of the projects' pictures.
 //   hero      the name, and liquid glass that bends its letters and can be pulled about with the
 //             finger (drop.js). Scrolled on, it goes up and fades, and who I am,
 //             comes after it in the same movement; the glass turns
 //             into my picture, and the text comes line by line
 //   work      the selected projects, a row of cards with the next one in sight
-//   about     what I do and what I love: the names stand round a drum, as in the
-//             index of the large version; the page turns it, and the picture beside
+//   about     what I do and what I love: the names stand round a drum;
+//             the page turns it, and the picture beside
 //             it is that of the name on the line
 //   contact   one button, three links, and the small print in the calm sea the page ends in
 //             (water.js)
@@ -23,7 +23,7 @@ import { makeDrop, NAME } from './drop.js';
 import { makeWater } from './water.js';
 import { burn } from './burn.js';
 import { CV, said as word, span, lasted, since } from './cv.js';
-import { t, cat, apply as applyLang, setLang, onLang, getLang } from './i18n.js';
+import { t, cat, altOf, apply as applyLang, setLang, onLang, getLang } from './i18n.js';
 
 const root = document.documentElement;
 const $ = (s, c = document) => c.querySelector(s);
@@ -54,8 +54,8 @@ const selected = projects.filter((p) => p.selected);
 const yearOf = (p) => (p.year && p.ongoing ? `${p.year}\u00a0–\u2060\u00a0${t('cv.today')}` : p.year), metaOf = (p) => [cat(p.discipline), yearOf(p)].filter(Boolean).join(', ');
 const mail = $('.foot-mail').href;
 const profiles = $$('.foot-links a').map((a) => ({ href: a.href, name: a.textContent.trim() }));
-const kinds = $$('.archive-filter button').map((b) => b.cloneNode(true));
-const rights = $('.foot-meta p').textContent;
+const kinds = $$('.work-kinds button').map((b) => b.cloneNode(true));
+const rights = $('.foot-rights').textContent;
 const outside = profiles.map((p) => `<a href="${p.href}" target="_blank" rel="noopener">${p.name}<i class="ar ar-up" aria-hidden="true"></i></a>`).join('');
 const picture = (p, lazy = true) => (p.cover ? `<img src="${p.cover}" alt=""${lazy ? ' loading="lazy"' : ''} decoding="async">` : `<b class="letter" aria-hidden="true">${p.title[0]}</b>`);
 
@@ -70,9 +70,9 @@ const loves = [
 const main = make(`<main>
 <section class="h" id="top" aria-label="Introduction"><div class="h-stage">
   <div class="h-role"><p data-i18n="hero.what"></p><p data-i18n="hero.where"></p></div>
-  <h1 class="h-name" aria-label="Jacob Weissenbäck"><svg viewBox="0 0 ${NAME.w} ${NAME.h}" aria-hidden="true"><path d="${NAME.d}"/></svg></h1>
+  <h1 class="h-name"><span class="sr">Jacob Weissenbäck</span><svg viewBox="0 0 ${NAME.w} ${NAME.h}" aria-hidden="true"><path d="${NAME.d}"/></svg></h1>
   <canvas class="h-drop" aria-hidden="true"></canvas>
-  <div class="h-me"><div class="h-jack"><img src="img/jacob.webp" alt="Jacob Weissenbäck"></div><h2 data-i18n="nav.me"></h2><p class="h-say"></p></div>
+  <div class="h-me"><div class="h-jack"><img src="img/jacob.webp" alt="" data-i18n-alt="me.alt"></div><h2 data-i18n="nav.me"></h2><p class="h-say"></p></div>
 </div></section>
 <section class="w" id="work" aria-labelledby="work-title">
   <div class="w-head"><h2 class="big rise" id="work-title" data-rise="work.title"></h2><p class="w-count" aria-hidden="true"><b>1</b>/${selected.length}</p></div>
@@ -542,7 +542,7 @@ function fillSheet(i) {
     // (only the first two at once, the others as they come near)
     if (k > 1) el.loading = 'lazy';
     el.decoding = k ? 'async' : 'sync';
-    el.alt = k ? '' : `${p.title}, ${t('cover')}`;
+    el.alt = altOf(p, k + 1);
     el.src = src;
     box.append(el);
     return box;
