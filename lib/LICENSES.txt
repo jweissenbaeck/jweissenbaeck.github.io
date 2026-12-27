@@ -1,5 +1,26 @@
-Third-party code in this folder
-==============================
+Third-party material on this website
+====================================
+
+Typefaces
+  Archivo, Copyright 2020 The Archivo Project Authors
+  SIL Open Font License 1.1: /fonts/OFL-Archivo.txt
+  IBM Plex Mono, Copyright 2017 IBM Corp. with Reserved Font Name "Plex"
+  SIL Open Font License 1.1: /fonts/OFL.txt
+
+Logos of programs (the marks belong to their respective owners)
+  The drawings come from SVG Logos (https://github.com/gilbarbara/logos) and
+  Simple Icons (https://simpleicons.org), both CC0 1.0. Among them:
+  HTML5 Logo by W3C (https://www.w3.org/html/logo/), without its lettering
+  Git Logo by Jason Long (https://git-scm.com/community/logos), symbol only
+  both CC BY 3.0: https://creativecommons.org/licenses/by/3.0/
+  JavaScript logo, Copyright (c) 2011 Christopher Williams, with rounded
+  corners, MIT License (below)
+
+Pictures
+  Chess set by The People's Internet, dumbbells by Singlespeedfahrer (both
+  Wikimedia Commons), panoramas by Poly Haven: CC0 1.0
+
+Code
 
 Lenis 1.1.18 (lenis.min.js)
 Copyright (c) 2024 darkroom.engineering

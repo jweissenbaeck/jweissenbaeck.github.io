@@ -114,9 +114,9 @@ The second paragraph …" data-text-de="Lumina ist …">
 | Chess (`img/loves/chess.webp`), in greys | [The People's Internet, Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Gold-Silver_Chess_Set.jpg) | CC0 |
 | Dumbbells (`img/loves/gym.webp`), in greys | [Singlespeedfahrer, Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Kurzhanteln_2_x_15_kg_1v2.jpg) | CC0 |
 | The other pictures in `img/loves`: drawn for this site, some from views of the panoramas Lilienstein, Venice Sunset, Spiaggia di Mondello, Kiara 1 Dawn, Shanghai Bund, Rooftop Night, Wide Street 01, Hansaplatz | [Poly Haven](https://polyhaven.com/hdris) | CC0 |
-| Portrait (`img/jacob.webp`, and the head without the wall, `img/jacob-front.webp`) | Jacob Weissenbäck | All rights reserved |
+| Portrait (`img/jacob.webp`, and the head without the wall, `img/jacob-front.webp`) | Taken by a friend | All rights reserved |
 | IBM Plex Mono (only in `tools/`) | IBM | SIL Open Font License 1.1 (`fonts/OFL.txt`) |
-| Signs of the tools (`js/tools.js`) | [SVG Logos](https://github.com/gilbarbara/logos), [Simple Icons](https://simpleicons.org) (Creative Cloud, DaVinci Resolve; coloured by me) | CC0 1.0; the marks belong to their owners |
+| Signs of the tools (`js/tools.js`) | [SVG Logos](https://github.com/gilbarbara/logos), [Simple Icons](https://simpleicons.org) (Creative Cloud, DaVinci Resolve; coloured by me); HTML5 logo by W3C, Git logo by Jason Long; JavaScript logo by Christopher Williams | CC0 1.0; HTML5 and Git: CC BY 3.0; JavaScript: MIT; the marks belong to their owners |
 | Archivo | The Archivo Project Authors | SIL Open Font License 1.1 (`fonts/OFL-Archivo.txt`) |
 | Lenis | | MIT (`lib/LICENSES.txt`) |
 
