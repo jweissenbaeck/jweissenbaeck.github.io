@@ -30,7 +30,6 @@ const $ = (s, c = document) => c.querySelector(s);
 const $$ = (s, c = document) => [...c.querySelectorAll(s)];
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
-const mixed = (a, b, k) => a + (b - a) * k;
 const smooth = (a, b, v) => { const k = clamp((v - a) / (b - a)); return k * k * (3 - 2 * k); };
 const make = (html) => { const el = document.createElement('template'); el.innerHTML = html.trim(); return el.content.firstElementChild; };
 const said = (key) => `<span data-i18n="${key}">${t(key)}</span>`;
@@ -328,7 +327,6 @@ addEventListener('resize', () => {
   const k = card;
   layout();
   strip.scrollTo({ left: k * step, behavior: 'instant' });
-  if (!all.hidden) drawAll();
 });
 // the browser's own bar takes the colour of what is under it
 const ground = () => (isDark() ? '#141414' : '#f2f2f2');
@@ -341,7 +339,7 @@ function shadeBar() {
 // layers over the page: all projects, one project. Each is a step of the
 // browser's history, so the phone's own way back closes it ----------------------
 const layers = [], pageTitle = document.title;
-const allLayer = { el: all, page: 'projects', opened() { drawAll(); $('.g-back', all).focus({ preventScroll: true }); } };
+const allLayer = { el: all, page: 'projects', opened() { $('.g-back', all).focus({ preventScroll: true }); } };
 const vitaLayer = { el: vita, page: 'cv', opened() { $('.g-back', vita).focus({ preventScroll: true }); } };
 const jobLayer = { el: job, opened() { $('.j-close', job).focus({ preventScroll: true }); } };
 const pages = { projects: allLayer, cv: vitaLayer }, nameOf = { projects: () => t('projects.all'), cv: () => 'CV' };
@@ -466,19 +464,12 @@ function more(to) {
 }
 moreBtn.addEventListener('click', () => more(!moreOpen));
 
-// all projects: two columns; the right one starts lower and both end together ---
+// all projects: two columns; the right one starts lower, and both are scrolled as one ---
 const kindsBox = $('.g-kinds'), cols = $$('.g-cols ol'), allCount = $('.w-count b', all);
 kindsBox.append(...kinds);
 applyLang(kindsBox);
 const tiles = projects.map((p, i) => make(`<li><button type="button" data-project="${i}"><span class="g-pic">${picture(p)}</span><b>${p.title}</b><span class="g-kind"></span></button></li>`));
 let chosen = '';
-function drawAll() {
-  if (all.hidden) return;
-  const p = clamp(all.scrollTop / Math.max(1, all.scrollHeight - all.clientHeight));
-  put(cols[1], reduced ? 'none' : move(0, mixed(44, cols[0].offsetHeight - cols[1].offsetHeight, p)));
-}
-let allAsked = false;
-all.addEventListener('scroll', () => { if (!allAsked) { allAsked = true; requestAnimationFrame(() => { allAsked = false; drawAll(); }); } }, { passive: true });
 function filter(anew) {
   const list = tiles.filter((_, i) => !chosen || projects[i].discipline === chosen);
   cols.forEach((c, k) => c.replaceChildren(...list.filter((_, i) => i % 2 === k)));
@@ -486,7 +477,6 @@ function filter(anew) {
   kinds.forEach((b) => b.setAttribute('aria-pressed', b.dataset.cat === chosen));
   if (!anew) return;
   all.scrollTop = 0;
-  drawAll();
   if (!reduced) list.slice(0, 8).forEach((li, i) => li.animate([{ opacity: 0, transform: 'translate3d(0,26px,0) scale(.94)' }, { opacity: 1, transform: 'none' }], { duration: 420, delay: i * 35, easing: EASE, fill: 'backwards' }));
 }
 kinds.forEach((b) => b.addEventListener('click', () => { chosen = b.dataset.cat; filter(true); }));

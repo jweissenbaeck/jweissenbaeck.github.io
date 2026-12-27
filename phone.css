@@ -208,7 +208,7 @@
 
 .g-cols { display: flex; align-items: flex-start; gap: 12px; padding: 0 var(--gut); }
 .g-cols ol { flex: 1; min-width: 0; margin: 0; }
-.g-cols ol + ol { will-change: transform; }
+.g-cols ol + ol { margin-top: 44px; }
 .g-cols li { margin-bottom: 24px; }
 .g-cols button { display: block; width: 100%; text-align: left; }
 .g-pic { background: var(--wash); position: relative; display: block; aspect-ratio: 4 / 5; overflow: hidden; border-radius: 24px; }
