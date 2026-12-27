@@ -368,7 +368,7 @@ function drawDrum(y) {
   drum.pos = pos;
   names.forEach((li, i) => {
     const d = i - pos, a = d * STEP, near = Math.max(0, 1 - Math.abs(d));
-    put(li, `translate3d(0,${(Math.sin(a) * drum.R).toFixed(1)}px,${((Math.cos(a) - 1) * drum.R).toFixed(1)}px) rotateX(${(-a).toFixed(4)}rad)`, Math.max(near, 0.42 * clamp((4 - Math.abs(d)) * 1.6)));
+    put(li, `translate3d(0,${(Math.sin(a) * drum.R).toFixed(1)}px,${((Math.cos(a) - 1) * drum.R).toFixed(1)}px) rotateX(${(-a).toFixed(4)}rad)`, Math.max(near, 0.32 * clamp((5 - Math.abs(d)) / 2.4)));
   });
   const on = Math.round(pos);
   if (on === drum.on) return;
