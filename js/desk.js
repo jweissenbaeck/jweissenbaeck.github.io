@@ -893,25 +893,23 @@ turns.forEach(([b, by]) => b.addEventListener('click', () => turnTo(by)));
 // my curriculum vitae: on the left the way to the PDF and my life in years, on the right the
 // stations. The years stay where they are, and those of the station the mouse is on are marked
 const vitaBody = $('.v-body'), pdf = () => `/cv/CV-Jacob-Weissenbaeck-${getLang()}.pdf`;
-let stations = [], years = [], pointed = -1, touched = -1;
+let stations = [], years = [], chapters = [], pointed = -1, touched = -1;
 function writeVita() {
   const lang = getLang();
-  vitaBody.innerHTML = `<div class="v-side"><a class="v-save live" href="${pdf()}" download><span>${t('cv.save')}</span><i class="ar ar-down" aria-hidden="true"></i></a><ol class="v-life">${LIFE.map((e, i) => { const joins = (o) => e.part && o?.part === e.part; return `<li class="${[e.apart && 'is-apart', joins(LIFE[i - 1]) && 'goes-up', joins(LIFE[i + 1]) && 'goes-down'].filter(Boolean).join(' ')}" data-of="${e.job ?? ''}"><b>${e.year}</b> <i aria-hidden="true"></i><span>${word(e.text, lang)}</span></li>`; }).join('')}</ol></div>
+  vitaBody.innerHTML = `<div class="v-side"><a class="v-save live" href="${pdf()}" download><span>${t('cv.save')}</span><i class="ar ar-down" aria-hidden="true"></i></a><ol class="v-life">${LIFE.map((e) => `<li data-of="${e.job ?? ''}"><b>${e.year}</b><div><strong>${word(e.text, lang)}</strong>${e.then ? `<ul>${e.then.map((x) => `<li data-of="${x.job ?? ''}"><span>${x.year}</span> ${word(x.text, lang)}</li>`).join('')}</ul>` : ''}</div></li>`).join('')}</ol></div>
     <div class="v-list"><i class="v-mark" aria-hidden="true"></i>${CV.map((c, i) => `<section class="${c.apart ? 'is-apart' : c.study ? 'is-study' : ''}"><header><h2>${word(c.at, lang)}</h2><p>${since(c, lang, t)}</p></header>
       ${c.steps.map((e, k) => `<article${e === CV[0].steps[0] ? ' class="is-now"' : ''} data-of="${i} ${k}"><h3><button type="button" aria-haspopup="dialog" data-job="${i} ${k}">${word(e.role, lang)}</button></h3><p>${[word(e.sub, lang), ...(c.study ? [word(e.grade, lang)] : [span(e, lang, t), lasted(e, t)])].filter(Boolean).join(', ')}</p><i class="v-plus" aria-hidden="true"></i></article>`).join('')}</section>`).join('')}</div>`;
-  stations = $$('article', vitaBody); years = $$('.v-life li', vitaBody); touched = -1;
+  stations = $$('article', vitaBody); years = $$('.v-life li', vitaBody); chapters = $$('.v-life > li', vitaBody); touched = -1;
 }
 // (the shade is only there while the mouse, or the keyboard, is on a station: it comes up in
-// its place, and glides only from one to the one beside it. Its years are marked, and the line
-// between them if it has a beginning and an end; on none, all years are alike)
+// its place, and glides only from one to the one beside it. The chapter of my life it belongs
+// to stays, with its year in it marked, and the others step back; on none, all are there)
 let restTimer = 0;
 function drawVita() {
-  const on = stations[pointed], mine = years.map((li, i) => (on && li.dataset.of === on.dataset.of ? i : -1)).filter((i) => i >= 0);
+  const on = stations[pointed];
   stations.forEach((e) => e.classList.toggle('is-on', e === on));
-  years.forEach((li, i) => {
-    li.classList.toggle('is-on', mine.includes(i));
-    li.classList.toggle('is-within', mine.length > 1 && i >= mine[0] && i <= mine[mine.length - 1]);
-  });
+  years.forEach((li) => li.classList.toggle('is-on', !!on && li.dataset.of === on.dataset.of));
+  chapters.forEach((li) => li.classList.toggle('is-away', !!on && !li.matches('.is-on') && !$('.is-on', li)));
 }
 function point(i) {
   clearTimeout(restTimer);
