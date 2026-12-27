@@ -84,15 +84,20 @@ const DROPS = [[0.115, 34, 0.02, 0.5, 0], [0.07, 21, 0.13, 0.62, 1.9], [0.055, 1
 // (where: on a large screen, gives the places of the two lines of the name; picture: the frame of it on the page; before: called ahead of every frame, so that glass
 // and page are never apart)
 export function makeDrop(stage, canvas, name, role, picture, { reduced, isDark, seen, before, where = null }) {
-  const gl = canvas.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: false });
-  let set = null, W = 1, H = 1, unit = 1, running = false, started = false, last = 0, time = 0, grown = 0, up = 0, finger = null, tilt = { x: 0, y: 0 }, box = [0, 0, 1, 1], sized = '', lineBox = [0, 0, 1, 1], lineUp = 0, lineInk = 1, wordInk = 1, lineTex = null, written = '', home = null, down = null, turn = 0, show = 0, drift = 0, zoom = 1, ready = false, frameBox = [0, 0, 1, 1], shotBox = [0, 0, 1, 1], round = 0;
+  let gl = null, set = null, W = 1, H = 1, unit = 1, running = false, started = false, last = 0, time = 0, grown = 0, up = 0, finger = null, tilt = { x: 0, y: 0 }, box = [0, 0, 1, 1], sized = '', lineBox = [0, 0, 1, 1], lineUp = 0, lineInk = 1, wordInk = 1, lineTex = null, written = '', home = null, down = null, turn = 0, show = 0, drift = 0, zoom = 1, ready = false, frameBox = [0, 0, 1, 1], shotBox = [0, 0, 1, 1], round = 0;
   const img = picture.querySelector('img'), large = !!where;
   const all = DROPS.map(([r, k, far, fast, from]) => ({ r, k, far, fast, from, x: 0.5, y: 1, vx: 0, vy: 0 })), data = new Float32Array(18), pull = new Float32Array(12);
-  function setup() {
-    const program = gl.createProgram();
+  // (in steps, with room for the browser between them; the program is made beside the page
+  // where the browser can do that, and only then asked for, or everything would wait for it)
+  const step = (ms = 0) => new Promise((r) => setTimeout(r, ms));
+  async function setup() {
+    set = null;
+    const beside = gl.getExtension('KHR_parallel_shader_compile'), program = gl.createProgram();
     for (const [kind, text] of [[gl.VERTEX_SHADER, VERT], [gl.FRAGMENT_SHADER, FRAG]]) { const s = gl.createShader(kind); gl.shaderSource(s, text); gl.compileShader(s); gl.attachShader(program, s); }
     gl.linkProgram(program);
-    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) { set = null; return; }
+    await step();
+    for (let i = 0; beside && i < 150 && !gl.isContextLost() && !gl.getProgramParameter(program, beside.COMPLETION_STATUS_KHR); i++) await step(16);
+    if (gl.isContextLost() || !gl.getProgramParameter(program, gl.LINK_STATUS)) return;
     gl.useProgram(program);
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
@@ -102,14 +107,20 @@ export function makeDrop(stage, canvas, name, role, picture, { reduced, isDark, 
     c.width = large ? 4096 : 2048; c.height = c.width * 0.415;
     x.fillStyle = '#000'; x.fillRect(0, 0, c.width, c.height); x.fillStyle = '#fff';
     x.setTransform(c.width / NAME.w, 0, 0, c.height / NAME.h, 0, 0); x.fill(new Path2D(NAME.d));
+    await step();
+    if (gl.isContextLost()) return;
     gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c);
     gl.generateMipmap(gl.TEXTURE_2D);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
     for (const e of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, e, gl.CLAMP_TO_EDGE);
-    set = Object.fromEntries(['size', 'time', 'dark', 'unit', 'at', 'drops', 'pull', 'word', 'small', 'line', 'lineInk', 'wordInk', 'turn', 'show', 'corner', 'place', 'shot', 'photo', 'second', 'cut'].map((n) => [n, gl.getUniformLocation(program, n)]));
-    gl.uniform1i(set.word, 0); gl.uniform1i(set.small, 1); gl.uniform1i(set.photo, 2);
-    lineTex = gl.createTexture(); written = ''; ready = false; load();
+    await step();
+    if (gl.isContextLost()) return;
+    const names = Object.fromEntries(['size', 'time', 'dark', 'unit', 'at', 'drops', 'pull', 'word', 'small', 'line', 'lineInk', 'wordInk', 'turn', 'show', 'corner', 'place', 'shot', 'photo', 'second', 'cut'].map((n) => [n, gl.getUniformLocation(program, n)]));
+    gl.uniform1i(names.word, 0); gl.uniform1i(names.small, 1); gl.uniform1i(names.photo, 2);
+    set = names; lineTex = gl.createTexture(); written = ''; ready = false;
+    await step();
+    load();
   }
   // my picture, as soon as it is there
   function load() {
@@ -213,17 +224,19 @@ export function makeDrop(stage, canvas, name, role, picture, { reduced, isDark, 
     running = true; last = performance.now();
     requestAnimationFrame(frame);
   }
-  if (gl) {
-    setup();
-    if (!ready) img.addEventListener('load', () => { load(); size(); wake(); });
-    canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); running = false; });
-    canvas.addEventListener('webglcontextrestored', () => { setup(); wake(); });
-  }
-  canvas.hidden = !set;
-  if (set && !reduced) {
+  // (after the page itself stands: the first of these steps alone is as long as all the rest)
+  const made = step().then(() => {
+    gl = canvas.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: false });
+    return gl && step().then(setup).then(() => step()).then(() => { if (set) size(); canvas.hidden = !set; });
+  }).catch(() => { set = null; });
+  img.addEventListener('load', () => { load(); size(); wake(); });
+  canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); running = false; });
+  canvas.addEventListener('webglcontextrestored', () => { setup().then(() => { if (started) { size(); write(); draw(); wake(); } }); });
+  canvas.hidden = true;
+  if (!reduced) {
     // (only who touches the glass has it, and then not the page; there is room round it, for
     // a finger is thicker than one thinks)
-    const near = (t) => turn < 0.05 && all.some((b) => Math.hypot(b.x * W - t.clientX, b.y * W - t.clientY) < Math.max(46, b.r * unit * W + 32));
+    const near = (t) => !!set && turn < 0.05 && all.some((b) => Math.hypot(b.x * W - t.clientX, b.y * W - t.clientY) < Math.max(46, b.r * unit * W + 32));
     stage.addEventListener('touchstart', (e) => { if (e.touches.length === 1 && e.cancelable && seen() && near(e.touches[0])) e.preventDefault(); }, { passive: false });
     stage.addEventListener('touchmove', (e) => { if (down && e.touches.length === 1 && e.cancelable) e.preventDefault(); }, { passive: false });
     // (a mouse is shown that it can be taken)
@@ -244,6 +257,8 @@ export function makeDrop(stage, canvas, name, role, picture, { reduced, isDark, 
   }
   return {
     wake,
+    // (when the glass can be drawn, or it is known that it cannot)
+    made,
     // (whether it can turn into the picture; if not, that is simply there)
     turns: () => !!set && ready && started && !reduced && !gl.isContextLost(),
     paint() { if (started) draw(); },

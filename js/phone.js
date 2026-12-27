@@ -23,7 +23,7 @@ import { makeDrop, NAME } from './drop.js';
 import { makeWater } from './water.js';
 import { burn } from './burn.js';
 import { CV, said as word, span, lasted, since } from './cv.js';
-import { t, cat, altOf, apply as applyLang, setLang, onLang, getLang } from './i18n.js';
+import { t, cat, altOf, keepAddress, apply as applyLang, setLang, onLang, getLang } from './i18n.js';
 
 const root = document.documentElement;
 const $ = (s, c = document) => c.querySelector(s);
@@ -40,7 +40,7 @@ const isDark = () => root.dataset.theme === 'dark';
 
 // what index.html holds -------------------------------------------------------
 const projects = $$('.work-list .win').map((a) => {
-  const cover = $('img', a).getAttribute('src'), [discipline, year] = $$('p span', a).map((s) => s.textContent);
+  const cover = $('img', a).getAttribute('src'), [kind, when] = $$('p span', a), discipline = kind.dataset.kind, year = when?.textContent ?? '';
   return {
     a, title: $('h3', a).textContent, discipline, year,
     selected: a.hasAttribute('data-selected'), ongoing: a.hasAttribute('data-ongoing'),
@@ -72,7 +72,7 @@ const main = make(`<main>
   <div class="h-role"><p data-i18n="hero.what"></p><p data-i18n="hero.where"></p></div>
   <h1 class="h-name"><span class="sr">Jacob Weissenbäck</span><svg viewBox="0 0 ${NAME.w} ${NAME.h}" aria-hidden="true"><path d="${NAME.d}"/></svg></h1>
   <canvas class="h-drop" aria-hidden="true"></canvas>
-  <div class="h-me"><div class="h-jack"><img src="img/jacob.webp" alt="" data-i18n-alt="me.alt"></div><h2 data-i18n="nav.me"></h2><p class="h-say"></p></div>
+  <div class="h-me"><div class="h-jack"><img src="/img/jacob.webp" alt="" data-i18n-alt="me.alt"></div><h2 data-i18n="nav.me"></h2><p class="h-say"></p></div>
 </div></section>
 <section class="w" id="work" aria-labelledby="work-title">
   <div class="w-head"><h2 class="big rise" id="work-title" data-rise="work.title"></h2><p class="w-count" aria-hidden="true"><b>1</b>/${selected.length}</p></div>
@@ -92,7 +92,7 @@ const foot = make(`<footer class="c" id="contact">
   <h2 class="c-title rise" data-rise="hello.title"></h2>
   <a class="c-write" href="${mail}">${said('hello.write')}<i class="ar" aria-hidden="true"></i></a>
   <div class="c-links">${outside}</div>
-  <div class="c-water"><svg><path class="w-row"/><path class="w-row"/><path class="w-row"/><path id="c-arc" fill="none"/><text text-anchor="middle"><textPath href="#c-arc" startOffset="50%">${rights}<tspan dx="1em"><a href="legal.html#imprint" data-i18n="imprint"></a></tspan><tspan dx="1em"><a href="legal.html#privacy" data-i18n="privacy"></a></tspan></textPath></text></svg></div>
+  <div class="c-water"><svg><path class="w-row"/><path class="w-row"/><path class="w-row"/><path id="c-arc" fill="none"/><text text-anchor="middle"><textPath href="#c-arc" startOffset="50%">${rights}<tspan dx="1em"><a href="/legal.html#imprint" data-i18n="imprint"></a></tspan><tspan dx="1em"><a href="/legal.html#privacy" data-i18n="privacy"></a></tspan></textPath></text></svg></div>
 </footer>`);
 const all = make(`<div class="g" role="dialog" aria-modal="true" aria-labelledby="all-title" hidden>
   <button class="g-back glass" type="button"><i class="ar ar-back" aria-hidden="true"></i>${said('room.back')}</button>
@@ -109,7 +109,7 @@ const vita = make(`<div class="g v" role="dialog" aria-modal="true" aria-labelle
 const sheet = make(`<div class="s" role="dialog" aria-labelledby="s-title" hidden>
   <div class="s-pics" tabindex="0"></div>
   <div class="s-text"><h2 id="s-title"></h2><p class="s-meta"><span></span><span></span></p><div class="s-words"></div>
-    <a class="c-write s-link" target="_blank" rel="noopener" hidden>${said('room.view')}<i class="ar ar-up" aria-hidden="true"></i></a></div>
+    <a class="c-write s-link" target="_blank" rel="noopener" href="#" hidden>${said('room.view')}<i class="ar ar-up" aria-hidden="true"></i></a></div>
   <button class="s-next" type="button"><span class="s-peek" aria-hidden="true"></span><span class="s-to">${said('project.next')}<b></b></span></button>
 </div>`);
 const job = make('<div class="j" role="dialog" aria-modal="true" aria-labelledby="j-title" hidden><div class="j-dim"></div><div class="j-box"></div></div>');
@@ -144,6 +144,7 @@ function writeWords() {
   const parts = text.match(/\{[^}]+\}\S*|\S+/g).flatMap((w) => { const m = w.match(/^\{\w+\|([^}]+)\}(.*)$/); return m ? m[1].split(' ').map((v, i, all) => one(i === all.length - 1 ? v + m[2] : v)) : [`<i>${w}</i>`]; });
   say.innerHTML = `<span class="sr">${text.replace(/\{\w+\|([^}]+)\}/g, '$1')}</span>${parts.map((w) => w.replace('<i', '<i aria-hidden="true"')).join(' ')}`;
 }
+keepAddress();
 applyLang();
 writeWords();
 
@@ -194,7 +195,7 @@ function measure() {
 // after the last one the work comes over it
 const drop = makeDrop(stage, $('.h-drop'), name, role, jack, { reduced, before: () => drawHero(Math.max(0, scrollY)), isDark: () => isDark(), seen: () => scrollY < at.way + vh * 0.5 && !layers.length });
 const water = makeWater($('.c-water'), { reduced, seen: () => scrollY > at.end - vh && !layers.length });
-let wasY = Math.max(0, scrollY);
+let wasY = 0;
 const FROM = 0.25, COME = 0.4, SEEN = 0.34, TEXT = [0.34, 0.9], face = $('img', jack);
 function drawHero(y) {
   if (y > at.way + 2 * vh) return;
@@ -286,7 +287,7 @@ function drawDrum(y) {
   drum.pos = pos;
   names.forEach((li, i) => {
     const d = i - pos, a = d * STEP, near = Math.max(0, 1 - Math.abs(d));
-    put(li, `translate3d(0,${(Math.sin(a) * drum.R).toFixed(1)}px,${((Math.cos(a) - 1) * drum.R).toFixed(1)}px) rotateX(${(-a).toFixed(4)}rad)`, Math.max(near, 0.34 * clamp((5.4 - Math.abs(d)) / 2.6)));
+    put(li, `translate3d(0,${(Math.sin(a) * drum.R).toFixed(1)}px,${((Math.cos(a) - 1) * drum.R).toFixed(1)}px) rotateX(${(-a).toFixed(4)}rad)`, Math.max(near, 0.42 * clamp(5 - Math.abs(d))));
   });
   const on = Math.round(pos);
   if (on === drum.on) return;
@@ -297,7 +298,7 @@ function drawDrum(y) {
 new IntersectionObserver(([e], seen) => {
   if (!e.isIntersecting) return;
   seen.disconnect();
-  loves.forEach(([, file], i) => { prints[i].src = `img/loves/${file}.webp`; });
+  loves.forEach(([, file], i) => { prints[i].src = `/img/loves/${file}.webp`; });
 }, { rootMargin: '120% 0px' }).observe(about);
 // (a name touched comes to the line)
 drumBox.addEventListener('click', (e) => { const b = e.target.closest('[data-love]'); if (b) scrollTo({ top: at.about + drum.len * b.dataset.love / (names.length - 1), behavior: reduced ? 'instant' : 'smooth' }); });
@@ -338,12 +339,12 @@ function shadeBar() {
 
 // layers over the page: all projects, one project. Each is a step of the
 // browser's history, so the phone's own way back closes it ----------------------
-const layers = [], pageTitle = document.title;
+const layers = [];
 const allLayer = { el: all, page: 'projects', opened() { $('.g-back', all).focus({ preventScroll: true }); } };
 const vitaLayer = { el: vita, page: 'cv', opened() { $('.g-back', vita).focus({ preventScroll: true }); } };
 const jobLayer = { el: job, opened() { $('.j-close', job).focus({ preventScroll: true }); } };
 const pages = { projects: allLayer, cv: vitaLayer }, nameOf = { projects: () => t('projects.all'), cv: () => 'CV' };
-const nameTab = () => { const id = layers[0]?.page; document.title = id ? `${nameOf[id]()}, Jacob Weissenbäck` : pageTitle; };
+const nameTab = () => { const id = layers[0]?.page; document.title = id ? `${nameOf[id]()}, Jacob Weissenbäck` : t('page.title'); };
 const sheetLayer = { el: sheet, opened() { $('.d-close').focus({ preventScroll: true }); } };
 function cover() {
   const n = layers.length, project = layers.includes(sheetLayer);
@@ -493,7 +494,7 @@ const whenOf = (e) => [span(e, getLang(), t), lasted(e, t)].filter(Boolean).map(
 const steps = $('.v-list'), jobBox = $('.j-box', job);
 function writeVita() {
   const lang = getLang();
-  $('.v-save').href = `cv/CV-Jacob-Weissenbaeck-${lang}.pdf`;
+  $('.v-save').href = `/cv/CV-Jacob-Weissenbaeck-${lang}.pdf`;
   steps.innerHTML = CV.map((c, i) => `<section class="${c.apart ? 'is-apart' : c.study ? 'is-study' : ''}"><header><h2>${word(c.at, lang)}</h2><p>${since(c, lang, t)}</p></header>
     ${c.steps.map((e, k) => `<article${e === CV[0].steps[0] ? ' class="is-now"' : ''}><h3><button type="button" aria-haspopup="dialog" data-job="${i} ${k}">${word(e.role, lang)}<i class="v-plus" aria-hidden="true"></i></button></h3>${e.sub ? `<p>${word(e.sub, lang)}</p>` : ''}<p>${c.study ? word(e.grade, lang) : whenOf(e)}</p></article>`).join('')}</section>`).join('');
 }
@@ -644,26 +645,32 @@ words();
 showTheme();
 
 // in: as soon as the first screen is there ------------------------------------
-layout();
-onFrame();
-new ResizeObserver(layout).observe(main);
-if (straight) openLayer(straight);
-const first = [$('img', jack).decode()];
-Promise.race([Promise.allSettled([document.fonts.load('700 40px Archivo'), document.fonts.ready, ...first]), new Promise((r) => setTimeout(r, 5000))]).then(() => {
+// (a step of its own, after the browser has had its turn: so the start never holds it up long)
+setTimeout(() => {
+  wasY = Math.max(0, scrollY);
   layout();
-  mark();
-  // (what the phone has to prepare before it can draw it for the first time, cards,
-  // the drum, glass, is drawn once behind the loader, not during the first scroll)
-  const once = make('<div class="once" aria-hidden="true" inert></div>');
-  once.append(work.cloneNode(true), about.cloneNode(true));
-  $$('[id]', once).forEach((el) => el.removeAttribute('id'));
-  document.body.append(once);
-  return new Promise((r) => setTimeout(r, 260)).then(() => once.remove());
-}).then(() => {
-  root.classList.remove('is-loading');
-  root.classList.add('is-in');
-  dock.classList.remove('is-away');
-  drop.start();
-  drawHero(Math.max(0, scrollY));
-  setTimeout(() => $('.loader')?.remove(), 900);
+  onFrame();
+  new ResizeObserver(layout).observe(main);
+  if (straight) openLayer(straight);
+  // (nothing is waited for longer than five seconds)
+  const late = new Promise((r) => setTimeout(r, 5000));
+  const ready = (...all) => Promise.race([Promise.allSettled(all), late]);
+  ready(document.fonts.load('700 40px Archivo'), document.fonts.ready, $('img', jack).decode()).then(() => {
+    layout();
+    mark();
+    // (what the phone has to prepare before it can draw it for the first time, cards,
+    // the drum, glass, is drawn once behind the loader, not during the first scroll)
+    const once = make('<div class="once" aria-hidden="true" inert></div>');
+    once.append(work.cloneNode(true), about.cloneNode(true));
+    $$('[id]', once).forEach((el) => el.removeAttribute('id'));
+    document.body.append(once);
+    return new Promise((r) => setTimeout(r, 260)).then(() => once.remove());
+  }).then(() => ready(drop.made)).then(() => {
+    root.classList.remove('is-loading');
+    root.classList.add('is-in');
+    dock.classList.remove('is-away');
+    drop.start();
+    drawHero(Math.max(0, scrollY));
+    setTimeout(() => $('.loader')?.remove(), 900);
+  });
 });

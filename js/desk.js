@@ -22,7 +22,7 @@ import { makeLens } from './lens.js';
 import { burn } from './burn.js';
 import { CV, said as word, span, lasted, since } from './cv.js';
 import { TOOLS } from './tools.js';
-import { t, cat, altOf, apply as applyLang, setLang, onLang, getLang } from './i18n.js';
+import { t, cat, altOf, keepAddress, apply as applyLang, setLang, onLang, getLang } from './i18n.js';
 
 const root = document.documentElement;
 const $ = (s, c = document) => c.querySelector(s);
@@ -39,7 +39,7 @@ const isDark = () => root.dataset.theme === 'dark';
 
 // what index.html holds -------------------------------------------------------
 const projects = $$('.work-list .win').map((a) => {
-  const cover = $('img', a).getAttribute('src'), [discipline, year] = $$('p span', a).map((s) => s.textContent);
+  const cover = $('img', a).getAttribute('src'), [kind, when] = $$('p span', a), discipline = kind.dataset.kind, year = when?.textContent ?? '';
   return {
     a, title: $('h3', a).textContent, discipline, year,
     selected: a.hasAttribute('data-selected'), ongoing: a.hasAttribute('data-ongoing'),
@@ -75,7 +75,7 @@ const main = make(`<main>
   <div class="h-role"><p data-i18n="hero.what"></p><p data-i18n="hero.where"></p></div>
   <canvas class="h-drop" aria-hidden="true"></canvas>
   <div class="h-me"><h2 data-i18n="nav.me"></h2><p class="h-say"></p><dl class="h-tools"></dl></div>
-  <div class="h-place"><div class="h-jack"><img src="img/jacob.webp" alt="" data-i18n-alt="me.alt"></div></div>
+  <div class="h-place"><div class="h-jack"><img src="/img/jacob.webp" alt="" data-i18n-alt="me.alt"></div></div>
 </div></section>
 <section class="w" id="work" aria-labelledby="work-title"><div class="w-way"><div class="w-stage">
   <div class="w-head"><h2 class="big" id="work-title" data-i18n="work.title"></h2>
@@ -94,7 +94,7 @@ const main = make(`<main>
 const foot = make(`<footer class="c" id="contact">
   <h2 class="c-title rise" data-rise="hello.title"></h2>
   <div class="c-row"><a class="c-write live" href="${mail}">${said('hello.write')}<i class="ar" aria-hidden="true"></i></a><div class="c-links">${outside.replace(/<a /g, '<a class="live" ')}</div></div>
-  <div class="c-water"><svg><path class="w-row"/><path class="w-row"/><path class="w-row"/><path id="c-arc" fill="none"/><text text-anchor="middle"><textPath href="#c-arc" startOffset="50%">${rights}<tspan dx="1.6em"><a href="legal.html#imprint" data-i18n="imprint"></a></tspan><tspan dx="1.6em"><a href="legal.html#privacy" data-i18n="privacy"></a></tspan></textPath></text></svg></div>
+  <div class="c-water"><svg><path class="w-row"/><path class="w-row"/><path class="w-row"/><path id="c-arc" fill="none"/><text text-anchor="middle"><textPath href="#c-arc" startOffset="50%">${rights}<tspan dx="1.6em"><a href="/legal.html#imprint" data-i18n="imprint"></a></tspan><tspan dx="1.6em"><a href="/legal.html#privacy" data-i18n="privacy"></a></tspan></textPath></text></svg></div>
 </footer>`);
 const all = make(`<div class="g" role="dialog" aria-modal="true" aria-labelledby="all-title" data-lenis-prevent hidden>
   <div class="g-top"><button class="g-back glass live" type="button"><i class="ar ar-back" aria-hidden="true"></i>${said('room.back')}</button><div class="g-kinds glass" role="group"></div></div>
@@ -107,7 +107,7 @@ const vita = make(`<div class="v" role="dialog" aria-modal="true" aria-labelledb
 </div>`);
 const sheet = make(`<div class="s" role="dialog" aria-modal="true" aria-labelledby="s-title" data-lenis-prevent hidden>
   <div class="s-head"><div class="s-face"></div><h2 id="s-title"></h2><p class="s-meta"><span></span><span></span></p></div>
-  <div class="s-body"><div class="s-words"></div><a class="c-write live s-link" target="_blank" rel="noopener" hidden>${said('room.view')}<i class="ar ar-up" aria-hidden="true"></i></a></div>
+  <div class="s-body"><div class="s-words"></div><a class="c-write live s-link" target="_blank" rel="noopener" href="#" hidden>${said('room.view')}<i class="ar ar-up" aria-hidden="true"></i></a></div>
   <div class="s-pics"></div>
   <button class="s-next" type="button"><span class="s-face" aria-hidden="true"></span><span class="s-to">${said('project.next')}</span><b></b></button>
 </div>`);
@@ -144,9 +144,10 @@ function writeWords() {
   say.innerHTML = `<span class="sr">${text}</span>${text.split(' ').map((w) => `<span class="h-word" aria-hidden="true"><i>${w}</i></span>`).join(' ')}`;
   $('.h-tools').innerHTML = TOOLS.map(({ name: n, list }, i) => `<div style="--n:${i}"><dt>${word(n, lang)}</dt><dd>${list.map(([tool, box, drawn]) => `<span><svg viewBox="${box}" aria-hidden="true">${drawn}</svg>${tool}</span>`).join('')}</dd></div>`).join('');
   const many = $('.d-main a[href="#projects"]');
-  many.setAttribute('aria-label', `${t('nav.projects')} (${projects.length})`);
+  many.setAttribute('aria-label', `${t('nav.projects')} ${projects.length}`);
   many.innerHTML = `${t('nav.projects')}<sup aria-hidden="true">${projects.length}</sup>`;
 }
+keepAddress();
 applyLang();
 writeWords();
 
@@ -367,7 +368,7 @@ function drawDrum(y) {
   drum.pos = pos;
   names.forEach((li, i) => {
     const d = i - pos, a = d * STEP, near = Math.max(0, 1 - Math.abs(d));
-    put(li, `translate3d(0,${(Math.sin(a) * drum.R).toFixed(1)}px,${((Math.cos(a) - 1) * drum.R).toFixed(1)}px) rotateX(${(-a).toFixed(4)}rad)`, Math.max(near, 0.32 * clamp((5 - Math.abs(d)) / 2.4)));
+    put(li, `translate3d(0,${(Math.sin(a) * drum.R).toFixed(1)}px,${((Math.cos(a) - 1) * drum.R).toFixed(1)}px) rotateX(${(-a).toFixed(4)}rad)`, Math.max(near, 0.42 * clamp((4 - Math.abs(d)) * 1.6)));
   });
   const on = Math.round(pos);
   if (on === drum.on) return;
@@ -388,7 +389,7 @@ function showPrint(i, back) {
 new IntersectionObserver(([e], seen) => {
   if (!e.isIntersecting) return;
   seen.disconnect();
-  loves.forEach(([, file], i) => { prints[i].src = `img/loves/${file}.webp`; });
+  loves.forEach(([, file], i) => { prints[i].src = `/img/loves/${file}.webp`; });
 }, { rootMargin: '150% 0px' }).observe(about);
 drumBox.addEventListener('click', (e) => { const b = e.target.closest('[data-love]'); if (b) go(at.about + drum.len * b.dataset.love / (names.length - 1), 0.9); });
 
@@ -518,7 +519,7 @@ const middle = (el) => { const r = el?.getBoundingClientRect?.(); return r?.widt
 
 // layers over the page: all projects, one project. Each is a step of the
 // browser's history, so the way back closes it ----------------------------------
-const layers = [], pageTitle = document.title;
+const layers = [];
 let returning = false;
 const allLayer = { el: all, page: 'projects', opened() { chosen = ''; nameAll(); spread(true, this.point); $('.g-back').focus({ preventScroll: true }); } };
 const vitaLayer = { el: vita, page: 'cv', opened() { vita.scrollTop = 0; pointed = -1; shade(-1); drawVita(); $('.g-back', vita).focus({ preventScroll: true }); } };
@@ -534,7 +535,7 @@ function covers() {
   $('.d-main').inert = project;
   $('.d-sheet').inert = !project;
   dock.classList.toggle('is-sheet', project);
-  document.title = pageOn() ? `${t(nameOf[pageOn().page])}, Jacob Weissenbäck` : pageTitle;
+  document.title = pageOn() ? `${t(nameOf[pageOn().page])}, Jacob Weissenbäck` : t('page.title');
   mark();
   placeDock();
   shadeBar();
@@ -890,7 +891,7 @@ turns.forEach(([b, by]) => b.addEventListener('click', () => turnTo(by)));
 
 // my curriculum vitae: on the left a year whose figures roll to the station the mouse is on,
 // on the right, and under it the way to the PDF; both stay where they are ------------------------
-const vitaBody = $('.v-body'), pdf = () => `cv/CV-Jacob-Weissenbaeck-${getLang()}.pdf`;
+const vitaBody = $('.v-body'), pdf = () => `/cv/CV-Jacob-Weissenbaeck-${getLang()}.pdf`;
 let stations = [], figures = [], pointed = -1, touched = -1;
 function writeVita() {
   const lang = getLang();
@@ -1053,27 +1054,33 @@ words();
 showTheme();
 
 // in: as soon as the first screen is there ------------------------------------
-layout();
-onFrame();
-new ResizeObserver(() => { if (root.scrollHeight !== page) layout(); }).observe(main);
-if (straight) openLayer(straight);
-Promise.race([Promise.allSettled([document.fonts.load('700 40px Archivo'), document.fonts.ready, face.decode()]), new Promise((r) => setTimeout(r, 4000))]).then(() => {
+// (a step of its own, after the browser has had its turn: so the start never holds it up long)
+setTimeout(() => {
   layout();
-  if (straight === allLayer) spread();
-  // (what has to be prepared before it can be drawn for the first time is drawn once behind
-  // the loader, not during the first scroll)
-  const once = make('<div class="once" aria-hidden="true" inert></div>');
-  once.append(...[jack, workStage, aboutStage, dock].map((el) => { const c = el.cloneNode(true); c.style.cssText = ''; return c; }));
-  $('.d', once).classList.remove('is-away');
-  $$('[id]', once).forEach((el) => el.removeAttribute('id'));
-  document.body.append(once);
-  return new Promise((r) => setTimeout(r, 200)).then(() => once.remove());
-}).then(() => {
-  root.classList.remove('is-loading');
-  root.classList.add('is-in');
-  dock.classList.remove('is-away');
-  began = performance.now();
-  drop.start();
   onFrame();
-  setTimeout(() => $('.loader')?.remove(), 1000);
+  new ResizeObserver(() => { if (root.scrollHeight !== page) layout(); }).observe(main);
+  if (straight) openLayer(straight);
+  // (nothing is waited for longer than four seconds)
+  const late = new Promise((r) => setTimeout(r, 4000));
+  const ready = (...all) => Promise.race([Promise.allSettled(all), late]);
+  ready(document.fonts.load('700 40px Archivo'), document.fonts.ready, face.decode()).then(() => {
+    layout();
+    if (straight === allLayer) spread();
+    // (what has to be prepared before it can be drawn for the first time is drawn once behind
+    // the loader, not during the first scroll)
+    const once = make('<div class="once" aria-hidden="true" inert></div>');
+    once.append(...[jack, workStage, aboutStage, dock].map((el) => { const c = el.cloneNode(true); c.style.cssText = ''; return c; }));
+    $('.d', once).classList.remove('is-away');
+    $$('[id]', once).forEach((el) => el.removeAttribute('id'));
+    document.body.append(once);
+    return new Promise((r) => setTimeout(r, 200)).then(() => once.remove());
+  }).then(() => ready(drop.made)).then(() => {
+    root.classList.remove('is-loading');
+    root.classList.add('is-in');
+    dock.classList.remove('is-away');
+    began = performance.now();
+    drop.start();
+    onFrame();
+    setTimeout(() => $('.loader')?.remove(), 1000);
+  });
 });

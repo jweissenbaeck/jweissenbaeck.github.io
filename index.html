@@ -1,26 +1,31 @@
 <!doctype html>
-<html lang="en">
+<html lang="de">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Jacob Weissenbäck, UI/UX Designer in Salzburg | Portfolio</title>
-<meta name="description" content="Portfolio of Jacob Weissenbäck, UI/UX designer from Salzburg, Austria: digital products, interface design, design systems, video and photography. Projects, CV and contact.">
+<meta name="description" content="Portfolio von Jacob Weissenbäck, UI/UX Designer aus Salzburg: digitale Produkte, Interface-Design, Designsysteme, Video und Fotografie.">
 <meta name="author" content="Jacob Weissenbäck">
 <meta name="theme-color" content="#070707">
 <link rel="canonical" href="https://jweissenbaeck.github.io/">
+<!-- (the page in both languages, for search engines; in the browser one changes into the other without loading) -->
+<link rel="alternate" hreflang="de" href="https://jweissenbaeck.github.io/">
+<link rel="alternate" hreflang="en" href="https://jweissenbaeck.github.io/en/">
+<link rel="alternate" hreflang="x-default" href="https://jweissenbaeck.github.io/en/">
 <meta property="og:title" content="Jacob Weissenbäck, UI/UX Designer in Salzburg">
-<meta property="og:description" content="Portfolio of Jacob Weissenbäck: digital products, interface design, video and photography. Projects, CV and contact.">
+<meta property="og:description" content="Digitale Produkte, Interface-Design, Designsysteme, Video und Fotografie. Projekte, Lebenslauf und Kontakt.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Jacob Weissenbäck">
-<meta property="og:locale" content="en_US">
+<meta property="og:locale" content="de_AT">
+<meta property="og:locale:alternate" content="en_GB">
 <meta property="og:url" content="https://jweissenbaeck.github.io/">
 <meta property="og:image" content="https://jweissenbaeck.github.io/img/og.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="The name Jacob Weissenbäck in large black letters, a drop of liquid glass bending some of them">
+<meta property="og:image:alt" content="Der Name Jacob Weissenbäck in großen schwarzen Buchstaben, ein Tropfen aus flüssigem Glas verbiegt einige davon">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="icon" href="favicon.ico" sizes="48x48"><link rel="icon" href="img/icon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+<link rel="icon" href="/favicon.ico" sizes="48x48"><link rel="icon" href="/img/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
 <!-- who this is, for search engines: the person, the work, the profiles that are theirs -->
 <script type="application/ld+json">
 {
@@ -32,7 +37,7 @@
       "name": "Jacob Weissenbäck",
       "alternateName": "Jacob Weissenbaeck",
       "jobTitle": "UI/UX Designer",
-      "description": "UI/UX designer from Salzburg, Austria, specialised in scalable digital products and interface design.",
+      "description": "UI/UX Designer aus Salzburg, spezialisiert auf skalierbare digitale Produkte und Interface-Design.",
       "url": "https://jweissenbaeck.github.io/",
       "image": "https://jweissenbaeck.github.io/img/jacob.webp",
       "address": { "@type": "PostalAddress", "addressLocality": "Salzburg", "addressCountry": "AT" },
@@ -56,6 +61,7 @@
       "@type": "ProfilePage",
       "@id": "https://jweissenbaeck.github.io/#page",
       "url": "https://jweissenbaeck.github.io/",
+      "inLanguage": "de",
       "name": "Jacob Weissenbäck, UI/UX Designer in Salzburg | Portfolio",
       "isPartOf": { "@id": "https://jweissenbaeck.github.io/#website" },
       "mainEntity": { "@id": "https://jweissenbaeck.github.io/#person" }
@@ -65,12 +71,10 @@
 </script>
 <!-- (?v=: the version of the code, raised with every change to it, so a
      browser that kept the last one fetches all of the new one, never half) -->
-<script type="importmap">{ "imports": { "./js/water.js": "./js/water.js?v=2026122948", "./js/lens.js": "./js/lens.js?v=2026122948", "./js/cv.js": "./js/cv.js?v=2026122948", "./js/tools.js": "./js/tools.js?v=2026122948", "./js/drop.js": "./js/drop.js?v=2026122948", "./js/burn.js": "./js/burn.js?v=2026122948", "./js/i18n.js": "./js/i18n.js?v=2026122948" } }</script>
-<link rel="stylesheet" href="style.css?v=2026122948">
+<script type="importmap">{ "imports": { "/js/water.js": "/js/water.js?v=2026122949", "/js/lens.js": "/js/lens.js?v=2026122949", "/js/cv.js": "/js/cv.js?v=2026122949", "/js/tools.js": "/js/tools.js?v=2026122949", "/js/drop.js": "/js/drop.js?v=2026122949", "/js/burn.js": "/js/burn.js?v=2026122949", "/js/i18n.js": "/js/i18n.js?v=2026122949" } }</script>
+<link rel="stylesheet" href="/style.css?v=2026122949">
 <script>
 document.documentElement.classList.add('js', 'is-loading');
-// (the page will be German: its words wait for i18n.js, instead of showing in English first)
-try { if (localStorage.getItem('jw-lang') === 'de') document.documentElement.classList.add('i18n-wait'); } catch (e) {}
 // Two versions of the page from the same words and projects: one for large windows, from
 // 768 px of width on (js/desk.js, desk.css), and one for phones and all narrower windows
 // (js/phone.js, phone.css). A phone keeps its own when it is turned on its side. Each loads
@@ -83,8 +87,8 @@ try { if (localStorage.getItem('jw-lang') === 'de') document.documentElement.cla
   try { theme = localStorage.getItem('jw-theme'); } catch (e) {}
   document.documentElement.dataset.theme = theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
   // (the plain page below is not shown until the script has made its own from it: else its pictures would be loaded for nothing)
-  document.write('<style id="wait">body > :not(.loader) { display: none !important; }</style><link rel="preload" href="fonts/archivo.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="' + name + '.css?v=2026122948">'
-    + (phone ? '' : '<script src="lib/lenis.min.js" defer><\/script>') + '<script type="module" src="js/' + name + '.js?v=2026122948"><\/script>');
+  document.write('<style id="wait">body > :not(.loader) { display: none !important; }</style><link rel="preload" href="/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="/' + name + '.css?v=2026122949">'
+    + (phone ? '' : '<script src="/lib/lenis.min.js" defer><\/script>') + '<script type="module" src="/js/' + name + '.js?v=2026122949"><\/script>');
   // (a moment later, and not while the page is being printed: that has a width of its own)
   var wait, look = function () { clearTimeout(wait); wait = setTimeout(function () { if (small() !== phone && !matchMedia('print').matches) location.reload(); }, 300); };
   if (narrow.addEventListener) narrow.addEventListener('change', look);
@@ -93,18 +97,20 @@ try { if (localStorage.getItem('jw-lang') === 'de') document.documentElement.cla
 </head>
 <body>
 
-<a class="skip" href="#work" data-i18n="skip">Skip to work</a>
+<a class="skip" href="#work" data-i18n="skip">Zu den Arbeiten</a>
 <div class="loader" aria-hidden="true"></div>
 
 <!-- What the page is made of: the projects, the address, the profiles. js/desk.js and
      js/phone.js read it and put their own page in its place; without JavaScript it is
-     shown as it stands here. -->
+     shown as it stands here. The words come from js/ through build/pages.mjs (npm run pages),
+     which also makes en/index.html from this file. -->
 <main class="plain">
+  <!-- who -->
   <h1>Jacob Weissenbäck</h1>
-  <p>UI / UX Designer, Salzburg, Austria</p>
-  <p>I’m a UI and UX designer, specialised in building scalable digital products and interface design.</p>
-
-  <h2 id="work">Projects</h2>
+  <p>UI / UX Designer, Salzburg, Österreich</p>
+  <p>Ich bin UI- und UX-Designer und spezialisiere mich auf die Entwicklung skalierbarer digitaler Produkte und Interface-Design. Nebenbei mache ich noch Videoschnitt, Fotografie und Advertising.</p>
+  <h2 id="work">Projekte</h2>
+  <!-- /who -->
   <p class="work-kinds">
     <button type="button" aria-pressed="true" data-cat="" data-i18n="filter.all">All</button>
     <button type="button" aria-pressed="false" data-cat="UI / UX Design" data-i18n="filter.ux">UI / UX</button>
@@ -112,31 +118,58 @@ try { if (localStorage.getItem('jw-lang') === 'de') document.documentElement.cla
     <button type="button" aria-pressed="false" data-cat="Photography" data-i18n="filter.photo">Photo</button>
   </p>
   <ol class="work-list">
-    <li><a class="win" href="#" data-selected data-ongoing data-pictures="img/template/wide-1.webp img/template/wide-2.webp img/template/wide-3.webp"
+    <li><a class="win" href="#" data-selected data-ongoing data-pictures="/img/template/wide-1.webp /img/template/wide-2.webp /img/template/wide-3.webp"
       data-text="An intranet for Websline.&#10;&#10;Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris.&#10;&#10;Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum."
       data-text-de="Ein Intranet für die Firma Websline.&#10;&#10;Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris.&#10;&#10;Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum.">
-      <img src="img/template/cover-1.webp" alt="Intranet, UI / UX design by Jacob Weissenbäck" loading="lazy" decoding="async"><h3>Intranet</h3><p><span>UI / UX Design</span><span>2026</span></p></a></li>
-    <li><a class="win" href="#" data-selected data-pictures="img/template/wide-2.webp img/template/wide-3.webp img/template/wide-1.webp"
+      <img src="/img/template/cover-1.webp" alt="Intranet, UI / UX Design von Jacob Weissenbäck" loading="lazy" decoding="async"><h3>Intranet</h3><p><span data-kind="UI / UX Design">UI / UX Design</span><span>2026</span></p></a></li>
+    <li><a class="win" href="#" data-selected data-pictures="/img/template/wide-2.webp /img/template/wide-3.webp /img/template/wide-1.webp"
       data-text="A newsletter editor for Websline.&#10;&#10;Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris.&#10;&#10;Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum."
       data-text-de="Ein Newsletter-Editor für die Firma Websline.&#10;&#10;Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris.&#10;&#10;Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum.">
-      <img src="img/template/cover-2.webp" alt="Newsletter Editor, UI / UX design by Jacob Weissenbäck" loading="lazy" decoding="async"><h3>Newsletter Editor</h3><p><span>UI / UX Design</span><span>2026</span></p></a></li>
-    <li><a class="win" href="#" data-selected data-pictures="img/template/wide-3.webp img/template/wide-1.webp img/template/wide-2.webp"
+      <img src="/img/template/cover-2.webp" alt="Newsletter Editor, UI / UX Design von Jacob Weissenbäck" loading="lazy" decoding="async"><h3>Newsletter Editor</h3><p><span data-kind="UI / UX Design">UI / UX Design</span><span>2026</span></p></a></li>
+    <li><a class="win" href="#" data-selected data-pictures="/img/template/wide-3.webp /img/template/wide-1.webp /img/template/wide-2.webp"
       data-text="Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris.&#10;&#10;Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum."
       data-text-de="Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris.&#10;&#10;Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum.">
-      <img src="img/template/cover-3.webp" alt="Lehrling des Jahres, video by Jacob Weissenbäck" loading="lazy" decoding="async"><h3>Lehrling des Jahres</h3><p><span>Video Editing</span><span>2026</span></p></a></li>
-    <li><a class="win" href="#" data-selected data-pictures="img/template/wide-2.webp img/template/wide-3.webp img/template/wide-1.webp"
+      <img src="/img/template/cover-3.webp" alt="Lehrling des Jahres, Video von Jacob Weissenbäck" loading="lazy" decoding="async"><h3>Lehrling des Jahres</h3><p><span data-kind="Video Editing">Video</span><span>2026</span></p></a></li>
+    <li><a class="win" href="#" data-selected data-pictures="/img/template/wide-2.webp /img/template/wide-3.webp /img/template/wide-1.webp"
       data-text="A trip to Kuttenberg.&#10;&#10;Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris.&#10;&#10;Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum."
       data-text-de="Ein Trip nach Kuttenberg.&#10;&#10;Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris.&#10;&#10;Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum.">
-      <img src="img/template/cover-5.webp" alt="Kuttenberg, photography by Jacob Weissenbäck" loading="lazy" decoding="async"><h3>Kuttenberg</h3><p><span>Photography</span><span>2026</span></p></a></li>
-    <li><a class="win" href="#" data-selected data-ongoing data-pictures="img/template/wide-1.webp img/template/wide-2.webp img/template/wide-3.webp"
+      <img src="/img/template/cover-5.webp" alt="Kuttenberg, Foto von Jacob Weissenbäck" loading="lazy" decoding="async"><h3>Kuttenberg</h3><p><span data-kind="Photography">Foto</span><span>2026</span></p></a></li>
+    <li><a class="win" href="#" data-selected data-ongoing data-pictures="/img/template/wide-1.webp /img/template/wide-2.webp /img/template/wide-3.webp"
       data-text="A design system for Websline.&#10;&#10;Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris.&#10;&#10;Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum."
       data-text-de="Ein Designsystem für die Firma Websline.&#10;&#10;Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris.&#10;&#10;Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum.">
-      <img src="img/template/cover-4.webp" alt="Coraline, design system by Jacob Weissenbäck" loading="lazy" decoding="async"><h3>Coraline</h3><p><span>UI / UX Design</span><span>2025</span></p></a></li>
+      <img src="/img/template/cover-4.webp" alt="Coraline, UI / UX Design von Jacob Weissenbäck" loading="lazy" decoding="async"><h3>Coraline</h3><p><span data-kind="UI / UX Design">UI / UX Design</span><span>2025</span></p></a></li>
   </ol>
+
+  <!-- cv -->
+  <h2 id="cv">Lebenslauf</h2>
+  <h3>Websline</h3>
+  <p>UI / UX Design Professional, Jän. 2027 – heute</p>
+  <p>Junior UI / UX Designer, März 2026 – Dez. 2026</p>
+  <ul><li>High-Fidelity Prototyping</li><li>Aufbau und Entwicklung eines skalierbaren Designsystems</li><li>Brücke zwischen Design und Development</li><li>KI-Integration in Workflows</li></ul>
+  <p>UI / UX Design Trainee, Sep. 2025 – Feb. 2026</p>
+  <ul><li>Einarbeitung</li><li>Beginn der Überarbeitung des Designsystems</li><li>Erste eigene Projekte</li><li>Kennenlernen des Workflows</li></ul>
+  <h3>Universität Salzburg</h3>
+  <p>BSc, Digitalisierung – Innovation – Gesellschaft, Okt. 2022 – Sep. 2025</p>
+  <ul><li>Note 1,4 mit Auszeichnung</li><li>Stipendium erhalten</li><li>Schwerpunkt Human-Computer Interaction und Design</li><li>Schwerpunkt Geoinformatik</li></ul>
+  <h3>Praktika</h3>
+  <p>Information Technology, Österreichisches Rotes Kreuz, Neben meiner Ausbildung</p>
+  <ul><li>Digitales Design</li><li>Pflege der Fahrzeug- und Geräte-Datenbank</li></ul>
+  <p>Information Technology, Österreichisches Rotes Kreuz, Neben meiner Ausbildung</p>
+  <ul><li>Digitales Design</li><li>Datensynchronisation und Datenerfassung in der Mitarbeiterdatenbank</li></ul>
+  <h3>Schule</h3>
+  <p>BG/BRG Seekirchen, Matura, Sep. 2013 – Juli 2021</p>
+  <h3>Kenntnisse</h3>
+  <ul><li>UX Design</li><li>UI Design</li><li>Designsysteme</li><li>Figma</li><li>Produktdesign</li><li>Webdesign</li><li>Webentwicklung</li><li>Videoschnitt</li><li>Videografie</li><li>Fotobearbeitung</li><li>Fotografie</li><li>Digitale Transformation</li></ul>
+  <h3>Programme</h3>
+  <ul><li>Figma</li><li>Illustrator</li><li>Creative Cloud</li><li>DaVinci Resolve</li><li>Photoshop</li><li>Lightroom</li><li>HTML</li><li>CSS</li><li>JavaScript</li><li>Python</li><li>Git</li><li>GitHub</li><li>Claude</li><li>Claude Code</li><li>Higgsfield</li></ul>
+  <h3>Sprachen</h3>
+  <ul><li>Deutsch: Muttersprache</li><li>Englisch: Fließend</li><li>Französisch: Gute Kenntnisse</li><li>Russisch: Grundkenntnisse</li></ul>
+  <p><a href="/cv/CV-Jacob-Weissenbaeck-de.pdf">PDF herunterladen</a></p>
+  <!-- /cv -->
 </main>
 
 <footer class="plain">
-  <h2>Contact</h2>
+  <h2 class="foot-title">Kontakt</h2>
   <p><a class="foot-mail" href="mailto:j.weissenbaeck@gmx.at">j.weissenbaeck@gmx.at</a></p>
   <ul class="foot-links">
     <li><a href="https://www.behance.net/jweissenbaeck" target="_blank" rel="noopener">Behance</a></li>
@@ -144,7 +177,7 @@ try { if (localStorage.getItem('jw-lang') === 'de') document.documentElement.cla
     <li><a href="https://www.instagram.com/jacobwssnbck" target="_blank" rel="noopener">Instagram</a></li>
   </ul>
   <p class="foot-rights">© 2026 Jacob Weissenbäck</p>
-  <p><a href="legal.html#imprint">Imprint</a> <a href="legal.html#privacy">Privacy</a></p>
+  <p class="foot-legal"><a href="/legal.html#imprint">Impressum</a> <a href="/legal.html#privacy">Datenschutz</a> <a href="/en/" lang="en" hreflang="en">English</a></p>
 </footer>
 
 </body>

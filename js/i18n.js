@@ -2,11 +2,17 @@
 // data-i18n (its text), data-i18n-aria (its label) and data-i18n-alt (what a picture shows). The choice of the language is
 // remembered.
 
-const STRINGS = {
+export const STRINGS = {
   en: {
+    // (what search engines show, and build/pages.mjs writes)
+    'page.title': 'Jacob Weissenbäck, UI/UX Designer in Salzburg | Portfolio', 'page.name': 'Jacob Weissenbäck, UI/UX Designer in Salzburg',
+    'page.text': 'Portfolio of Jacob Weissenbäck, UI/UX designer from Salzburg, Austria: digital products, interface design, design systems, video and photography.',
+    'page.short': 'Digital products, interface design, design systems, video and photography. Projects, CV and contact.',
+    'page.who': 'UI/UX designer from Salzburg, Austria, specialised in scalable digital products and interface design.',
+    'page.image': 'The name Jacob Weissenbäck in large black letters, a drop of liquid glass bending some of them',
     skip: 'Skip to work',
     'nav.contact': 'Contact',
-    close: 'Close',
+    menu: 'Menu', close: 'Close',
     'hero.what': 'UI / UX Designer', 'hero.where': 'Salzburg, Austria',
     'work.title': 'A closer look', 'projects.all': 'All projects',
     whatido: 'What I do',
@@ -29,9 +35,14 @@ const STRINGS = {
     'hello.write': 'Write an email',
   },
   de: {
+    'page.title': 'Jacob Weissenbäck, UI/UX Designer in Salzburg | Portfolio', 'page.name': 'Jacob Weissenbäck, UI/UX Designer in Salzburg',
+    'page.text': 'Portfolio von Jacob Weissenbäck, UI/UX Designer aus Salzburg: digitale Produkte, Interface-Design, Designsysteme, Video und Fotografie.',
+    'page.short': 'Digitale Produkte, Interface-Design, Designsysteme, Video und Fotografie. Projekte, Lebenslauf und Kontakt.',
+    'page.who': 'UI/UX Designer aus Salzburg, spezialisiert auf skalierbare digitale Produkte und Interface-Design.',
+    'page.image': 'Der Name Jacob Weissenbäck in großen schwarzen Buchstaben, ein Tropfen aus flüssigem Glas verbiegt einige davon',
     skip: 'Zu den Arbeiten',
     'nav.contact': 'Kontakt',
-    close: 'Schließen',
+    menu: 'Menü', close: 'Schließen',
     'hero.what': 'UI / UX Designer', 'hero.where': 'Salzburg, Österreich',
     'work.title': 'Einblicke', 'projects.all': 'Alle Projekte',
     whatido: 'Was ich mache',
@@ -56,10 +67,11 @@ const STRINGS = {
 };
 
 const KEY = 'jw-lang';
-// what was chosen before; else English
+// /en/ is English; everywhere else what was chosen before, else German
+const inEnglish = () => /^\/en(\/|$)/.test(location.pathname);
 let lang = (() => {
-  try { const s = localStorage.getItem(KEY); if (s === 'en' || s === 'de') return s; } catch (e) { /* private mode */ }
-  return 'en';
+  try { if (inEnglish() || localStorage.getItem(KEY) === 'en') return 'en'; } catch (e) { /* private mode, or no browser at all */ }
+  return 'de';
 })();
 const listeners = [];
 
@@ -80,11 +92,22 @@ export function setLang(next) {
   for (const fn of listeners) fn(lang);
 }
 
+// each language has an address of its own, / and /en/. It changes with the language, and
+// nothing is loaded again
+export function keepAddress() {
+  const put = () => { const path = lang === 'en' ? '/en/' : '/'; if (location.pathname !== path) history.replaceState(history.state, '', path + location.search + location.hash); };
+  put();
+  onLang(put);
+  // (a step back may lead to the address of the other one)
+  addEventListener('popstate', put);
+}
+
 // lay the chosen language over the page
 export function apply(root = document) {
   document.documentElement.lang = lang;
   for (const el of root.querySelectorAll('[data-i18n]')) el.textContent = t(el.dataset.i18n);
   for (const el of root.querySelectorAll('[data-i18n-aria]')) el.setAttribute('aria-label', t(el.dataset.i18nAria));
   for (const el of root.querySelectorAll('[data-i18n-alt]')) el.alt = t(el.dataset.i18nAlt);
-  document.documentElement.classList.remove('i18n-wait');
+  // (the legal notes open in the language of the page)
+  for (const a of root.querySelectorAll('a[href*="legal.html"]')) a.setAttribute('href', a.getAttribute('href').replace(/\.html(\?en)?/, lang === 'en' ? '.html?en' : '.html'));
 }

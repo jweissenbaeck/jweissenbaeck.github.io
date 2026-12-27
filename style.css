@@ -36,12 +36,10 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 /* the empty ground until the first screen is there */
 .loader { display: none; position: fixed; inset: 0; z-index: 70; }
 .js .loader { display: block; }
-/* (the page will be German: its words wait for i18n.js rather than show in English first) */
-html.i18n-wait [data-i18n] { visibility: hidden; }
 
 /* without JavaScript ------------------------------------------------------- */
 .plain { max-width: 760px; margin: 0 auto; padding: 32px var(--gut); }
-.plain :is(h2, li, p) { margin-top: 20px; }
+.plain :is(h2, h3, li, p) { margin-top: 20px; }
 .plain img { width: 200px; border-radius: 16px; }
 .plain .work-kinds { display: none; }
 .plain span + span::before { content: ', '; }

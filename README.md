@@ -40,6 +40,8 @@ The script in the head of `index.html` decides which version a visitor gets (a t
 
 ```
 index.html        what the page is made of; the project list lives in .work-list
+en/index.html     the English address, written by `npm run pages`, never by hand
+build/pages.mjs   writes it, and the words in the plain text of index.html
 legal.html        imprint and privacy notice
 404.html          shown by GitHub Pages for any address that does not exist
 style.css         what both versions share, and the imprint
@@ -56,6 +58,18 @@ js/phone.js       the version for phones, with phone.css
 js/i18n.js        the words, in English and German
 lib/              Lenis (vendored)
 ```
+
+## Languages and addresses
+
+German is at `/`, English at `/en/`. Switching the language on the page only changes the words and the address, nothing is loaded again (`keepAddress` in `js/i18n.js`). A language once chosen is kept.
+
+Search engines, and readers without JavaScript, get the plain text in the HTML: who I am, the CV, the skills. The scripts take it away and build the page from the same words, so visitors do not see it. It is written from `js/i18n.js`, `js/cv.js` and `js/tools.js` by
+
+```
+npm run pages
+```
+
+Run it after every change to `index.html`, the words, the CV or the tools. Because the address changes, every path in `index.html` and the scripts starts with `/`.
 
 ## Run locally
 
@@ -78,7 +92,7 @@ So with every change to `style.css`, `desk.css`, `phone.css` or `js/`, raise the
 - `index.html`: the stylesheet link, the import map, and the files named in the script in the head (two places)
 - `legal.html` and `404.html`: the stylesheet link
 
-A search and replace of the old version does it.
+A search and replace of the old version does it. Then run `npm run pages`, which carries it over to `en/index.html`.
 
 ## Changing the CV
 
@@ -98,11 +112,11 @@ Each project is one entry in the `.work-list` in `index.html`:
 - The `href` becomes a "View project" link under the text. With `href="#"` there is no link.
 
 ```html
-<li><a class="win" href="https://…" data-selected data-pictures="img/lumina-2.jpg img/lumina-3.jpg"
+<li><a class="win" href="https://…" data-selected data-pictures="/img/lumina-2.jpg /img/lumina-3.jpg"
   data-text="Lumina is …
 
 The second paragraph …" data-text-de="Lumina ist …">
-  <img src="img/lumina.jpg" alt="Lumina, UI / UX design by Jacob Weissenbäck"><h3>Lumina</h3><p><span>UI / UX Design</span><span>2026</span></p>
+  <img src="/img/lumina.jpg" alt="Lumina, UI / UX design by Jacob Weissenbäck"><h3>Lumina</h3><p><span>UI / UX Design</span><span>2026</span></p>
 </a></li>
 ```
 

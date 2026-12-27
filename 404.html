@@ -1,14 +1,14 @@
 <!doctype html>
-<html lang="en">
+<html lang="de">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Not found — Jacob Weissenbäck</title>
+<title>Nicht gefunden — Jacob Weissenbäck</title>
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#070707">
 <link rel="icon" href="/favicon.ico" sizes="48x48"><link rel="icon" href="/img/icon.svg" type="image/svg+xml">
 <!-- (served for any address that does not exist, at any depth: so the paths start at the root) -->
-<link rel="stylesheet" href="/style.css?v=2026122948">
+<link rel="stylesheet" href="/style.css?v=2026122949">
 <script>
 // (in the colours of the page it belongs to: that for phones, or that for large screens;
 // light or dark)
@@ -17,7 +17,7 @@
   var theme; try { theme = localStorage.getItem('jw-theme'); } catch (e) {}
   document.documentElement.dataset.theme = theme = theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
   document.querySelector('meta[name="theme-color"]').content = theme === 'dark' ? '#1e1e1e' : '#ffffff';
-  document.write('<link rel="stylesheet" href="' + name + '.css?v=2026122948">');
+  document.write('<link rel="stylesheet" href="' + name + '.css?v=2026122949">');
 })(matchMedia('(max-width: 767.98px)').matches || (matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) <= 600) ? 'phone' : 'desk');
 </script>
 </head>
@@ -26,18 +26,18 @@
 <header class="page-top">
   <a class="top-mark" href="/" aria-label="Jacob Weissenbäck">JW</a>
   <nav class="page-nav">
-    <span class="lang" role="group" aria-label="Language / Sprache"><button type="button" data-lang="en" lang="en" aria-pressed="true">EN</button><i aria-hidden="true">/</i><button type="button" data-lang="de" lang="de" aria-pressed="false">DE</button></span>
+    <span class="lang" role="group" aria-label="Language / Sprache"><button type="button" data-lang="en" lang="en" aria-pressed="false">EN</button><i aria-hidden="true">/</i><button type="button" data-lang="de" lang="de" aria-pressed="true">DE</button></span>
   </nav>
 </header>
 
 <main class="page-main">
-  <div data-in="en">
+  <div data-in="en" lang="en" hidden>
     <p class="page-kicker">Error 404</p>
     <h1 class="page-title">Nothing<br>here.</h1>
     <p class="page-text">This page does not exist, or not any more.</p>
     <a class="page-cta" href="/">Back to the start <i class="ar" aria-hidden="true"></i></a>
   </div>
-  <div data-in="de" lang="de" hidden>
+  <div data-in="de">
     <p class="page-kicker">Fehler 404</p>
     <h1 class="page-title">Hier ist<br>nichts.</h1>
     <p class="page-text">Diese Seite gibt es nicht, oder nicht mehr.</p>
@@ -47,18 +47,21 @@
 
 <footer class="page-foot">
   <p>© 2026 Jacob Weissenbäck</p>
-  <a href="/legal.html"><span data-in="en">Imprint &amp; Privacy</span><span data-in="de" lang="de" hidden>Impressum &amp; Datenschutz</span></a>
+  <a href="/legal.html"><span data-in="en" lang="en" hidden>Imprint &amp; Privacy</span><span data-in="de">Impressum &amp; Datenschutz</span></a>
 </footer>
 
-<!-- the language chosen on the portfolio (English unless German was chosen), and the switch -->
+<!-- the language chosen on the portfolio (German unless English was chosen), and the switch -->
 <script>
 (function () {
   var lang;
   try { lang = localStorage.getItem('jw-lang'); } catch (e) {}
-  if (lang !== 'en' && lang !== 'de') lang = 'en';
+  if (/^\/en(\/|$)/.test(location.pathname)) lang = 'en';
+  if (lang !== 'en') lang = 'de';
   var titles = { en: 'Not found — Jacob Weissenbäck', de: 'Nicht gefunden — Jacob Weissenbäck' };
   function set(next) {
     document.documentElement.lang = next;
+    document.querySelectorAll('.top-mark, .page-back, .page-cta').forEach(function (a) { a.setAttribute('href', next === 'en' ? '/en/' : '/'); });
+    document.querySelectorAll('.page-foot a').forEach(function (a) { a.setAttribute('href', '/legal.html' + (next === 'en' ? '?en' : '')); });
     document.title = titles[next];
     document.querySelectorAll('[data-in]').forEach(function (el) { el.hidden = el.dataset.in !== next; });
     document.querySelectorAll('.lang button').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.lang === next); });

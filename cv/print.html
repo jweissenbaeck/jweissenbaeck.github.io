@@ -70,7 +70,7 @@ const page = await (await fetch('../index.html')).text(), site = new DOMParser()
 const mail = site.querySelector('.foot-mail').getAttribute('href'), linked = [...site.querySelectorAll('.foot-links a')].map((a) => a.getAttribute('href')).filter((u) => /linkedin|behance/.test(u));
 // (the address is written out, so that it is of use on paper too)
 const called = (u) => (u.startsWith('mailto:') ? u.slice(7) : /behance/.test(u) ? 'Behance' : /linkedin/.test(u) ? 'LinkedIn' : 'Portfolio');
-const [post, ...links] = [mail, 'https://jweissenbaeck.github.io/', ...linked].map((u) => { const a = `<a href="${u}">${called(u)}</a>`; return u === mail ? `<span class="post"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="1.5" y="3.5" width="17" height="13" rx="2.5"/><path d="m2.3 5.2 7.7 6 7.7-6"/></svg>${a}</span>` : a; }), ways = [post, ...links].join(' ');
+const [post, ...links] = [mail, `https://jweissenbaeck.github.io/${lang === 'en' ? 'en/' : ''}`, ...linked].map((u) => { const a = `<a href="${u}">${called(u)}</a>`; return u === mail ? `<span class="post"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="1.5" y="3.5" width="17" height="13" rx="2.5"/><path d="m2.3 5.2 7.7 6 7.7-6"/></svg>${a}</span>` : a; }), ways = [post, ...links].join(' ');
 const place = `<span class="place"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 18.3c4-4.3 6-7.4 6-10.2a6 6 0 0 0-12 0c0 2.8 2 5.9 6 10.200Z"/><circle cx="10" cy="8" r="2.1"/></svg>${t('hero.where')}</span>`;
 const list = (text, c = '') => `<ul class="${c}">${said(text, lang).map((s) => `<li>${s}</li>`).join('')}</ul>`, when = (e) => [span(e, lang, t), lasted(e, t)].filter(Boolean).join(', ');
 const [work, study, apart] = CV, uni = study.steps[0];

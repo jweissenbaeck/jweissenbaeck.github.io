@@ -45,7 +45,8 @@ export const LANGUAGES = [
 ];
 export const said = (v, lang) => (typeof v === 'string' ? v : v?.[lang] ?? v?.en ?? '');
 const count = (s) => { const [y, m] = s.split('-'); return y * 12 + +m - 1; };
-const day = (s, lang) => new Intl.DateTimeFormat(lang === 'de' ? 'de-AT' : 'en-GB', { month: 'short', year: 'numeric' }).format(new Date(+s.slice(0, 4), s.slice(5) - 1, 1));
+const dates = {};
+const day = (s, lang) => (dates[lang] ??= new Intl.DateTimeFormat(lang === 'de' ? 'de-AT' : 'en-GB', { month: 'short', year: 'numeric' })).format(new Date(+s.slice(0, 4), s.slice(5) - 1, 1));
 // "Sept 2025 – now"; a single month only once
 export function span({ from, to }, lang, t) {
   return from === to ? day(from, lang) : `${day(from, lang)} – ${to ? day(to, lang) : t('cv.today')}`;
