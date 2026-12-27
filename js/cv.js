@@ -28,7 +28,11 @@ export const CV = [
       text: { en: ['Digital design', 'Data synchronisation and data entry in the staff database'], de: ['Digitales Design', 'Datensynchronisation und Datenerfassung in der Mitarbeiterdatenbank'] } },
   ] },
 ];
-// what only the PDF has: school, what I can do, languages (the tools are those of js/tools.js)
+// what only the PDF has: what I did at Websline all in all, the degree in short, school,
+// what I can do, languages (the tools are those of js/tools.js)
+export const DONE = { en: ['High-fidelity prototyping', 'AI integration in workflows', 'Bridge between design and development', 'Independent design of B2B products', 'Web design'],
+  de: ['High-Fidelity Prototyping', 'KI-Integration in Workflows', 'Brücke zwischen Design und Development', 'Selbstständiges Design von B2B-Produkten', 'Webdesign'] };
+export const DEGREE = { en: ['Grade 1.4 with distinction', 'Scholarship awarded', 'Focus: HCI, geoinformatics'], de: ['Note 1,4 mit Auszeichnung', 'Stipendium erhalten', 'Schwerpunkte: HCI, Geoinformatik'] };
 export const SCHOOL = { at: 'BG/BRG Seekirchen', from: '2013-09', to: '2021-07', role: 'Matura' };
 export const SKILLS = { en: ['UX Design', 'UI Design', 'Design Systems', 'Figma', 'Product Design', 'Web Design', 'Web Development', 'Video Editing', 'Videography', 'Photo Editing', 'Photography', 'Digital Transformation'],
   de: ['UX Design', 'UI Design', 'Designsysteme', 'Figma', 'Produktdesign', 'Webdesign', 'Webentwicklung', 'Videoschnitt', 'Videografie', 'Fotobearbeitung', 'Fotografie', 'Digitale Transformation'] };

@@ -96,7 +96,7 @@ A search and replace of the old version does it.
 
 ## Changing the CV
 
-Everything in it is in `js/cv.js`; school, skills and languages are only in the PDFs, whose tools are those of `js/tools.js`. The page `/#cv` follows by itself. The two PDFs have to be made anew: with the local server running, open `cv/print.html` (English) and `cv/print.html?de` (German) in Chrome and print each as a PDF (two pages A4, a light and a dark one; no margins, no headers, with backgrounds) over `cv/CV-Jacob-Weissenbaeck-en.pdf` and `-de.pdf`.
+Everything in it is in `js/cv.js`; what I did at Websline all in all, the degree in short, school, skills and languages are only in the PDFs, whose tools are those of `js/tools.js`. The page `/#cv` follows by itself. The two PDFs have to be made anew: with the local server running, open `cv/print.html` (English) and `cv/print.html?de` (German) in Chrome and print each as a PDF (two pages A4, a light and a dark one; no margins, no headers, with backgrounds) over `cv/CV-Jacob-Weissenbaeck-en.pdf` and `-de.pdf`.
 
 ## Adding a project
 
